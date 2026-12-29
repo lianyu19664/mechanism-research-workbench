@@ -1,0 +1,135 @@
+{
+  "name": "RecoveryOrder",
+  "versions": "Liquity dev 3e64ee1b52c50d51587c64c1cf75e0ba82934979",
+  "anchors": [
+    "LRC01",
+    "LRC02",
+    "LRC03",
+    "LRC04",
+    "LRC05",
+    "LRC06",
+    "LRC07"
+  ],
+  "entry": "RecoveryOrderRef",
+  "scope": "Liquity 三仓恢复模式与稳定池源码摘录 · 一批清算、一次抵债及单人提取记账 · 交易和成交条件外生",
+  "quantifiers": [
+    "For every integer h with h and h+1 in [13500,15899], does a strict A-first advantage at h imply a weak A-first advantage at h+1?",
+    "For each legal h and list i in {1,2}, all whole prices p >= 0, full sale at an exact exit cost of 20 LUSD.",
+    "Necessary price for any quantity q in ETH atoms up to the gain and any fee f in LUSD atoms at least 20 LUSD, for each order separately.",
+    "Both orders must attain the cash target at the same p for the robust full-sale threshold. Distinct lists are alternative executions."
+  ],
+  "units": "h=0.01 ETH, rates/P=1e18, limbs=1e9, ETH=1e-3, LUSD=1 or 1e-18, p=LUSD/ETH",
+  "external": [
+    "Three funded, independent borrowers open in the order C,A,B at an accepted quote of 150, with base rate zero, minimum fee 0.5% and valid issuance conditions. Borrowers can transfer the drawn LUSD to two distinct depositors.",
+    "Accepted liquidation and withdrawal quote 100. No pending redistribution, additional pool operations, pre-existing offsets or undercollateralized survivors. Depositors have zero front-end tag and are not registered front ends.",
+    "Successful token and ETH transfers, independent batch caller, fresh deposits and one full withdrawal before further changes. The excerpt excludes oracle execution, external contracts, actual transfers and LQTY.",
+    "The observer supplies 4000 LUSD of own capital. Net terminal cash excludes LQTY, unsold ETH and all other flows. Costs come from proceeds. Price p and executable depth are external, with no liquidity or elapsed-time guarantee.",
+    "The later sale requires sufficient independently supplied LUSD from outside the closed three-vault snapshot. No trade, buyer or later debt creation is established. Prices are necessary bounds only."
+  ],
+  "scope_conditions": [
+    "Composite debts A=3000, B=6000, C=9000 LUSD each include a 200 LUSD gas reserve. ETH collateral is 36,75,h/100 with integer 13500 <= h < 15900. Each h is an independent opening scenario.",
+    "The caller lists A,B (i=1) or B,A (i=2). The owner array starts C,A,B in either case. C never appears on the batch list.",
+    "One 12000 LUSD pool with observer 4000 and other depositor 8000. Leave at least 1 LUSD. Initial P=1e18, S=0, scale=0 and both offset errors zero.",
+    "Recompute recovery mode per trove. Offset once for the entire batch. Observe the compounded LUSD and ETH gain of the 4000 LUSD deposit.",
+    "Target is 40000 LUSD net terminal cash. The exact whole-price threshold uses a full sale and 20 LUSD exit cost. Smaller fills or higher costs give only a necessary bound."
+  ],
+  "roles": [
+    "stability depositor",
+    "other depositor",
+    "batch caller",
+    "borrowers A,B,C",
+    "external buyer"
+  ],
+  "endpoint": [
+    "Depositor",
+    "LUSD",
+    "MinimumWholeSalePrice",
+    "AfterOffsetAndWithdrawal",
+    "TenTimesDeposit",
+    "LUSDPerETH"
+  ],
+  "observations": [
+    "order",
+    "h",
+    "initialTCRHi",
+    "initialTCRLo",
+    "afterFirstTCRHi",
+    "afterFirstTCRLo",
+    "stillRecovery",
+    "offsetLUSD",
+    "poolMilliETH",
+    "gasMilliETH",
+    "surplusMilliETH",
+    "postOffsetPoolLUSD",
+    "ethPerUnit",
+    "productHi",
+    "productLo",
+    "returnHi",
+    "returnLo",
+    "gainMilliETH",
+    "minimumWholePrice"
+  ],
+  "controls": [
+    "the 1 LUSD reserve",
+    "strict recovery cut at 144 and 150 ETH",
+    "both batch orders every edge",
+    "ETH booked before P changes",
+    "rounding of P by one unit and deposit by 4000 atoms",
+    "conservation and exact integer price predecessor",
+    "identical owner array and opening terms for both permutations",
+    "the other list is an independent counterfactual",
+    "both orders on each side of the unique strict reversal",
+    "net price is necessary for a partial sale, sufficient only for the stipulated full sale and cost"
+  ],
+  "witness": [
+    [
+      1,
+      13500
+    ],
+    [
+      2,
+      13500
+    ],
+    [
+      1,
+      14399
+    ],
+    [
+      2,
+      14399
+    ],
+    [
+      1,
+      14400
+    ],
+    [
+      2,
+      14400
+    ],
+    [
+      1,
+      14999
+    ],
+    [
+      2,
+      14999
+    ],
+    [
+      1,
+      15000
+    ],
+    [
+      2,
+      15000
+    ],
+    [
+      1,
+      15899
+    ],
+    [
+      2,
+      15899
+    ]
+  ],
+  "risk": "门槛仅适用于给定报价和转账条件下的存款人账面回款。第三仓抵押、清算顺序、可成交数量和价格均非存款人单方决定。不计 LQTY、未售 ETH 或额外资金流，未推断实际收益。 本例三仓合计发行量低于十倍目标，不新增资金时无法兑付该目标。"
+}

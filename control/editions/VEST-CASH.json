@@ -1,0 +1,208 @@
+{
+  "id": "VEST-CASH",
+  "title": "预充成本与归属款的结算时点",
+  "question": "同一持有人预充 100 C，须在指定时点前净释放配对凭证。若成交款须最迟在原到期日到账，哪种退出重存安排能压低十倍终值的必要成交价？",
+  "headline": "结算慢一秒，门槛从 23.4093 升至 38.04",
+  "summary": "例中 100 C 每份预充成本为 1，其他投入 100 全额回收，费用为 2，要求半程内释放至少 250 P。若成交款能同秒结算，四分之一程退出并重存 75 E，最多可计 81.25 C。延迟一秒时，半程退出并重存 50 E，最多可计 50 C。深度充足时，若单价至多为 p，十倍终值要求 p 分别至少达到 23.4093 和 38.04。夹具只验证转入，成交取决于外部条件。",
+  "next": "加入实际转出及成交机制，核对分时深度与结算到账，并检验事先未知延迟时能否沿用同一策略。",
+  "goal": "PROVE",
+  "target": "cashLaw",
+  "priority": 94,
+  "keywords": [
+    "归属",
+    "结算",
+    "预充成本",
+    "重存",
+    "倍数"
+  ],
+  "family": "VEST",
+  "model": "VEST-CASH",
+  "domain": {
+    "name": "Vesting",
+    "versions": "GMX Vester fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8",
+    "anchors": [
+      "VEST01",
+      "VEST02",
+      "VEST03",
+      "VEST04",
+      "VEST05",
+      "VEST06",
+      "VEST07",
+      "VEST08",
+      "VEST09",
+      "VEST10",
+      "VEST11"
+    ],
+    "entry": "Vester",
+    "scope": "GMX Vester 同一预充夹具 · 一次退出重存 · 限期结算与十倍终值的外生算术条件",
+    "quantifiers": [
+      "For every release target 10r P with r in 1..100 and every last checkpoint h in 1..50, fixed before action, use every parent-feasible (t,z) with t at most h.",
+      "For every common lag in nonnegative seconds known when scheduling, derive the maximal time-eligible centi-C and one joint maximizing schedule. Lag zero permits the maturity tranche.",
+      "For any prefunding tick c positive, other outlay k, non-C recovery u at most k, positive final cost f, depth d and price ceiling p, each successful arithmetic sale must meet both price and quantity bounds.",
+      "Existence of a path and numbers n,s meeting these upper bounds is equivalent to the integer price gate. Equality at the ceilings is a mathematical witness only.",
+      "Task.switch excludes one common schedule meeting both example price ceilings when the settlement lag changes from zero to one second."
+    ],
+    "units": "t,h × 315360 s, lag s, E/C 0.01, P whole, c,p 1e-4 quote/C, k,u,f,s 1e-6 quote",
+    "external": [
+      "A fixed tracker supplies 100 cumulative rewards and 1000 average staked tokens throughout. No transferred history, deductions or bonuses.",
+      "The same fixture holder receives 100 E, 1000 P and 100 C at creation, then prefunds the Vester with all 100 C. 18-decimal mocks permit exact transfers, approvals and burns. Wallet credits below are measured after that prefunding.",
+      "A contract holder can atomically withdraw and redeposit in one call. No external E, no reinvested C, no second decision, and no other activity.",
+      "Holder equity is 10000*c + k microquote. Acquisition or opportunity cost of all 100 C is c ticks per whole C. Other paid-in capital k includes the E and P positions. No borrowing, sponsorship or uncharged initial capital.",
+      "Non-C recovery u at most k is fixed for the comparison and includes all residual E and P value counted by maturity. No separate proceeds from unsold C, prepayment stock or pair release. Positive aggregate final costs f are charged once and exclude initial outlays.",
+      "An outside settlement model can use each receipt only after a common lag in seconds. No presale. Positive lag excludes the maturity tranche. Zero lag permits same-second settlement. The deadline includes T+31536000.",
+      "Aggregate sold centi-C n is capped by eligible receipts and depth d. Proceeds s in microquote are at most n*p at ceiling p ticks per C. All variables are nonnegative integers. The fixture exposes no C sale or onward transfer action.",
+      "The arithmetic converse allows n at its upper bound and any s up to n*p. This gives a best-case feasibility screen only. No executable prices, market data, deployment or timing guarantees are assumed."
+    ],
+    "scope_conditions": [
+      "Start T=1700000000. The original term is 365 days. A single action occurs at T+315360t for an integer t in 1..50, inclusive.",
+      "z=0 is claim only. For 1≤z≤100 the action withdraws then deposits 100−z whole E at the same second, skipping a zero deposit. Positive z is feasible only for t≤z.",
+      "Net release is the P wallet balance after the complete action. Pair transfers during the action do not count separately. The initial P wallet after the first deposit is zero.",
+      "Withdraw any remaining position at T+31536000. A full early exit leaves nothing to withdraw. Count the two C wallet increments separately before applying the settlement cutoff.",
+      "A checkpoint with 0<z<t reverts with BALANCE and no surviving logs. Its restored state is settled at the original maturity as a control outside the optimum.",
+      "The release target is met by t at most h, for 1 through 50 inclusive. Sales are external to the two wallet snapshots and do not alter the EVM trace.",
+      "The terminal comparison is u+s at least ten times paid-in equity plus f. Endogenous transfers of C count only once, through s."
+    ],
+    "roles": [
+      "VestingHolder",
+      "Vester",
+      "RewardTrackerMock",
+      "EscrowAsset",
+      "PairAsset",
+      "ClaimableAsset"
+    ],
+    "endpoint": [
+      "VestingHolder",
+      "Quote",
+      "NecessaryPrice",
+      "OriginalMaturity",
+      "TenfoldEquity",
+      "TenThousandth"
+    ],
+    "observations": [
+      "reverted",
+      "firstTransfer",
+      "midBase",
+      "midBalance",
+      "midCumulative",
+      "midClaimed",
+      "midPairLocked",
+      "midPairFree",
+      "midEscrowWallet",
+      "lastTransfer",
+      "totalTransfer",
+      "finalEscrowWallet",
+      "finalPairWallet"
+    ],
+    "controls": [
+      "Claim only preserves the initial base and locks all P.",
+      "Redeploying all returned E at z=t resets the base without leftover E.",
+      "Amounts above the returned E revert the entire transaction and preserve initial state.",
+      "Partial redeposits free net P while leaving unvested E in the wallet.",
+      "Full exit avoids a zero deposit and a second withdrawal.",
+      "Independent choices around r=49,50,51 and all 100 attaining schedules are replayed.",
+      "The exact parent witness compares (25,25) and (50,50). Cumulative inflows by maturity are 81.25 C and 75 C while early inflows are 25 C and 50 C respectively.",
+      "Task.admit supplies two arithmetic witnesses at different lags, with the same prefunding, other outlay, recovery, costs and depth.",
+      "Task.clocks and Task.thresholds test zero depth, exact deadline inclusion, one second late, no eligible receipt, and adjacent integer prices."
+    ],
+    "witness": [
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        50
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        25,
+        25
+      ],
+      [
+        25,
+        40
+      ],
+      [
+        49,
+        49
+      ],
+      [
+        49,
+        50
+      ],
+      [
+        50,
+        0
+      ],
+      [
+        50,
+        49
+      ],
+      [
+        50,
+        50
+      ],
+      [
+        50,
+        51
+      ],
+      [
+        50,
+        99
+      ],
+      [
+        50,
+        100
+      ],
+      [
+        1,
+        100
+      ],
+      [
+        49,
+        100
+      ],
+      [
+        49,
+        48
+      ],
+      [
+        50,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        48,
+        96
+      ],
+      [
+        49,
+        98
+      ],
+      [
+        25,
+        50
+      ]
+    ],
+    "risk": "100 C 预充由持有人负担，按入场成本计入权益。回收 u 不含 C，不给剩余未售 C 或合约库存另计价值。夹具没有出售入口。时滞、成交深度、报价、其他资产回收与费用都是外生量。等价关系只涉及算术约束，不能据此断言存在成交或十倍收益。"
+  },
+  "anchor_kind": "CODE",
+  "entry": "Vesting.cashEntry",
+  "negation": "Vesting.cashFailure",
+  "engine": "evm",
+  "root": "ROOT-VEST",
+  "parent": "VEST-CAP",
+  "relation": "CONDITIONAL",
+  "requires": "PROVED",
+  "certificate": "Task.prove"
+}

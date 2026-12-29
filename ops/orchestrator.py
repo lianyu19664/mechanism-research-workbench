@@ -1,19 +1,20 @@
 """Finite Worker-side leasing client. No D1 write path and no credentials on disk.
-The launcher supplies TLS-only control() and scrubbed diagnostics() transports."""
+The launcher supplies TLS-only control() and run-scoped diagnostics() transports."""
 from concurrent.futures import ThreadPoolExecutor
-import json,math,re,time,threading
-from pathlib import Path
+import json,time
+
+if __package__:
+    from .action_diagnostics import failure_handoff
+    from .action_routes import public_id
+else:
+    from action_diagnostics import failure_handoff
+    from action_routes import public_id
 
 def ceiling(raw_bytes,allowance):
     # UTF-8 bytes conservatively dominate the text token count; include a separately reserved reasoning allowance.
     x=max(2000,len(raw_bytes)+allowance)
     if x>40000:raise ValueError('task exceeds envelope')
     return x
-def scrub(text):
-    text=re.sub(r'\x1B\[[0-9;]*[mGKH]','',text)
-    text=re.sub(r'(?:gh[pousr]_|github_pat_|cfat_|Bearer |[A-Za-z0-9_-]{100,})[A-Za-z0-9._+/=-]*','[redacted]',text)
-    text=re.sub(r'https?://\S+','[link]',text)
-    return '\n'.join(line[:480] for line in text.splitlines() if re.search(r'(?i)(error|failure|reject|mismatch|lake_status|forbidden|failed|traceback|solution\.lean|unknown|invalid|rate limit|not found|insufficient|exception|denied|unexpected)',line))[-4400:]
 class Queue:
     def __init__(self,control,diagnostics,emit,window=8):
         if not 1<=window<=8:raise ValueError('window')
@@ -36,6 +37,19 @@ class Queue:
         ordered_jobs=[dict(jobs[(row['claim'],row['phase'])],direction_key=preview['key'])
                       for row in preview['ranked'] if (row['claim'],row['phase']) in jobs]
         return self.run(ordered_jobs[:self.window]) if ordered_jobs else []
+    def failure(self,body,ticket,issued_run,brief):
+        run=public_id(brief.get('run'))
+        if (brief.get('ticket')!=ticket or brief.get('claim')!=body['claim']
+                or brief.get('phase')!=body['phase'] or brief.get('head')!=body['head']
+                or brief.get('variant')!=body.get('variant','NORMAL')
+                or (issued_run is not None and (not run or public_id(issued_run)!=run))):
+            raise ValueError('failure identity mismatch')
+        try:
+            packet=self.diag(run) if run else None
+        except Exception:
+            # Log availability cannot change the terminal Worker state.
+            packet=None
+        self.publish(body['claim'],failure_handoff(brief,packet))
     def unit(self,body):
         st,issued=self.control('dispatch',body)
         if st!=202 or 'ticket' not in issued:return {'state':'DENIED','code':issued.get('error','dispatch')}
@@ -46,11 +60,12 @@ class Queue:
             st,s=self.control('sync',{'ticket':t})
             if st==200:
                 errors=0
+                if s['state'] in ('FAILED','EXPIRED'):
+                    self.failure(body,t,issued.get('run'),s)
+                    return s
                 if (s['state'],s.get('run'))!=last:
                     last=(s['state'],s.get('run'));self.publish(body['claim'],s)
-                if s['state'] in ('CERTIFIED','FAILED','EXPIRED','CONFLICT'):
-                    if s['state'] in ('FAILED','EXPIRED') and s.get('run'):
-                        self.publish(body['claim'],{'ticket':t,'role':'solver','reason':s['code'],'diagnostic':scrub(self.diag(s['run']))})
+                if s['state'] in ('CERTIFIED','CONFLICT','REVOKED'):
                     return s
             else:
                 errors+=1

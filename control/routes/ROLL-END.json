@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-ROLL-END",
+  "parent": "ROLL-END@1",
+  "parent_digest": "5eae9b6169f5fec4b9559b260b4af972888a779a8673dfcef7ea2d6206df0767",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "e213c93502c1b5a9672578b13a06ac4a7a03dd32c6a9670a7d96801002c86617",
+  "rank_before": [
+    5,
+    2,
+    6,
+    15
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "94b8249eb5a948a815016192185870776736ad4e9b895c53244a5c484384fa6c"
+}

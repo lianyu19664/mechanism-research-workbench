@@ -7,7 +7,11 @@ import yearn_diff as yrd
 import ct_projection as ct
 import vest_diff
 from refs.OCX import projection as ocx
-EXTENDED={'CT':ct,'VEST':vest_diff,'OCX':ocx}
+import ecp_diff as ecp
+import rp_projection as rp
+from refs import ROLL as roll
+from refs.LRC import diff_lrc as lrc
+EXTENDED={'CT':ct,'VEST':vest_diff,'OCX':ocx,'ECP':ecp,'RP':rp,'ROLL':roll,'LRC':lrc}
 def generated(f,seed,domain):
     if f in EXTENDED:return EXTENDED[f].generated(seed,domain)
     if f=='YRD':return yrd.generated(seed,domain)
@@ -54,7 +58,10 @@ def inputs(job,dom):
     f=job['family'];m=job['meta'];groups,cov=generated(f,job['seed'],dom)
     for prev in m['priorSeeds']:
         groups+=generated(f,prev['seed'],dom)[0]
+    if job['id']=='CT-SIZE':
+        groups.extend(tuple(x[:2]) for x in load(C/'refs/ct-size.json')['cases'])
     groups+=list(map(tuple,job['extra']))
+    if f=='ECP':groups+=ecp.paired(groups)
     return [list(v) for v in dict.fromkeys(groups)],cov
 
 def predict(f,w,mut=''):
@@ -117,6 +124,7 @@ def kill(f,rows,outs):
 
 def check_reference(q,w,row):
     f=q['family']
+    if f=='LRC':return lrc.check_reference(row,w)
     if f in EXTENDED:return EXTENDED[f].check_reference(w,row)
     ops=row['log']
     if f=='LP':
@@ -170,12 +178,16 @@ def reference(job,dom,raw):
     if job['family']=='CT':ct.check_setup(raw)
     if job['family']=='VEST':vest_diff.check_sources(dom,raw)
     if job['family']=='OCX':ocx.check_envelope(raw)
+    if job['family']=='LRC':lrc.check_envelope(raw)
+    if job['family']=='ROLL':roll_setup=roll.check_setup(raw)
+    if job['family']=='ECP':ecp.check_setup(raw,dom)
     rows,cov=inputs(job,dom)
-    require(len(rows)==len(raw['raw']) and min(cov)>=32 and raw['fork']=='shanghai','COVERAGE')
+    require(len(rows)==len(raw['raw']) and min(cov)>=32 and raw['fork']==('electra' if job['family']=='ECP' else 'shanghai'),'COVERAGE')
     yrd_ctx=yrd.check_setup(raw) if job['family']=='YRD' else None
     outs=[];used=set()
     for i,(w,r) in enumerate(zip(rows,raw['raw'],strict=True)):
         if yrd_ctx is not None:yrd.check_reference(w,r,yrd_ctx)
+        elif job['family']=='ROLL':roll.check_reference(roll_setup,w,r)
         else:check_reference(job,w,r)
         got=r['result'];want=predict(job['family'],w)
         require(len(got)==len(dom['observations']) and got==want,'MODEL_MISMATCH row='+str(w)+' got='+str(got)+' expected='+str(want))
@@ -193,18 +205,24 @@ def reference(job,dom,raw):
         require(len(rowsIn)==300 and sum(s[0] for s in rowsIn)==270 and sum(s[10] for s in rowsIn)==242 and sum(s[10]*s[11] for s in rowsIn)==56 and sum(s[10]*s[11]*(1-s[9]) for s in rowsIn)==49,'BA_CENSUS')
     if job['family']=='WQ':
         require(len(rows)==441 and sum(s[5] for s in outs)==100 and sum(s[0]+s[1]>=2002 and not s[5] for s in outs)==90,'WQ_CENSUS')
-    if job['family'] in EXTENDED:cov=EXTENDED[job['family']].coverage(rows,outs)
+    if job['family']=='RP':require(rp.coverage(rows,outs,dom,raw)==cov,'RP_OBSERVED_COVERAGE')
+    elif job['family']=='LRC':require(lrc.coverage(job['seed'],rows,outs)==cov,'LRC_OBSERVED_COVERAGE')
+    elif job['family']=='ROLL':require(roll.coverage(rows,outs)==cov,'ROLL_OBSERVED_COVERAGE')
+    elif job['family'] in EXTENDED:cov=EXTENDED[job['family']].coverage(rows,outs)
     hits=kill(job['family'],rows,outs)
     links=[[k,v,outs[k]] for k,v in enumerate(rows)]
     obs=[[i,name,k,value] for i,o in enumerate(outs) for k,(name,value) in enumerate(zip(dom['observations'],o,strict=True))]
     reports=dict(schema='run/2',input_sequence_digest=h(rows),reference_raw_digest=h(raw),model_raw_digest=h(outs),actual_universe_digest=h(sorted(used)),actual_compared_digest=h(obs),actual_exclusions_digest=h([]),actual_behavior_digest=h([[v[0],o[0],len(r['log'])] for v,o,r in zip(rows,outs,raw['raw'],strict=True)]),coverage_mutants_digest=h([cov,hits]),lean_constants_map_digest=h(links),shards_digest=h([[i,min(i+16,len(rows))] for i in range(0,len(rows),16)]),witness_bindings_digest=h(must),execution_report_digest=h([raw['compiler'],raw['programs'],raw['files'],raw['source']]))
+    if job['family']=='ECP':
+        reports['actual_behavior_digest']=h([[v,y,[len(z['calls']) for z in r['log']]] for v,y,r in zip(rows,outs,raw['raw'],strict=True)])
     return dict(rows=rows,expected=outs,mandatory=must,mutations=hits,coverage=cov,reports=reports)
 def run():
     job=load(OUT/'job.json');dom=load(C/'bindings'/f"{job['id']}.json")
     rows,_=inputs(job,dom)
     save(OUT/'inputs.json',rows)
-    runner={'LP':'LP/run.cjs','OCX':'OCX/run.cjs','CT':'run-ct.cjs'}.get(job['family'],'run.cjs')
-    ref=subprocess.run(['node',runner,job['family'],str(OUT/'inputs.json'),str(OUT/'reference.json')],cwd=C/'refs',capture_output=True,timeout=900)
+    runner={'LP':'LP/run.cjs','OCX':'OCX/run.cjs','CT':'run-ct.cjs','RP':'RP/run-rp.cjs','ROLL':'ROLL/run.cjs','LRC':'LRC/run.cjs'}.get(job['family'],'run.cjs')
+    command=[sys.executable,'-I','-B','ECP/ecp_ref.py'] if job['family']=='ECP' else ['node',runner,job['family']]
+    ref=subprocess.run([*command,str(OUT/'inputs.json'),str(OUT/'reference.json')],cwd=C/'refs',capture_output=True,timeout=900)
     require(ref.returncode==0,'REFERENCE_ENGINE '+ref.stderr.decode(errors='replace')[:1600])
     raw=load(OUT/'reference.json')
     report=reference(job,dom,raw)

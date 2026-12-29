@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-OCX-WINDOW",
+  "parent": "OCX-WINDOW@1",
+  "parent_digest": "a7391c4bfb161eaa9087ea8d9ef2e2e29742d2f0cd727de000de2bb9b695ccda",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "a26930cdd108de64edb8d2d1eb5173b4945ed057a2f91e17a09196b588017327",
+  "rank_before": [
+    4,
+    2,
+    10,
+    13
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "1b6c47e5f060f62e057ed9ae26b9a83112633afe5315a13a5dc702d0325199f0"
+}

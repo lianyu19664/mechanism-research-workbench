@@ -1,6 +1,10 @@
 from common import *
 from kernel import project
-from diff import MUTANTS
+from diff import MUTANTS, reference
+import ecp_diff as ecp
+import rp_projection as rp
+from refs import ROLL as roll
+from refs.LRC import diff_lrc as lrc
 import yearn_diff as yrd
 import ct_projection as ct
 import vest_diff
@@ -24,8 +28,17 @@ def verify():
     require(h(dom['observations'])==spec['observation_digest'] and spec['quantifier_digest']==h(dom['quantifiers']) and h([dom['roles'],dom['controls']])==spec['visibility_digest'],'VISIBILITY')
     require(len(spec['assumptions'])==len(dom['external'])+len(dom['scope_conditions']) and spec['transfer']=='UNRELATED' and not spec['deployment_attestation'],'PREMISE_DRIFT')
     require(h([src[n] for n in dom['anchors']])==spec['sources_digest']==a['source'],'SOURCE_MISMATCH')
+    if family=='RP':
+        rp.audit_sources(dom,src,raw)
+        require(rp.coverage(v['rows'],v['expected'],dom,raw)==v['coverage'],'RP_EVIDENCE')
     for n in dom['anchors']:
-        if family=='BA':
+        if family=='RP':continue
+        if family=='ROLL':
+            path='ROLL/upstream/'+src[n]['locator']
+            require(h((C/'refs'/path).read_bytes())==raw['files'][path]==src[n]['raw_sha256'],'ROLL_SOURCE_BODY')
+        elif family=='ECP':ecp.check_source(src[n],raw)
+        elif family=='LRC':lrc.check_source(src[n],raw)
+        elif family=='BA':
             lock=load(C/'refs/BA.lock.json');item=next(q for q in lock['sources'] if q['id']==n)
             require(item['raw_sha256']==src[n]['raw_sha256'] and item['url']==src[n]['url'] and item['excerpts'],'RULE_SOURCE')
             require(h((C/'refs/BA.sol').read_bytes())==lock['fixture_sha256']==raw['source'] and h((C/'refs/BA.lock.json').read_bytes())==raw['files']['BA.lock.json'],'RULE_PIN')
@@ -37,14 +50,45 @@ def verify():
         elif family=='LP' and n=='LP03':
             require(h((C/'refs/LP/lp/SqrtPriceMath.sol').read_bytes())==src[n]['raw_sha256'],'LP_SECONDARY')
         else:require(h((C/'refs'/(n+'.sol')).read_bytes())==src[n]['raw_sha256'],'SOURCE_BODY')
-    require(dom['entry'] in raw['programs'] and ({'RT':'0.6.6','WQ':'0.8.9','CT':'0.8.10','VEST':'0.6.12'}.get(family,'0.7.6')) in raw['compiler'],'EXECUTABLE_REFERENCE')
+    if family=='ECP':
+        require(i=='ECP-PEN' and a['engine']=='vectors' and spec['target']=='Electra.same'
+                and spec['negation']=='Electra.failure' and dom['entry'] in raw['programs'],'ECP_TARGET')
+        require(v==reference(j,dom,raw),'ECP_REPROJECTION')
+    else:
+        require(dom['entry'] in raw['programs'] and ({'RT':'0.6.6','WQ':'0.8.9','CT':'0.8.10','VEST':'0.6.12','ROLL':roll.COMPILER}.get(family,'0.7.6')) in raw['compiler'],'EXECUTABLE_REFERENCE')
     if family=='YRD':
-        require(i=='YRD-GRID' and a['formalizes']=='YRD' and a['root']=='ROOT-YRD' and a['lead_digest']=='13f479ec505ef8b2d62ec2f69a49da36672e3343eca7bd90164e3bc8058a5ec3','YRD_LEAD')
-        require(spec['target']=='Yearn.downward' and spec['negation']=='Yearn.failure' and spec['kind']=='FORALL','YRD_DIRECTION')
+        if i=='YRD-CAP':
+            parent=metadata('YRD-GRID')
+            old=load(C/'bindings/YRD-GRID.json')
+            require(a['parent']==parent['id']=='YRD-GRID' and a['root']==parent['root']=='ROOT-YRD' and a['relation']=='REVISION' and a['requires']=='REFUTED' and m['parent'],'YRD_CAP_PARENT')
+            require(spec['previous']=='YRD-GRID@1' and spec['target']=='Yearn.capitalLaw' and spec['negation']=='Yearn.capitalFailure' and spec['kind']=='FORALL' and a['goal']=='PROVE','YRD_CAP_DIRECTION')
+            require(a['source']==parent['source'] and all(dom[key]==old[key] for key in ('name','anchors','versions','entry','units','external','roles','endpoint','observations','witness')),'YRD_CAP_DOMAIN')
+            require(any(r['claim']=='YRD-GRID' and r['trace_hash']==h(v['mandatory']) for r in m['regressions']),'YRD_CAP_REPLAY')
+            require({'Task.admit','Task.negation','Task.regression','Task.receipts'}<=set(k['targets']),'YRD_CAP_ADMIT')
+            require(m['phase']=='ADMIT' or (m['phase']=='PROVE' and {'Task.prove','Task.robustInverse','Task.choiceInverse','Task.cashGap','Task.shareGap','Task.shortfall','Task.thresholdCase'}<=set(k['targets'])),'YRD_CAP_TARGETS')
+            points={tuple(w):z for w,z in zip(v['rows'],v['expected'],strict=True)}
+            checks=[(380,380000000),(381,381000000),(382,382000000),(1977,1899300000),(1978,1900200000),(1998,1918200000),(1999,1919100000),(2000,1920000000)]
+            require(all(points.get((q,1),[])[:3]==[0,q*1000000,due] for q,due in checks),'YRD_CAP_RECEIPTS')
+        else:
+            require(i=='YRD-GRID' and a['formalizes']=='YRD' and a['root']=='ROOT-YRD' and a['lead_digest']=='13f479ec505ef8b2d62ec2f69a49da36672e3343eca7bd90164e3bc8058a5ec3','YRD_LEAD')
+            require(spec['target']=='Yearn.downward' and spec['negation']=='Yearn.failure' and spec['kind']=='FORALL','YRD_DIRECTION')
         yrd.check_setup(raw)
         require(yrd.check_evidence(v['rows'],v['expected'],v['mandatory'])==v['coverage'],'YRD_COVERAGE')
     if family=='CT':ct.audit_binding(dom,raw,v)
-    if family=='OCX':ocx.verify_release(a,dom,raw,v)
+    if family=='ROLL':roll.audit(j,a,dom,spec,raw,v)
+    if family=='LRC':
+        require(load(C/'refs/LRC/sources.json')==[src[n] for n in dom['anchors']],'LRC_PINS')
+        lrc.check_envelope(raw)
+        require(v['rows']==[r['row'] for r in raw['raw']] and
+                v['expected']==[r['result'] for r in raw['raw']],'LRC_RECEIPT_LINK')
+        require(lrc.coverage(j['seed'],v['rows'],v['expected'])==v['coverage'],'LRC_STRATA')
+        if m['phase']!='ADMIT':
+            require({'Task.refute','Task.unique','Task.price','Task.necessary','Task.guarantee'}
+                    <=set(k['targets']),'LRC_OBLIGATIONS')
+    if i=='OCX-WINDOW':
+        from refs.OCX.window import verify_window
+        verify_window(a,dom,raw,v,k,m)
+    elif family=='OCX':ocx.verify_release(a,dom,raw,v)
     if family=='VEST':
         vest_diff.check_sources(dom,raw)
         require(vest_diff.coverage(v['rows'],v['expected'])==v['coverage'],'VEST_OBSERVED')
@@ -90,6 +134,39 @@ def verify():
             require(j['parts']['Model.lean'].encode().startswith(original),'PARENT_MODEL_DRIFT')
     if i in ('LQ-EDGE','PF-BOUND','RT-FEES','ST-CASH'):
         require('Task.negation' in k['targets'] and len(m['regressions'])>0,'PREMISE_OR_REGRESSION_LOST')
+    if i=='CT-SIZE':
+        edges=load(C/'refs/ct-size.json')
+        rootdom=load(C/'bindings/CT-LIQ.json')
+        require(a['family']=='CT' and a['root']=='ROOT-CT-CASH' and a['parent']==edges['parent']=='CT-LIQ' and a['requires']=='REFUTED' and edges['claim']==i,'CT_SIZE_PARENT')
+        require({'Task.admit','Task.negation'}<=set(k['targets']) and any(t['claim']=='CT-LIQ' for t in m['regressions']),'CT_SIZE_REPLAY')
+        require(m['phase']=='ADMIT' or {'Task.parent','Task.prove','Task.premium','Task.sharp','Task.buffer','Task.cutoffs'}<=set(k['targets']),'CT_SIZE_GOALS')
+        require(all(dom[z]==rootdom[z] for z in ('name','witness','anchors','observations','versions','units','entry','roles','scope_conditions')) and dom['external'][:len(rootdom['external'])]==rootdom['external'],'CT_SIZE_SCOPE')
+        book={tuple(w):o for w,o in zip(v['rows'],v['expected'],strict=True)}
+        require(len({tuple(x[:2]) for x in edges['cases']})==len(edges['cases'])==18,'CT_SIZE_CASE_COUNT')
+        for d,r,*want in edges['cases']:
+            z=book[(d,r)]
+            require([z[0],*z[5:]]==want,'CT_SIZE_EDGE')
+        for (d,r),z in book.items():
+            if z[7]:
+                require(z[8]<=190000-r+5055,'CT_SIZE_PREMIUM')
+                if r>0 and (d,r-1) in book and not book[(d,r-1)][7]:
+                    require(z[0]<=z[8]+1,'CT_SIZE_REMAINDER')
+    if i=='VEST-CASH':
+        parent_dom=load(C/'bindings/VEST-CAP.json')
+        require(family=='VEST' and a['parent']=='VEST-CAP' and a['root']=='ROOT-VEST' and
+                a['requires']=='PROVED' and a['relation']=='CONDITIONAL' and
+                spec['previous']=='VEST-CAP@1' and spec['target']=='Vesting.cashLaw' and
+                spec['negation']=='Vesting.cashFailure','VEST_CASH_PARENT')
+        require(all(dom[key]==parent_dom[key] for key in
+                    ('name','versions','anchors','entry','roles','observations','witness')) and
+                h(dom['witness'])=='f9720070e90ee91294709de66f058b888d18bf06a7404d04c0a702ca4ea41897',
+                'VEST_CASH_BINDING')
+        require({'Task.admit','Task.negation','Task.clocks','Task.thresholds'}<=set(k['targets']) and
+                (m['phase']=='ADMIT' or {'Task.parent','Task.gate','Task.switch','Task.prove'}<=set(k['targets'])),
+                'VEST_CASH_THEOREMS')
+        samples={(t,z):(o[0],o[1],o[7],o[9],o[10]) for _,(t,z),o in v['mandatory']}
+        require(samples[25,25]==(0,2500,250,5625,8125) and samples[50,50]==(0,5000,500,2500,7500)
+                and samples[25,50]==(0,2500,500,3750,6250),'VEST_CASH_RECEIPTS')
     if m['phase'] in ('PROVE','REFUTE'):require(m['phase']==a['goal'],'DIRECTION')
     require(m['phase']=='ADMIT' or m['prior'],'NO_ADMIT')
     require(m['reservation']>0 and now_s()<m['expires'],'LEASE_EXPIRY')
@@ -100,10 +177,11 @@ def build():
     j,m,i,a,spec,route,dom,v,k,pol,roles,raw=verify()
     pins={x['path']:x['digest'] for x in m['paths']}
     source=spec['sources_digest'];witness=h(v['mandatory'])
-    ref={'mode':'BYTECODE','source_digest':source,'artifact_digest':h(raw['programs']),'build_lock':pins['control/refs/package-lock.json'],'fixture_digest':h(raw['setup']),'evm_fork':raw['fork'],'reference_entry':dom['entry'],'vector_provenance':None}
-    strata=[dict(id=name,min_in_scope=32,obligations=[name,'JOINT'] if name!='REVERT' or j['family'] in ['ST','LQ','YRD','CT','VEST'] else ['CONTROL','JOINT']) for name in pol['mandatory']]
+    if j['family']=='ECP':ref=ecp.vector_reference(source,raw,dom,pins)
+    else:ref={'mode':'BYTECODE','source_digest':source,'artifact_digest':h(raw['programs']),'build_lock':pins['control/refs/package-lock.json'],'fixture_digest':h(raw['setup']),'evm_fork':raw['fork'],'reference_entry':dom['entry'],'vector_provenance':None}
+    strata=[dict(id=name,min_in_scope=32,obligations=[name,'JOINT'] if name!='REVERT' or j['family'] in ['ST','LQ','YRD','CT','VEST','RP','ROLL'] else ['CONTROL','JOINT']) for name in pol['mandatory']]
     mutations=[dict(id=z[0],field=dom['observations'][z[2]],trigger_vector=z[3],expected='STATE') for z in v['mutations']]
-    harness=[(path,val) for path,val in sorted(pins.items()) if path.startswith('control/refs/') or path in {'control/diff.py','control/diff_extra.py','control/LP_diff.py','control/wq_decode.py','control/ct_projection.py','control/vest_diff.py'}]
+    harness=[(path,val) for path,val in sorted(pins.items()) if path.startswith('control/refs/') or path in {'control/diff.py','control/diff_extra.py','control/LP_diff.py','control/wq_decode.py','control/ct_projection.py','control/vest_diff.py','control/rp_projection.py','control/ecp_diff.py'}]
     if j['family']=='YRD':
         yrd_locks=['control/toolchain/yrd/'+file for file in yrd.LOCKS]
         ref['build_lock']=h([(p,pins[p]) for p in ['control/refs/package-lock.json']+yrd_locks])
@@ -114,6 +192,7 @@ def build():
            codec_model=reference_lock,codec_vectors=pins['control/kernel.py'],trace_format='trace/2',max_steps=64,required_fields=pol['fields'],field_universe_digest=h([dom['observations'],pol['fields']]),
            compared_field_digest=h([dom['observations'],spec['economic_endpoint']]),behavior_partition_digest=h(dom['controls']),projection_bijection='Task.trace0',exclusions=[],
            strata=strata,mutants=mutations,max_mismatch=0,regression_set_digest=h(m['regressions']),retained_set_digest=h(m['priorSeeds']),agreement='Task.trace0')
+    if j['family']=='ECP':ecp.manifest(d)
     check('diff',d)
     core=h({x:y for x,y in d.items() if x not in {'seed_commit','regression_set_digest','retained_set_digest'}})
     sub=dict(schema='subject/2',task=m['ticket'],claim=spec['claim'],root=m['root'],epoch='wave-'+str(m['wave']),attempt=m['attempt'],phase=m['phase'],

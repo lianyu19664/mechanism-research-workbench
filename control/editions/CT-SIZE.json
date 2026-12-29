@@ -1,0 +1,182 @@
+{
+  "id": "CT-SIZE",
+  "title": "单次赎回的保底现金与费用",
+  "question": "借款额只知区间时，预定份数和获知借款后再定份数各能保证多少现金？要覆盖本金与费用，还需另备多少资金？",
+  "headline": "先看借款额再选赎回份数，保底实收最多增加 5055 个底层单位",
+  "summary": "借款在 0 至 810000 时，一次按份赎回的保底实收从 184944 增至 189999。覆盖本金 190000 仍需另备 1 加全部费用。借款下限为 800000 且费用上限为 2000 时，无外部补款的借款上限从 807531 提高到 808000。",
+  "next": "若观察借款到交易生效存在偏差，求不同偏差上限对应的最小备用金。",
+  "goal": "PROVE",
+  "target": "sizingLaw",
+  "priority": 96,
+  "keywords": [
+    "赎回",
+    "流动性",
+    "费用",
+    "备用金",
+    "Compound"
+  ],
+  "family": "CT",
+  "model": "CT-SIZE",
+  "domain": {
+    "name": "CTokenCash",
+    "versions": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "anchors": [
+      "CT02",
+      "CT01",
+      "CT03",
+      "CT04",
+      "CT05",
+      "CT06",
+      "CT07",
+      "CT08",
+      "CT09",
+      "CT10",
+      "CT11"
+    ],
+    "entry": "CErc20Immutable",
+    "scope": "Compound V2 原始利率模型与 CErc20Immutable · 一次按份赎回 · 两种份数决策时点 · 外部费用及备用金",
+    "quantifiers": [
+      "For every nonempty integer loan interval 0 <= lo <= hi <= 810000 and every natural cash obligation, fee cap and external support amount.",
+      "For a committed size, there exists a single q before all b in the interval and all 0 <= f <= fee.",
+      "For observed sizing, for every b in the interval there exists a q before all 0 <= f <= fee. The policy q = size(b) attains the bound.",
+      "Each q must succeed on the given path. One attempted redeem(q) only. For each interval each threshold is necessary and sufficient.",
+      "The maximum improvement of the guaranteed gross transfer is taken over all legal intervals. The committed and observed bounds refer to the same interval.",
+      "For each interval characterize every committed share size, including when support covers the whole obligation. For all original loans bound full-position book less attainable single-call cash."
+    ],
+    "units": "underlying and cToken atoms, rates in WAD per block, exchange in ppm, elapsed blocks",
+    "external": [
+      "Two distinct suppliers, one third-party borrower, no transfer tax. A permissive controller omits collateral and market eligibility checks.",
+      "A and B contribute 190000 and 810000 underlying atoms in one block, borrow b the same block. The initial cToken exchange rate is exactly 10^18 and initial reserves and debt are zero.",
+      "A single accrual after 1000000 blocks with no intervening operations. One attempted redeem by A in the accrual block. Rates are read after borrowing and before accrual.",
+      "The cash endpoint excludes the value of residual shares, subsequent calls, redeemUnderlying, repayment, rewards and token prices. An optional cost is external and denominated in underlying atoms.",
+      "In the observed policy, the original loan is known exactly before selecting q, with no state change through execution. The committed policy preselects q without this observation. The supplier does not choose the loan.",
+      "Each fee f is an external obligation due by the same horizon, bounded by the stated cap. Support is outside cash available by that horizon. Neither changes the pool, redemption checks or traced transfer. A failed call never qualifies, even with enough support."
+    ],
+    "scope_conditions": [
+      "0 <= b <= 810000, 1 <= q <= 190000. Cash before redemption is at least 190000.",
+      "Base rate 0. Normal and jump multipliers per block 50000000000 and 500000000000. Kink 0.8 WAD, annual factor 2102400.",
+      "Reserve factor 0.25 WAD, all divisions truncate down at their actual contract stages.",
+      "Offsets d=810000-b and r=190000-q. The exchange rate in WAD is exactly exchangePPM * 10^12.",
+      "A failed redeem transfers zero, leaves all shares outstanding and preserves the preceding accrual."
+    ],
+    "roles": [
+      "supplier-A",
+      "supplier-B",
+      "borrower",
+      "pool"
+    ],
+    "endpoint": [
+      "supplier-A",
+      "underlying",
+      "guaranteedSingleRedeemCash",
+      "block1000000",
+      "sizeBeforeLoanObservation",
+      "atoms"
+    ],
+    "observations": [
+      "cash",
+      "borrowRate",
+      "supplyRate",
+      "interest",
+      "reserve",
+      "exchangePPM",
+      "requestAmount",
+      "success",
+      "transferred",
+      "sharesLeft"
+    ],
+    "controls": [
+      "zero borrowing and a one-share request",
+      "both sides of the 80 percent kink",
+      "last below, first and last on the peak",
+      "cash equal to request and cash one atom short",
+      "successful and failed adjacent quantities at a common borrowing amount",
+      "the cash ceiling is unattainable at b=810000",
+      "revert selector and unchanged post-accrual ledger",
+      "Fixed-size endpoint b=800000, q=187500 versus q=187499. The one-share decrease cuts the payment by two.",
+      "At b=807531, q=187500 exactly drains the pool. At 807532 it reverts, as does q=187499, while q=187498 succeeds.",
+      "At b=808000, q=187014 pays 192000. At 808001 the same request reverts and 187013 pays 191999.",
+      "At b=810000 compare q=184944 and 184945. Test q=184944 under b=0 and b=800000 as well.",
+      "For b=810000, compare the full book request of 195194 and the attainable transfer of 189999, leaving 5056 shares and one pool cash atom."
+    ],
+    "witness": [
+      [
+        810000,
+        0
+      ],
+      [
+        10001,
+        0
+      ],
+      [
+        10000,
+        0
+      ],
+      [
+        9999,
+        0
+      ],
+      [
+        4896,
+        0
+      ],
+      [
+        4895,
+        0
+      ],
+      [
+        4882,
+        0
+      ],
+      [
+        4882,
+        1
+      ],
+      [
+        4881,
+        0
+      ],
+      [
+        4881,
+        1
+      ],
+      [
+        4879,
+        0
+      ],
+      [
+        4879,
+        2
+      ],
+      [
+        4879,
+        3
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        5055
+      ],
+      [
+        0,
+        5056
+      ],
+      [
+        0,
+        189999
+      ]
+    ],
+    "risk": "仅计一次赎回中 A 实收的底层单位。未赎份额仍归 A，现金缺口不等于永久损失。观察方案要求读数至成交之间借款与账本不变。外部费用与备用金以底层最小单位计，未写入合约。"
+  },
+  "anchor_kind": "CODE",
+  "entry": "CTokenCash.sizingAdmissible",
+  "negation": "CTokenCash.sizingFailure",
+  "engine": "evm",
+  "root": "ROOT-CT-CASH",
+  "parent": "CT-LIQ",
+  "relation": "REVISION",
+  "requires": "REFUTED"
+}

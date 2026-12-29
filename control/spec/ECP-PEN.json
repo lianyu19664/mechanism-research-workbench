@@ -1,0 +1,128 @@
+{
+  "schema": "claim/2",
+  "claim": "ECP-PEN@1",
+  "root": "ROOT-ECP",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "同一中期扣款时点，64 个已退出验证者的实际余额合计、各自有效余额和全网罚没窗口总额均固定。余额在给定对称分组内重新分配后，扣款后的组合总余额一定相同吗？",
+  "economic_endpoint": {
+    "actor": "Validators",
+    "asset": "ETH",
+    "event": "PostPenaltyBalance",
+    "usability": "LEDGER_ONLY",
+    "horizon": "Midpoint",
+    "comparator": "EqualTotalBalance",
+    "minimum_effect": "1",
+    "unit": "Gwei100000"
+  },
+  "primary_anchor": {
+    "source_id": "ECP01",
+    "uri": "https://raw.githubusercontent.com/ethereum/consensus-specs/b5c3b619887c7850a8c1d3540b471092be73ad84/specs/electra/beacon-chain.md",
+    "version": "ethereum/consensus-specs v1.5.0 b5c3b619887c7850a8c1d3540b471092be73ad84",
+    "locator": "L136 L462-L463 L469-L473 L533-L540 L754-L768 L790-L800 L834-L848 L978-L992",
+    "raw_sha256": "04708c679161c77234e6e5ea2c88f404b6945574aa8d50b2956d45725a2e5c0c",
+    "kind": "CODE"
+  },
+  "sources_digest": "e05ffa5e13d228a57d7ee789a2a856c24445e27f7d717e789be35bc286a36481",
+  "model_digest": "891ca89658bd91b02b20a4108144b42083461fbfb439020f7ada51fdf4340051",
+  "domain_digest": "22a94aa2b9b2396cbaf0930a46f136002d2fc2ed9b9e05c7295a5e72a1ccb34f",
+  "typed_ir_digest": "9b1f6158248be1ac44f6bb5d7ed4434603eac3fa5fd940c43e311a382b3d092c",
+  "quantifier_digest": "6466a4867c6cd81ed2a7459e6c75abe8001947bcf36e14fc77b93defe443b323",
+  "visibility_digest": "51a0cd9224a83a3fe9def77b101b72fe4abcef15331529cc6e621124b9c5bf2d",
+  "unit_clock_digest": "9add4597a34a34ba11b4c63428c4015b788231c975190404355be6f57d0316ca",
+  "step": "Electra.step",
+  "entry": "Electra.admissible",
+  "target": "Electra.same",
+  "negation": "Electra.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Electra.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "w 每格 20 ETH。x、余额、实际扣款、外部后续损耗下界 c 和实收 paid 均以 100000 Gwei 为一格，即 0.0001 ETH。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Electra.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "w 每格 20 ETH。x、余额、实际扣款、外部后续损耗下界 c 和实收 paid 均以 100000 Gwei 为一格，即 0.0001 ETH。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Electra.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "w 每格 20 ETH。x、余额、实际扣款、外部后续损耗下界 c 和实收 paid 均以 100000 Gwei 为一格，即 0.0001 ETH。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Electra.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "w 每格 20 ETH。x、余额、实际扣款、外部后续损耗下界 c 和实收 paid 均以 100000 Gwei 为一格，即 0.0001 ETH。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Electra.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "w 每格 20 ETH。x、余额、实际扣款、外部后续损耗下界 c 和实收 paid 均以 100000 Gwei 为一格，即 0.0001 ETH。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Electra.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "w 每格 20 ETH。x、余额、实际扣款、外部后续损耗下界 c 和实收 paid 均以 100000 Gwei 为一格，即 0.0001 ETH。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Electra.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "w 每格 20 ETH。x、余额、实际扣款、外部后续损耗下界 c 和实收 paid 均以 100000 Gwei 为一格，即 0.0001 ETH。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Electra.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "w 每格 20 ETH。x、余额、实际扣款、外部后续损耗下界 c 和实收 paid 均以 100000 Gwei 为一格，即 0.0001 ETH。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "987f8fdb155573bb73c861929aa753c8c0f636d1d665b15b3a523a2b89dfcd74",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "120dca34dce5358ff30bf772eb4b2948300d92bd09562be3b5263ef11695540a",
+  "payoff_bridge_digest": "a70d57592df0bc037ab95dd20503c3543a0c8c2b7eb9bdf2543c8119947e6d42",
+  "budget": {
+    "root": "ROOT-ECP",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

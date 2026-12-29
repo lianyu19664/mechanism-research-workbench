@@ -1,0 +1,190 @@
+{
+  "id": "ROLL-END",
+  "title": "追加奖励反而削减准点解锁收入",
+  "question": "两名持有人等额锁仓。中途追加奖励后，甲在原第 7 天到期时取回本金并领取，奖励一定不少于未追加时吗？等到新奖励期末再取回能领多少？",
+  "headline": "第 4 天多发 14，甲准点解锁却少领 9",
+  "summary": "原奖励 98，第 4 天追加 14，甲第 7 天的到账从 49 降至 40。保留过期仓位至第 11 天再取回本金，甲无需续锁也能累计领 56。正额追加下准点领取的紧界是 40 至 85。若资本及本金回收均为 100，其他成本至少 2，准点退出要达到十倍终值，每奖励单位的成交均价至少为 10.6118。",
+  "next": "把等待期间的融资成本、可售量和实际结算日计入同一个截止期限。",
+  "goal": "REFUTE",
+  "target": "noDrop",
+  "priority": 94,
+  "keywords": [
+    "激励",
+    "锁仓",
+    "奖励",
+    "到账",
+    "退出",
+    "Convex"
+  ],
+  "family": "ROLL",
+  "model": "ROLL",
+  "domain": {
+    "name": "Rollover",
+    "versions": "Convex CvxLockerV2 4f22038387ca4ce014dec3d7f5781a8e28051c13 / OpenZeppelin 3.4.2",
+    "anchors": [
+      "ROLL01",
+      "ROLL02",
+      "ROLL03",
+      "ROLL04",
+      "ROLL05",
+      "ROLL06",
+      "ROLL07",
+      "ROLL08",
+      "ROLL09",
+      "ROLL10",
+      "ROLL11",
+      "ROLL12",
+      "ROLL13"
+    ],
+    "entry": "CvxLockerV2",
+    "scope": "Convex CvxLockerV2 原始合约，模拟两种代币及质押代理。比较甲在原第 7 天取回本金后的奖励到账，另计新奖励期末的尾款与本金状态。",
+    "quantifiers": [
+      "For every t in 1..6 and positive k in 1..7, compare mode 0 day-7 reward against the same t with k=0 and mode 0.",
+      "For all positive top-ups, establish sharp day-7 extrema and the sign of the difference by k versus t.",
+      "For t in 1..6, k in 0..7 and each m in 1..3, measure the cumulative reward through the actual period finish. Only m=1 releases the principal there.",
+      "For any natural n,p,d with n no greater than the day-7 receipt and d at least 2, bound the price necessary to reach ten times capital.",
+      "For each policy separately, a single integer p covers every positive top-up iff it reaches the policy threshold, conditional on full sale and cost exactly 2."
+    ],
+    "units": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+    "external": [
+      "Two fee-free 18-decimal mock ledgers and a liquid, non-yielding proxy. Only the principal mock is installed at the original stakingToken address. Token balances and approvals cover the full calls. No transfer taxes, boost payments or kick fees.",
+      "A, B and C are distinct actors. C funds both deposits. A has no claim on C’s remaining funds. No other locker, reward token, notification, shutdown, administrative change or third-party processing occurs after setup.",
+      "For the separate value implication, A starts with capital 100 and recovers 100 in other proceeds by the relevant deadline, once. Sell n whole reward units by then at p/10000 each. d includes all uncounted costs in whole quote units, d≥2. No gas cost, exchange, transferability or market price is inferred from the fixture.",
+      "For uniform guarantees only, d=2, every received unit sells at a common tick p and principal is recovered by the chosen horizon, E for m=0 or H for m=1. No proceeds from still locked principal are assumed."
+    ],
+    "scope_conditions": [
+      "T=2800W. At T, C owns the locker and approves one non-cvxCrv, unboosted reward token for its own distribution. A locks 100P at T, B locks 100P at T+W. Their maturities are E=T+17W and E+W.",
+      "C seeds 196U and funds 98U at O=T+16W. Decode [t,s] by s=8m+k, t in 1..6, m in 0..3, k in 0..7. C adds 14k U at O+tD iff k>0. A zero control omits the call.",
+      "A attempts to withdraw at E−1 second. The whole call must revert. At E, A withdraws (m=0), leaves the expired position (1), relocks (2), or withdraws then locks afresh in a separate call in the same second (3). A then collects.",
+      "Read H from periodFinish. H=E for k=0 and H=E+tD otherwise. At H, A first withdraws only in mode 1, then A and B collect in order. When H=E this occurs after the first collection in the same second. B never withdraws.",
+      "At H, mode 2 leaves 100P locked until E+16W and mode 3 until E+17W. Their reward receipts are not cash for principal. No later activity enters the endpoint."
+    ],
+    "roles": [
+      "LockerA",
+      "LockerB",
+      "OwnerDistributor",
+      "StakingProxy",
+      "CvxLockerV2"
+    ],
+    "endpoint": [
+      "LockerA",
+      "RewardToken",
+      "WalletCredit",
+      "OriginalDay7",
+      "SameDayNoTopup",
+      "RewardUnit"
+    ],
+    "observations": [
+      "vetoEarly",
+      "rate",
+      "finishDay",
+      "firstRewardA",
+      "midCashA",
+      "midLockedA",
+      "midVotesA",
+      "midPendingA",
+      "midUnlockableA",
+      "newTermWeeks",
+      "tailRewardA",
+      "totalRewardA",
+      "totalRewardB",
+      "finalCashA",
+      "reserve"
+    ],
+    "controls": [
+      "到期前一秒拒绝且回滚",
+      "不追加不调用零额通知",
+      "追加量低于、等于、高于旧速率阈值",
+      "到期未取回保留奖励权重",
+      "直接续锁与先退再新锁",
+      "两人全额结清"
+    ],
+    "witness": [
+      [
+        4,
+        0
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        9
+      ],
+      [
+        4,
+        17
+      ],
+      [
+        4,
+        25
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        4,
+        8
+      ],
+      [
+        4,
+        16
+      ],
+      [
+        4,
+        24
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        7
+      ],
+      [
+        1,
+        15
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        6,
+        1
+      ],
+      [
+        6,
+        9
+      ],
+      [
+        6,
+        6
+      ],
+      [
+        6,
+        7
+      ],
+      [
+        6,
+        31
+      ]
+    ],
+    "risk": "第 7 天退出与等到新奖励期末的资金可用时间不同。等待增加的成本须单独计算。直接续锁或先退再新锁时，新奖励期末仍有 100 份本金锁定。价格界只适用于明确的外部变现与成本假设。"
+  },
+  "anchor_kind": "CODE",
+  "entry": "Rollover.admissible",
+  "negation": "Rollover.failure",
+  "engine": "evm",
+  "formalizes": "ROLL",
+  "lead_digest": "566ed5d1e9597296fded1987dbe585810e23096cf58a6a661390632b565f524f",
+  "root": "ROOT-ROLL",
+  "kind": "FORALL"
+}

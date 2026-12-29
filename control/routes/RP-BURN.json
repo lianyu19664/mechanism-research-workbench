@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-RP-BURN",
+  "parent": "RP-BURN@1",
+  "parent_digest": "4cc013b1a87652011b5576e0b158f7a6fb6df4bdbb82433a47290db8b187fde6",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "19d64f3b020ada3104cd98d6cc8ebdee60dd75d6b10d26879224c6acbadd1b61",
+  "rank_before": [
+    5,
+    2,
+    9,
+    20
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "d3805ab1222fb46acee12811d6e62f2a47d270eb6500c694437c19c46c749e9d"
+}

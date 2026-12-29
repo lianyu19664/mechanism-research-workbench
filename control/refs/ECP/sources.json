@@ -1,0 +1,62 @@
+[
+  {
+    "id": "ECP01",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/ethereum/consensus-specs/b5c3b619887c7850a8c1d3540b471092be73ad84/specs/electra/beacon-chain.md",
+    "locator": "L136 L462-L463 L469-L473 L533-L540 L754-L768 L790-L800 L834-L848 L978-L992",
+    "checked_date": "2026-12-29",
+    "bytes": 72716,
+    "raw_sha256": "04708c679161c77234e6e5ea2c88f404b6945574aa8d50b2956d45725a2e5c0c",
+    "usage": "待冻结的规则依据",
+    "access": "正文可读",
+    "filename": "ECP01.md"
+  },
+  {
+    "id": "ECP02",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/ethereum/consensus-specs/b5c3b619887c7850a8c1d3540b471092be73ad84/specs/phase0/beacon-chain.md",
+    "locator": "L672-L676 L833-L837 L919-L923 L971-L975 L1046-L1052 L1058-L1063 L1120-L1124 decrease_balance",
+    "checked_date": "2026-12-29",
+    "bytes": 75670,
+    "raw_sha256": "95519084a4689b0bbbbaa9db9fb1d6e48d6c7be83a8dd21bc82a83cf96a6254a",
+    "usage": "待冻结的规则依据",
+    "access": "正文可读",
+    "filename": "ECP02.md"
+  },
+  {
+    "id": "ECP03",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/ethereum/consensus-specs/b5c3b619887c7850a8c1d3540b471092be73ad84/presets/mainnet/phase0.yaml",
+    "locator": "L14-L18 L27 L34 L51",
+    "checked_date": "2026-12-29",
+    "bytes": 2468,
+    "raw_sha256": "458b5b0dd9e0219667ceccce27eee0a96560ee7918863c44cd79ba3f29369622",
+    "usage": "待冻结的规则依据",
+    "access": "正文可读",
+    "filename": "ECP03.yaml"
+  },
+  {
+    "id": "ECP04",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/ethereum/consensus-specs/b5c3b619887c7850a8c1d3540b471092be73ad84/presets/mainnet/bellatrix.yaml",
+    "locator": "L10",
+    "checked_date": "2026-12-29",
+    "bytes": 613,
+    "raw_sha256": "ad30262a50a0781e711edba465911a67ebb9d1ad1b0a910e1d091af5a5283529",
+    "usage": "待冻结的规则依据",
+    "access": "正文可读",
+    "filename": "ECP04.yaml"
+  },
+  {
+    "id": "ECP05",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/ethereum/consensus-specs/b5c3b619887c7850a8c1d3540b471092be73ad84/presets/mainnet/electra.yaml",
+    "locator": "L6-L8",
+    "checked_date": "2026-12-29",
+    "bytes": 1679,
+    "raw_sha256": "98d9d23a2bb9e9b776536c1c37eb714b9f5b91f0a3bbe9c9d441b13cf4cd477a",
+    "usage": "待冻结的规则依据",
+    "access": "正文可读",
+    "filename": "ECP05.yaml"
+  }
+]

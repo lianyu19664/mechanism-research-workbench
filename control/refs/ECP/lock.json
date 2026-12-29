@@ -1,0 +1,105 @@
+{
+  "schema": "ecp-source/1",
+  "mode": "VECTORS",
+  "fork": "electra",
+  "runtime": "CPython >=3.10 stdlib only, isolated -I -B",
+  "entry": "process_slashings",
+  "version": "ethereum/consensus-specs v1.5.0 b5c3b619887c7850a8c1d3540b471092be73ad84",
+  "runner_sha256": "17b4c1f2818b53c4512d1e4ff907cb6686f5337093dc61f852e65e2e2f18ce80",
+  "sources_sha256": "de41ce6223f808a2c6307c0c07cc93a2311b86042caac25034fa29df97738f59",
+  "regions": {
+    "is_compounding_withdrawal_credential": [
+      "ECP01.md",
+      462,
+      463,
+      "91fe64e7946f2b80e51288c5fcd2b7c85447bbb69131de160c0647d149d7dfa6"
+    ],
+    "has_compounding_withdrawal_credential": [
+      "ECP01.md",
+      469,
+      473,
+      "999cd15140f49760bde4c21b6c558dac8adeebd0705f2b8dfd3f31ae4bff1d01"
+    ],
+    "get_max_effective_balance": [
+      "ECP01.md",
+      533,
+      540,
+      "e52d7e554b90d5b95f63d39d9fb852cdaf4b720afb8eb6f21df85649c406ce59"
+    ],
+    "process_slashings": [
+      "ECP01.md",
+      834,
+      848,
+      "bf14b362394c31358cb7d2b63706fb933623b625819b99631ba215ead9ea30b8"
+    ],
+    "process_effective_balance_updates": [
+      "ECP01.md",
+      978,
+      992,
+      "48e8958ece81ad154d7b35cb2d52943fc806ea28668e3718143cc08335d8cfc1"
+    ],
+    "is_active_validator": [
+      "ECP02.md",
+      672,
+      676,
+      "40b4ef6f469987df92af32133857d19a826b0812190bb014890951d32b575956"
+    ],
+    "compute_epoch_at_slot": [
+      "ECP02.md",
+      833,
+      837,
+      "5169626419c1b7ffd56e5b5949f85cd7dbaedee994b981fd66993240130ee525"
+    ],
+    "get_current_epoch": [
+      "ECP02.md",
+      919,
+      923,
+      "d319fa05b7f92aceef76619477c99accc7fa236500dd2ac50710860b8d5c0c82"
+    ],
+    "get_active_validator_indices": [
+      "ECP02.md",
+      971,
+      975,
+      "4419bd48dedf6d4703f9e91b64cfdae8f37fa50d544bbc20674930b45342a179"
+    ],
+    "get_total_balance": [
+      "ECP02.md",
+      1046,
+      1052,
+      "0d8686e984defab8d4d620a15915b15dd2d4e63c08a3032a4c6ca14a0f5a5bb2"
+    ],
+    "get_total_active_balance": [
+      "ECP02.md",
+      1058,
+      1063,
+      "cd6448bb5a3b7725d9cd794c21176e1780b4e7b0d45afa6ee2fa5d4ad5a207fd"
+    ],
+    "decrease_balance": [
+      "ECP02.md",
+      1120,
+      1124,
+      "a69068563839dd95dc4bd42507cde9e0fa2adbd2a4e14739eb677fd2396a651e"
+    ]
+  },
+  "preset_lines": {
+    "ECP03.yaml": [
+      14,
+      16,
+      18,
+      27,
+      34,
+      51
+    ],
+    "ECP04.yaml": [
+      10
+    ],
+    "ECP05.yaml": [
+      6,
+      8
+    ]
+  },
+  "prefix": [
+    "ECP01.md",
+    136
+  ]
+}

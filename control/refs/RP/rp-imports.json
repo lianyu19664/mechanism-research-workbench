@@ -1,0 +1,496 @@
+{
+  "family": "RP",
+  "claim": "RP-BURN",
+  "solc": "solc",
+  "version": "0.7.6",
+  "entry": "Fixture.sol",
+  "sources": {
+    "@openzeppelin/contracts/math/SafeMath.sol": {
+      "path": "oz/math/SafeMath.sol",
+      "bytes": 7225,
+      "sha256": "4a04d0a20a19e3ef1dcabae9cad9ba006430a4e7eec4d9b519db87999722c98a",
+      "imports": [],
+      "id": "RP28",
+      "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/v3.4.2/contracts/math/SafeMath.sol"
+    },
+    "@openzeppelin/contracts/math/SignedSafeMath.sol": {
+      "path": "oz/math/SignedSafeMath.sol",
+      "bytes": 2667,
+      "sha256": "dcf9d9d389bc13457af8282afa5ef6432954bb0e3a4fa8e3d687368ee1c2f5f4",
+      "imports": [],
+      "id": "RP29",
+      "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/v3.4.2/contracts/math/SignedSafeMath.sol"
+    },
+    "@openzeppelin/contracts/utils/SafeCast.sol": {
+      "path": "oz/utils/SafeCast.sol",
+      "bytes": 6543,
+      "sha256": "72f7d41c39293d62d3392fe4c4f505bb9f4aa4db8d1c410cae847d24c76c1f5a",
+      "imports": [],
+      "id": "RP30",
+      "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/v3.4.2/contracts/utils/SafeCast.sol"
+    },
+    "Fixture.sol": {
+      "path": "RPFixture.sol",
+      "bytes": 5165,
+      "sha256": "e0628b1ab2e714069c9f4c86d0e8a609d0fd482ce81e16e3b105d77362b06e14",
+      "imports": [
+        {
+          "line": 3,
+          "specifier": "./rp/contract/token/RocketTokenRETH.sol",
+          "unit": "rp/contract/token/RocketTokenRETH.sol"
+        },
+        {
+          "line": 4,
+          "specifier": "./rp/contract/deposit/RocketDepositPool.sol",
+          "unit": "rp/contract/deposit/RocketDepositPool.sol"
+        },
+        {
+          "line": 5,
+          "specifier": "./rp/contract/minipool/RocketMinipoolQueue.sol",
+          "unit": "rp/contract/minipool/RocketMinipoolQueue.sol"
+        }
+      ]
+    },
+    "rp/contract/RocketBase.sol": {
+      "path": "rp/contract/RocketBase.sol",
+      "bytes": 7276,
+      "sha256": "705c621e003fab45f56dcf8211ae8c888d8c95cf4290df421a6d2960ad71218b",
+      "imports": [
+        {
+          "line": 5,
+          "specifier": "../interface/RocketStorageInterface.sol",
+          "unit": "rp/interface/RocketStorageInterface.sol"
+        }
+      ],
+      "id": "RP05",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/RocketBase.sol"
+    },
+    "rp/contract/deposit/RocketDepositPool.sol": {
+      "path": "rp/contract/deposit/RocketDepositPool.sol",
+      "bytes": 18739,
+      "sha256": "e21346e816889c114807778b5959b926d32d0e481da4082b3bd94cdb2d795ffa",
+      "imports": [
+        {
+          "line": 4,
+          "specifier": "@openzeppelin/contracts/math/SafeMath.sol",
+          "unit": "@openzeppelin/contracts/math/SafeMath.sol"
+        },
+        {
+          "line": 5,
+          "specifier": "@openzeppelin/contracts/math/SignedSafeMath.sol",
+          "unit": "@openzeppelin/contracts/math/SignedSafeMath.sol"
+        },
+        {
+          "line": 6,
+          "specifier": "@openzeppelin/contracts/utils/SafeCast.sol",
+          "unit": "@openzeppelin/contracts/utils/SafeCast.sol"
+        },
+        {
+          "line": 8,
+          "specifier": "../RocketBase.sol",
+          "unit": "rp/contract/RocketBase.sol"
+        },
+        {
+          "line": 9,
+          "specifier": "../../interface/RocketVaultInterface.sol",
+          "unit": "rp/interface/RocketVaultInterface.sol"
+        },
+        {
+          "line": 10,
+          "specifier": "../../interface/RocketVaultWithdrawerInterface.sol",
+          "unit": "rp/interface/RocketVaultWithdrawerInterface.sol"
+        },
+        {
+          "line": 11,
+          "specifier": "../../interface/deposit/RocketDepositPoolInterface.sol",
+          "unit": "rp/interface/deposit/RocketDepositPoolInterface.sol"
+        },
+        {
+          "line": 12,
+          "specifier": "../../interface/minipool/RocketMinipoolInterface.sol",
+          "unit": "rp/interface/minipool/RocketMinipoolInterface.sol"
+        },
+        {
+          "line": 13,
+          "specifier": "../../interface/minipool/RocketMinipoolQueueInterface.sol",
+          "unit": "rp/interface/minipool/RocketMinipoolQueueInterface.sol"
+        },
+        {
+          "line": 14,
+          "specifier": "../../interface/dao/protocol/settings/RocketDAOProtocolSettingsDepositInterface.sol",
+          "unit": "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsDepositInterface.sol"
+        },
+        {
+          "line": 15,
+          "specifier": "../../interface/dao/protocol/settings/RocketDAOProtocolSettingsMinipoolInterface.sol",
+          "unit": "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsMinipoolInterface.sol"
+        },
+        {
+          "line": 16,
+          "specifier": "../../interface/dao/protocol/settings/RocketDAOProtocolSettingsNetworkInterface.sol",
+          "unit": "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsNetworkInterface.sol"
+        },
+        {
+          "line": 17,
+          "specifier": "../../interface/token/RocketTokenRETHInterface.sol",
+          "unit": "rp/interface/token/RocketTokenRETHInterface.sol"
+        },
+        {
+          "line": 18,
+          "specifier": "../../types/MinipoolDeposit.sol",
+          "unit": "rp/types/MinipoolDeposit.sol"
+        }
+      ],
+      "id": "RP02",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/deposit/RocketDepositPool.sol"
+    },
+    "rp/contract/minipool/RocketMinipoolQueue.sol": {
+      "path": "rp/contract/minipool/RocketMinipoolQueue.sol",
+      "bytes": 12690,
+      "sha256": "caa439e11ad8042a0c4a3c154fea7f72eb26a456687c0a13479ebd29f0c6718a",
+      "imports": [
+        {
+          "line": 4,
+          "specifier": "@openzeppelin/contracts/math/SafeMath.sol",
+          "unit": "@openzeppelin/contracts/math/SafeMath.sol"
+        },
+        {
+          "line": 5,
+          "specifier": "@openzeppelin/contracts/math/SignedSafeMath.sol",
+          "unit": "@openzeppelin/contracts/math/SignedSafeMath.sol"
+        },
+        {
+          "line": 6,
+          "specifier": "@openzeppelin/contracts/utils/SafeCast.sol",
+          "unit": "@openzeppelin/contracts/utils/SafeCast.sol"
+        },
+        {
+          "line": 8,
+          "specifier": "../RocketBase.sol",
+          "unit": "rp/contract/RocketBase.sol"
+        },
+        {
+          "line": 9,
+          "specifier": "../../interface/minipool/RocketMinipoolInterface.sol",
+          "unit": "rp/interface/minipool/RocketMinipoolInterface.sol"
+        },
+        {
+          "line": 10,
+          "specifier": "../../interface/minipool/RocketMinipoolQueueInterface.sol",
+          "unit": "rp/interface/minipool/RocketMinipoolQueueInterface.sol"
+        },
+        {
+          "line": 11,
+          "specifier": "../../interface/dao/protocol/settings/RocketDAOProtocolSettingsMinipoolInterface.sol",
+          "unit": "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsMinipoolInterface.sol"
+        },
+        {
+          "line": 12,
+          "specifier": "../../interface/util/AddressQueueStorageInterface.sol",
+          "unit": "rp/interface/util/AddressQueueStorageInterface.sol"
+        },
+        {
+          "line": 13,
+          "specifier": "../../types/MinipoolDeposit.sol",
+          "unit": "rp/types/MinipoolDeposit.sol"
+        }
+      ],
+      "id": "RP03",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/minipool/RocketMinipoolQueue.sol"
+    },
+    "rp/contract/token/RocketTokenRETH.sol": {
+      "path": "rp/contract/token/RocketTokenRETH.sol",
+      "bytes": 8535,
+      "sha256": "ae2d961e7ba87bf26b65ce1dcb02353393f3ef8944490e1a0f6ce941e4a25b7e",
+      "imports": [
+        {
+          "line": 5,
+          "specifier": "../util/ERC20.sol",
+          "unit": "rp/contract/util/ERC20.sol"
+        },
+        {
+          "line": 7,
+          "specifier": "../RocketBase.sol",
+          "unit": "rp/contract/RocketBase.sol"
+        },
+        {
+          "line": 8,
+          "specifier": "../../interface/deposit/RocketDepositPoolInterface.sol",
+          "unit": "rp/interface/deposit/RocketDepositPoolInterface.sol"
+        },
+        {
+          "line": 9,
+          "specifier": "../../interface/network/RocketNetworkBalancesInterface.sol",
+          "unit": "rp/interface/network/RocketNetworkBalancesInterface.sol"
+        },
+        {
+          "line": 10,
+          "specifier": "../../interface/token/RocketTokenRETHInterface.sol",
+          "unit": "rp/interface/token/RocketTokenRETHInterface.sol"
+        },
+        {
+          "line": 11,
+          "specifier": "../../interface/dao/protocol/settings/RocketDAOProtocolSettingsNetworkInterface.sol",
+          "unit": "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsNetworkInterface.sol"
+        }
+      ],
+      "id": "RP01",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/token/RocketTokenRETH.sol"
+    },
+    "rp/contract/util/Context.sol": {
+      "path": "rp/contract/util/Context.sol",
+      "bytes": 949,
+      "sha256": "511ebeb272005bc6035e1423a3edef76339415a5851d2349b92c6ca1eb168aae",
+      "imports": [],
+      "id": "RP19",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/util/Context.sol"
+    },
+    "rp/contract/util/ERC20.sol": {
+      "path": "rp/contract/util/ERC20.sol",
+      "bytes": 10795,
+      "sha256": "1a51d90473f7ed3ecf5326b9f3759ffc78224197d6336dbef4dda9f642e36795",
+      "imports": [
+        {
+          "line": 5,
+          "specifier": "./SafeMath.sol",
+          "unit": "rp/contract/util/SafeMath.sol"
+        },
+        {
+          "line": 6,
+          "specifier": "./Context.sol",
+          "unit": "rp/contract/util/Context.sol"
+        },
+        {
+          "line": 7,
+          "specifier": "../../interface/util/IERC20.sol",
+          "unit": "rp/interface/util/IERC20.sol"
+        }
+      ],
+      "id": "RP04",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/util/ERC20.sol"
+    },
+    "rp/contract/util/SafeMath.sol": {
+      "path": "rp/contract/util/SafeMath.sol",
+      "bytes": 7224,
+      "sha256": "0027d59989899fd987493c9c63b6b5e8a6a8e81ea815e631c2cbb1767b768c00",
+      "imports": [],
+      "id": "RP18",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/util/SafeMath.sol"
+    },
+    "rp/interface/RocketStorageInterface.sol": {
+      "path": "rp/interface/RocketStorageInterface.sol",
+      "bytes": 2231,
+      "sha256": "b6773eb164c1d03fe344aed328e24e70bd82499bbe8f608e72f70853f2c16a10",
+      "imports": [],
+      "id": "RP21",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/RocketStorageInterface.sol"
+    },
+    "rp/interface/RocketVaultInterface.sol": {
+      "path": "rp/interface/RocketVaultInterface.sol",
+      "bytes": 863,
+      "sha256": "0082393839dd8a70d2014058b2fd66f782d748ca3ff06b946b494f3aef12c0fa",
+      "imports": [
+        {
+          "line": 4,
+          "specifier": "./util/IERC20Burnable.sol",
+          "unit": "rp/interface/util/IERC20Burnable.sol"
+        }
+      ],
+      "id": "RP10",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/RocketVaultInterface.sol"
+    },
+    "rp/interface/RocketVaultWithdrawerInterface.sol": {
+      "path": "rp/interface/RocketVaultWithdrawerInterface.sol",
+      "bytes": 179,
+      "sha256": "eded0f707305efc8cac77cb9b05094d7b627a7c25159c373dad1d4aadbd67a7a",
+      "imports": [],
+      "id": "RP11",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/RocketVaultWithdrawerInterface.sol"
+    },
+    "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsDepositInterface.sol": {
+      "path": "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsDepositInterface.sol",
+      "bytes": 629,
+      "sha256": "3e13eb2bcbfa429ba200e62fe4d860c66c5edc7a4d0e65c7ee031b0394990655",
+      "imports": [],
+      "id": "RP14",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/dao/protocol/settings/RocketDAOProtocolSettingsDepositInterface.sol"
+    },
+    "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsMinipoolInterface.sol": {
+      "path": "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsMinipoolInterface.sol",
+      "bytes": 1229,
+      "sha256": "ede36df1707416b696fac88776447b7f0e99e57af05e1e4dc72db3d441a7caab",
+      "imports": [
+        {
+          "line": 5,
+          "specifier": "../../../../types/MinipoolDeposit.sol",
+          "unit": "rp/types/MinipoolDeposit.sol"
+        }
+      ],
+      "id": "RP15",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/dao/protocol/settings/RocketDAOProtocolSettingsMinipoolInterface.sol"
+    },
+    "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsNetworkInterface.sol": {
+      "path": "rp/interface/dao/protocol/settings/RocketDAOProtocolSettingsNetworkInterface.sol",
+      "bytes": 1108,
+      "sha256": "41cbae873e21df96dcfb0a85039b3bc75260f5b114f3b434d521d8b4e58aa21e",
+      "imports": [],
+      "id": "RP09",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/dao/protocol/settings/RocketDAOProtocolSettingsNetworkInterface.sol"
+    },
+    "rp/interface/deposit/RocketDepositPoolInterface.sol": {
+      "path": "rp/interface/deposit/RocketDepositPoolInterface.sol",
+      "bytes": 935,
+      "sha256": "65ba829832da8b795cbb4ae61f9d5f6b865a93dc1abab1d02b9f05f48df75650",
+      "imports": [],
+      "id": "RP06",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/deposit/RocketDepositPoolInterface.sol"
+    },
+    "rp/interface/minipool/RocketMinipoolInterface.sol": {
+      "path": "rp/interface/minipool/RocketMinipoolInterface.sol",
+      "bytes": 2811,
+      "sha256": "cbce12bbef3b4ebef2b190619c89a6e00e9dbfe3e3883e0f9e7a61c91c42c5a3",
+      "imports": [
+        {
+          "line": 5,
+          "specifier": "../../types/MinipoolDeposit.sol",
+          "unit": "rp/types/MinipoolDeposit.sol"
+        },
+        {
+          "line": 6,
+          "specifier": "../../types/MinipoolStatus.sol",
+          "unit": "rp/types/MinipoolStatus.sol"
+        },
+        {
+          "line": 7,
+          "specifier": "../RocketStorageInterface.sol",
+          "unit": "rp/interface/RocketStorageInterface.sol"
+        }
+      ],
+      "id": "RP12",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/minipool/RocketMinipoolInterface.sol"
+    },
+    "rp/interface/minipool/RocketMinipoolQueueInterface.sol": {
+      "path": "rp/interface/minipool/RocketMinipoolQueueInterface.sol",
+      "bytes": 1235,
+      "sha256": "7e900ead005856bcdd237609d9af24bc6484313230db33bec4d0d486f874adf7",
+      "imports": [
+        {
+          "line": 5,
+          "specifier": "../../types/MinipoolDeposit.sol",
+          "unit": "rp/types/MinipoolDeposit.sol"
+        }
+      ],
+      "id": "RP13",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/minipool/RocketMinipoolQueueInterface.sol"
+    },
+    "rp/interface/network/RocketNetworkBalancesInterface.sol": {
+      "path": "rp/interface/network/RocketNetworkBalancesInterface.sol",
+      "bytes": 755,
+      "sha256": "9ad055c2dbc2bc96d004d0a6f7990f65fbe53bf345e210cc82c84d5c5b6b8dba",
+      "imports": [],
+      "id": "RP07",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/network/RocketNetworkBalancesInterface.sol"
+    },
+    "rp/interface/token/RocketTokenRETHInterface.sol": {
+      "path": "rp/interface/token/RocketTokenRETHInterface.sol",
+      "bytes": 714,
+      "sha256": "e79a97d63db426be969fa17d45f313fb4f11fafc4ec2fbd94fcf2554dee44678",
+      "imports": [
+        {
+          "line": 5,
+          "specifier": "../util/IERC20.sol",
+          "unit": "rp/interface/util/IERC20.sol"
+        }
+      ],
+      "id": "RP08",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/token/RocketTokenRETHInterface.sol"
+    },
+    "rp/interface/util/AddressQueueStorageInterface.sol": {
+      "path": "rp/interface/util/AddressQueueStorageInterface.sol",
+      "bytes": 544,
+      "sha256": "b998ab28fb603a3b6bbfed3d8117df42ddd6052298034651caec444c648ed4a5",
+      "imports": [],
+      "id": "RP17",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/util/AddressQueueStorageInterface.sol"
+    },
+    "rp/interface/util/IERC20.sol": {
+      "path": "rp/interface/util/IERC20.sol",
+      "bytes": 2744,
+      "sha256": "8eb812cc950dfaf6ca8586f682a19e2e060bf2fcbe7d8ac9ea480781dcdafc3b",
+      "imports": [],
+      "id": "RP20",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/util/IERC20.sol"
+    },
+    "rp/interface/util/IERC20Burnable.sol": {
+      "path": "rp/interface/util/IERC20Burnable.sol",
+      "bytes": 310,
+      "sha256": "adbb0f9334012fa234d20576c6ea552babea785a435e3bcee3bca52e8d72fd49",
+      "imports": [
+        {
+          "line": 4,
+          "specifier": "./IERC20.sol",
+          "unit": "rp/interface/util/IERC20.sol"
+        }
+      ],
+      "id": "RP22",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/interface/util/IERC20Burnable.sol"
+    },
+    "rp/types/MinipoolDeposit.sol": {
+      "path": "rp/types/MinipoolDeposit.sol",
+      "bytes": 693,
+      "sha256": "cee0b48971844c828944e04293f7c918a6af686621436c5573ff1148859dca19",
+      "imports": [],
+      "id": "RP16",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/types/MinipoolDeposit.sol"
+    },
+    "rp/types/MinipoolStatus.sol": {
+      "path": "rp/types/MinipoolStatus.sol",
+      "bytes": 574,
+      "sha256": "cd49ed3a8a26f7a75aad6892dfedfda37cd805b9debcfd3ebf9049ca11838a5d",
+      "imports": [],
+      "id": "RP23",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/types/MinipoolStatus.sol"
+    }
+  },
+  "licenses": [
+    {
+      "path": "rp/LICENSE",
+      "bytes": 35147,
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/LICENSE"
+    },
+    {
+      "path": "oz/LICENSE",
+      "bytes": 1090,
+      "sha256": "5d77daf99ea6e8033e57b449761ab4e9b486c45ef578c387d2805fe98e560f46",
+      "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/v3.4.2/LICENSE"
+    }
+  ],
+  "formalizes": "RP-SWEEP",
+  "context": {
+    "RP24": {
+      "path": "info/contract/dao/protocol/settings/RocketDAOProtocolSettingsMinipool.sol",
+      "bytes": 6111,
+      "sha256": "cc0842349aaf67f94ebde04884d6b9e57a4c61feec94e9ec859e445b8e9d8111",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/dao/protocol/settings/RocketDAOProtocolSettingsMinipool.sol"
+    },
+    "RP25": {
+      "path": "info/contract/dao/protocol/settings/RocketDAOProtocolSettingsNetwork.sol",
+      "bytes": 6543,
+      "sha256": "cf07890755f91bbda7495b27c1fd89c3fa82f1056e709b29fc16feabeb49a62c",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/dao/protocol/settings/RocketDAOProtocolSettingsNetwork.sol"
+    },
+    "RP26": {
+      "path": "info/contract/node/RocketNodeDeposit.sol",
+      "bytes": 23682,
+      "sha256": "4b1b10735ef44e91366742869c3a3a63257fdebe2ce0f588b88389193f20e499",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/node/RocketNodeDeposit.sol"
+    },
+    "RP27": {
+      "path": "info/contract/dao/protocol/settings/RocketDAOProtocolSettingsDeposit.sol",
+      "bytes": 3595,
+      "sha256": "35503d04272f2b3212d90e0045e5b145a2d49114713853106d7643c57608eabf",
+      "url": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/dao/protocol/settings/RocketDAOProtocolSettingsDeposit.sol"
+    }
+  }
+}

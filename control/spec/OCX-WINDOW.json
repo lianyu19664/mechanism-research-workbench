@@ -1,0 +1,168 @@
+{
+  "schema": "claim/2",
+  "claim": "OCX-WINDOW@1",
+  "root": "ROOT-OCX",
+  "previous": "OCX-BANDS@1",
+  "origin": "REVISION",
+  "decision": "已知到期价可能偏离预设中心上下各 30，计入净权利金、费用和垫资回收后，何时存在一个完整价格窗口，让每个终值下的净回款都达到期初投入的十倍？",
+  "economic_endpoint": {
+    "actor": "Buyer",
+    "asset": "Underlying",
+    "event": "NetSettlement",
+    "usability": "LEDGER_ONLY",
+    "horizon": "afterFinalization",
+    "comparator": "TenTimesCommitted",
+    "minimum_effect": "1",
+    "unit": "atoms"
+  },
+  "primary_anchor": {
+    "source_id": "OCX02",
+    "uri": "https://raw.githubusercontent.com/opynfinance/GammaProtocol/841f81d9d05da9d27277b5775edfbb48c4012d2a/contracts/core/MarginCalculator.sol",
+    "version": "Opyn GammaProtocol 841f81d9d05da9d27277b5775edfbb48c4012d2a",
+    "locator": "529–559, 572–592, 610–635, 704–718, 722–758, 870–894, 927–942, 1107–1114, 1134–1214, 1241–1249",
+    "raw_sha256": "258ab01db30ac86917a8c8eab3191f89cb6ed9faa64d249d7997a08a18ff73a3",
+    "kind": "CODE"
+  },
+  "sources_digest": "578d7c9145d5bbf744c382b167253bae579952ff88d029b1f0def0b69271b370",
+  "model_digest": "6ce4fbc6074749d48901e355dd177b7a3d92bcb6bfc50641635bd9d3855ae0f4",
+  "domain_digest": "1b6c47e5f060f62e057ed9ae26b9a83112633afe5315a13a5dc702d0325199f0",
+  "typed_ir_digest": "2a444fdd0511b82708d7a58ec33b47823cb3e81575db7cb1ac095c135e1191c9",
+  "quantifier_digest": "8b4b6dbe5f174ebf2433538947f4d3cf9f93e8c53572ec67acf7e880c515178b",
+  "visibility_digest": "441652a82c9cc613ebea93271805a8b676a81ec3af4298468dee1ebad458793b",
+  "unit_clock_digest": "91e9a4937cc3a307551f3ac9191027c892e5b59d24b168692d04e418f8316728",
+  "step": "OptionBands.step",
+  "entry": "OptionBands.admissible",
+  "target": "OptionBands.windowLaw",
+  "negation": "OptionBands.windowFailure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "OptionBands.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "OptionBands.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "OptionBands.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "OptionBands.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "OptionBands.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "predicate": "OptionBands.SCOPE6",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S7",
+      "predicate": "OptionBands.SCOPE7",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "OptionBands.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "OptionBands.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "OptionBands.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "OptionBands.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E5",
+      "predicate": "OptionBands.EXTERNAL5",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E6",
+      "predicate": "OptionBands.EXTERNAL6",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "5aa1b203dda6a725c2655b421d24ab2b092a851926fb49f0b667a202bd6d938d",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "9cceb7ad2b79fba190bb4e18e6527df7c82862e51c75f1ce8348d91f4b793487",
+  "payoff_bridge_digest": "2aa0f9594e0836b2c7b483e2f83d039ca5a7b14bf36bed24992cd117fa27ae1a",
+  "budget": {
+    "root": "ROOT-OCX",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

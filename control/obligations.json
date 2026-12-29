@@ -261,5 +261,211 @@
       "Task.peaks": "∀ p : Nat, OptionBands.legal p → (OptionBands.total p = 400000000000000000 ↔ p = 10000000000 ∨ p = 20000000000)",
       "Task.budget": "OptionBands.budget"
     }
+  },
+  "ECP-PEN": {
+    "admit": {
+      "Task.admit": "Electra.admissible",
+      "Task.failureIff": "Electra.failure ↔ ¬ Electra.same"
+    },
+    "final": {
+      "Task.coherent": "∀ w x : Nat, Electra.domain w x → 32 * ((320000 - x) + (320000 + x)) = 20480000 ∧ 320000 ≤ 320000 - x + 2500 ∧ 320000 + x ≤ 332500 ∧ 2048 ≤ 20 * w",
+      "Task.scale": "∀ w : Nat, 600000 * (100000 * Electra.unitPenalty w) = min (3 * (20 * w * 1000000000)) 600000000000000",
+      "Task.normalize": "∀ w : Nat, Electra.gweiBill w = Electra.bill w * 100000",
+      "Task.ledger": "∀ w x : Nat, Electra.domain w x → Electra.low w x * 100000 = (320000 - x) * 100000 - Electra.gweiBill w ∧ Electra.high w x * 100000 = (320000 + x) * 100000 - Electra.gweiBill w ∧ Electra.total w x + (20480000 - Electra.total w x) = 20480000",
+      "Task.identity": "∀ w x : Nat, Electra.domain w x → Electra.total w x = Electra.total w 0 + 32 * (x - (320000 - Electra.bill w))",
+      "Task.split": "∀ w x : Nat, Electra.domain w x → (Electra.total w x ≠ Electra.total w 0 ↔ 320000 < x + Electra.bill w)",
+      "Task.sharp": "(∀ w x : Nat, Electra.domain w x → Electra.total w 0 ≤ Electra.total w x ∧ Electra.total w x ≤ Electra.total w 0 + 80000) ∧ Electra.total 10000 2500 = Electra.total 10000 0 + 80000",
+      "Task.cover": "∀ w x : Nat, Electra.domain w x → (50000 ≤ Electra.total w x ↔ w ≤ 9975 ∨ 1563 ≤ x + (320000 - Electra.bill w))",
+      "Task.threshold": "∀ w : Nat, 200 ≤ w → w ≤ 11000 → (Electra.guarantee w ↔ w ≤ 9975)",
+      "Task.floorBalance": "∀ w : Nat, Electra.total w 0 = 2048 * (10000 - w)",
+      "Task.reserve": "∀ w c : Nat, 200 ≤ w → w ≤ 11000 → ((∀ x : Nat, x ≤ 2500 → 50000 + c ≤ Electra.total w x) ↔ 50000 + c ≤ 2048 * (10000 - w))",
+      "Task.later": "∀ w x paid c : Nat, Electra.domain w x → paid + c ≤ Electra.total w x → 50000 ≤ paid → 50000 + c ≤ 2048 * (10000 - w) + 32 * (x - (320000 - Electra.bill w))",
+      "Task.bad": "Electra.total 9990 0 = 20480 ∧ Electra.total 9990 2500 = 90240",
+      "Task.witness": "Electra.failure",
+      "Task.refute": "¬ Electra.same"
+    }
+  },
+  "RP-BURN": {
+    "admit": {
+      "Task.admit": "RocketSweep.admissible",
+      "Task.failureIff": "RocketSweep.failure ↔ ¬ RocketSweep.stable"
+    },
+    "final": {
+      "Task.cancel": "∀ u v n t a : Nat, RocketSweep.feasible u v n t a → RocketSweep.moved u v n t a = t + (v + (u - t) - 3100 * n)",
+      "Task.loss": "∀ u v n t a : Nat, RocketSweep.feasible u v n t a → RocketSweep.liquid u v n = RocketSweep.moved u v n t a + min (u - t) (3100 * n - v)",
+      "Task.preserve": "∀ u v n t a : Nat, RocketSweep.feasible u v n t a → (RocketSweep.moved u v n t a = RocketSweep.liquid u v n ↔ t = u ∨ 3100 * n ≤ v)",
+      "Task.reachable": "∀ n : Nat, n ≤ 3 → RocketSweep.feasible 7200 (RocketSweep.vault n) n 1000 (RocketSweep.assigned n) ∧ RocketSweep.vault n < 3100 ∧ 700 * (n - RocketSweep.assigned n) ≤ RocketSweep.closing n",
+      "Task.cap": "∀ n : Nat, n ≤ 3 → RocketSweep.last n = 1000 + (6600 - 2400 * n)",
+      "Task.frontier": "∀ n q : Nat, RocketSweep.legal n q → ((q ≤ RocketSweep.first n ∧ RocketSweep.last n < q) ↔ (1000 + (6600 - 2400 * n) < q ∧ q ≤ 7200))",
+      "Task.peakLoss": "∀ n : Nat, n ≤ 3 → RocketSweep.first n ≤ RocketSweep.last n + 6200 ∧ (RocketSweep.first n = RocketSweep.last n + 6200 ↔ n = 3)",
+      "Task.witness": "RocketSweep.failure",
+      "Task.refute": "¬ RocketSweep.stable",
+      "Task.earlier": "∀ bill : Nat, RocketSweep.reliable RocketSweep.first bill ↔ bill ≤ 7200",
+      "Task.later": "∀ bill : Nat, RocketSweep.reliable RocketSweep.last bill ↔ bill ≤ 1000",
+      "Task.tenfold": "∀ principal fee : Nat, RocketSweep.reliable RocketSweep.last (10 * principal + fee) ↔ 10 * principal + fee ≤ 1000"
+    }
+  },
+  "ROLL-END": {
+    "admit": {
+      "Task.admit": "Rollover.admissible",
+      "Task.failureIff": "Rollover.failure ↔ ¬ Rollover.noDrop"
+    },
+    "final": {
+      "Task.bad": "Rollover.first 4 0 = 49 ∧ Rollover.first 4 1 = 40 ∧ Rollover.first 4 4 = 49 ∧ Rollover.first 4 5 = 52",
+      "Task.witness": "Rollover.failure",
+      "Task.refute": "¬ Rollover.noDrop",
+      "Task.band": "Rollover.band",
+      "Task.carry": "Rollover.carry",
+      "Task.value": "Rollover.value",
+      "Task.guarantees": "Rollover.guarantees"
+    }
+  },
+  "LRC-ORDER": {
+    "admit": {
+      "Task.admit": "RecoveryOrder.admissible",
+      "Task.failureIff": "RecoveryOrder.failure ↔ ¬ RecoveryOrder.stable"
+    },
+    "final": {
+      "Task.first": "∀ h : Nat, RecoveryOrder.legal h → 1250000000000000000 < RecoveryOrder.ratio h 11100 18000 ∧ RecoveryOrder.ratio h 11100 18000 < 1500000000000000000 ∧ 1500000000000000000 ≤ RecoveryOrder.ratio h 0 9000",
+      "Task.routes": "∀ h : Nat, RecoveryOrder.legal h → RecoveryOrder.offset 1 h = (if h < 15000 then 9000 else 3000) ∧ RecoveryOrder.offset 2 h = (if h < 14400 then 9000 else 6000)",
+      "Task.levels": "∀ i h : Nat, RecoveryOrder.order i → RecoveryOrder.legal h → RecoveryOrder.supported (RecoveryOrder.offset i h)",
+      "Task.exit": "∀ d : Nat, RecoveryOrder.supported d → RecoveryOrder.safeExit d",
+      "Task.amounts": "(RecoveryOrder.remain 3000 = 2999999999999999996000 ∧ RecoveryOrder.gain 3000 = 10945000000000000000 ∧ RecoveryOrder.cutoff 3000 = 3383) ∧ (RecoveryOrder.remain 6000 = 1999999999999999996000 ∧ RecoveryOrder.gain 6000 = 21890000000000000000 ∧ RecoveryOrder.cutoff 6000 = 1737) ∧ (RecoveryOrder.remain 9000 = 999999999999999996000 ∧ RecoveryOrder.gain 9000 = 32835000000000000000 ∧ RecoveryOrder.cutoff 9000 = 1189)",
+      "Task.price": "∀ d p : Nat, RecoveryOrder.supported d → (RecoveryOrder.hit d p ↔ RecoveryOrder.cutoff d ≤ p)",
+      "Task.necessary": "RecoveryOrder.necessary",
+      "Task.table": "∀ h : Nat, RecoveryOrder.legal h → RecoveryOrder.minimum 1 h = (if h < 15000 then 1189 else 3383) ∧ RecoveryOrder.minimum 2 h = (if h < 14400 then 1189 else 1737)",
+      "Task.rank": "∀ h : Nat, RecoveryOrder.legal h → (RecoveryOrder.minimum 1 h < RecoveryOrder.minimum 2 h ↔ 14400 ≤ h ∧ h < 15000) ∧ (RecoveryOrder.minimum 2 h < RecoveryOrder.minimum 1 h ↔ 15000 ≤ h)",
+      "Task.unique": "∀ h : Nat, RecoveryOrder.legal h → RecoveryOrder.legal (h + 1) → (RecoveryOrder.flip h ↔ h = 14999)",
+      "Task.witness": "RecoveryOrder.failure",
+      "Task.refute": "¬ RecoveryOrder.stable",
+      "Task.guarantee": "RecoveryOrder.guarantee"
+    }
+  },
+  "YRD-CAP": {
+    "admit": {
+      "Task.admit": "Yearn.admissible",
+      "Task.failureIff": "Yearn.failure ↔ ¬ Yearn.downward",
+      "Task.regression": "Yearn.failure",
+      "Task.receipts": "Yearn.step 380 1 = [0,380000000,380000000,0,1000000000,820000000] ∧ Yearn.step 381 1 = [0,381000000,381000000,0,1000000000,819000000] ∧ Yearn.step 1999 1 = [0,1999000000,1919100000,0,201000000,0] ∧ Yearn.step 2000 1 = [0,2000000000,1920000000,0,200000000,0]",
+      "Task.negation": "Yearn.capitalFailure ↔ ¬ Yearn.capitalLaw"
+    },
+    "final": {
+      "Task.exactLoss": "∀ s : Nat, Yearn.rawLoss s = s * 100000",
+      "Task.budget": "∀ q : Nat, Yearn.budget q = q * 50000",
+      "Task.shape": "∀ q : Nat, Yearn.clears q 0 ↔ (1 ≤ q ∧ q ≤ 400) ∨ (2000 ≤ q ∧ q ≤ 2200)",
+      "Task.reverse": "∀ q : Nat, Yearn.clears q 1 ↔ 1 ≤ q ∧ q ≤ 2200",
+      "Task.receipt": "∀ q o t : Nat, Yearn.pays q o t ↔ Yearn.clears q o ∧ t ≤ Yearn.due q o",
+      "Task.payA": "∀ q t : Nat, Yearn.pays q 0 t ↔ (1 ≤ q ∧ q ≤ 200 ∧ t ≤ q * 1000000) ∨ (201 ≤ q ∧ q ≤ 400 ∧ t ≤ q * 900000 + 20000000) ∨ (2000 ≤ q ∧ q ≤ 2200 ∧ t + 100000000 ≤ q * 1000000)",
+      "Task.payB": "∀ q t : Nat, Yearn.pays q 1 t ↔ (1 ≤ q ∧ q ≤ 1200 ∧ t ≤ q * 1000000) ∨ (1201 ≤ q ∧ q ≤ 2200 ∧ t ≤ q * 900000 + 120000000)",
+      "Task.dominance": "∀ q t : Nat, Yearn.pays q 0 t → Yearn.pays q 1 t",
+      "Task.underBoth": "∀ c t : Nat, Yearn.robust c t ↔ ∃ q : Nat, q ≤ c ∧ Yearn.pays q 0 t",
+      "Task.underChoice": "∀ c t : Nat, Yearn.selectable c t ↔ ∃ q : Nat, q ≤ c ∧ Yearn.pays q 1 t",
+      "Task.robustLimit": "∀ c t : Nat, 0 < t → (Yearn.robust c t ↔ t ≤ Yearn.robustCash c)",
+      "Task.choiceLimit": "∀ c t : Nat, 0 < t → (Yearn.selectable c t ↔ t ≤ Yearn.choiceCash c)",
+      "Task.roundFull": "∀ t c : Nat, (t + 999999) / 1000000 ≤ c ↔ t ≤ c * 1000000",
+      "Task.roundLoss": "∀ t c : Nat, (t + 899999) / 900000 ≤ c ↔ t ≤ c * 900000",
+      "Task.robustBands": "∀ c t : Nat, Yearn.robustShares t ≤ c ↔ (t ≤ 200000000 ∧ t ≤ c * 1000000) ∨ (200000000 < t ∧ t ≤ 380000000 ∧ t ≤ c * 900000 + 20000000) ∨ (380000000 < t ∧ 2000 ≤ c ∧ t + 100000000 ≤ c * 1000000)",
+      "Task.choiceBands": "∀ c t : Nat, Yearn.choiceShares t ≤ c ↔ (t ≤ 1200000000 ∧ t ≤ c * 1000000) ∨ (1200000000 < t ∧ t ≤ c * 900000 + 120000000)",
+      "Task.robustInverse": "∀ c t : Nat, t ≤ Yearn.robustCash c ↔ t ≤ 2100000000 ∧ Yearn.robustShares t ≤ c",
+      "Task.choiceInverse": "∀ c t : Nat, t ≤ Yearn.choiceCash c ↔ t ≤ 2100000000 ∧ Yearn.choiceShares t ≤ c",
+      "Task.cashGap": "∀ c : Nat, Yearn.robustCash c ≤ Yearn.choiceCash c ∧ Yearn.choiceCash c ≤ Yearn.robustCash c + 1539100000 ∧ (Yearn.choiceCash c = Yearn.robustCash c + 1539100000 ↔ c = 1999)",
+      "Task.shareGap": "∀ t : Nat, 0 < t → t ≤ 2100000000 → Yearn.choiceShares t ≤ Yearn.robustShares t ∧ Yearn.robustShares t ≤ Yearn.choiceShares t + 1619 ∧ (Yearn.robustShares t = Yearn.choiceShares t + 1619 ↔ 380000000 < t ∧ t ≤ 381000000)",
+      "Task.attained": "Yearn.robustShares 380000000 = 400 ∧ Yearn.robustShares 380000001 = 2000 ∧ Yearn.choiceShares 380000001 = 381 ∧ Yearn.robustCash 1999 = 380000000 ∧ Yearn.choiceCash 1999 = 1919100000",
+      "Task.thresholdCase": "Yearn.robust 2000 380000001 ∧ ¬ Yearn.robust 1999 380000001 ∧ Yearn.selectable 381 380000001 ∧ ¬ Yearn.selectable 380 380000001",
+      "Task.deficitIff": "∀ c t d : Nat, ((t ≤ d ∨ Yearn.robust c (t - d)) ↔ Yearn.robustGap c t ≤ d) ∧ ((t ≤ d ∨ Yearn.selectable c (t - d)) ↔ Yearn.choiceGap c t ≤ d)",
+      "Task.shortfall": "∀ c t : Nat, Yearn.choiceGap c t ≤ Yearn.robustGap c t ∧ Yearn.robustGap c t ≤ Yearn.choiceGap c t + 1539100000 ∧ (Yearn.robustGap c t = Yearn.choiceGap c t + 1539100000 ↔ c = 1999 ∧ 1919100000 ≤ t)",
+      "Task.prove": "Yearn.capitalLaw"
+    }
+  },
+  "CT-SIZE": {
+    "admit": {
+      "Task.admit": "CTokenCash.sizingAdmissible",
+      "Task.negation": "CTokenCash.sizingFailure ↔ ¬ CTokenCash.sizingLaw"
+    },
+    "final": {
+      "Task.assetsMono": "∀ b d : Nat, b ≤ d → CTokenCash.assets b ≤ CTokenCash.assets d",
+      "Task.amountMono": "∀ b d q r : Nat, b ≤ d → q ≤ r → CTokenCash.amount b q ≤ CTokenCash.amount d r",
+      "Task.range": "∀ b : Nat, b ≤ 810000 → 1000000 ≤ CTokenCash.assets b ∧ CTokenCash.assets b ≤ 1027338",
+      "Task.sizeIff": "∀ b q : Nat, b ≤ 810000 → (CTokenCash.ok b q ↔ 1 ≤ q ∧ q ≤ CTokenCash.size b)",
+      "Task.sizeOk": "∀ b : Nat, b ≤ 810000 → CTokenCash.ok b (CTokenCash.size b)",
+      "Task.maximal": "∀ b : Nat, b ≤ 810000 → CTokenCash.best b (CTokenCash.liquid b)",
+      "Task.parent": "CTokenCash.failure",
+      "Task.nearCash": "∀ b : Nat, b ≤ 810000 → CTokenCash.size b = 190000 ∨ CTokenCash.cash b ≤ CTokenCash.liquid b + 1",
+      "Task.worst": "∀ lo hi b : Nat, lo ≤ b → b ≤ hi → hi ≤ 810000 → CTokenCash.observed lo hi ≤ CTokenCash.liquid b",
+      "Task.instruction": "∀ lo hi due fee s q : Nat, lo ≤ hi → hi ≤ 810000 → (CTokenCash.instruction lo hi due fee s q ↔ 1 ≤ q ∧ q ≤ CTokenCash.size hi ∧ due + fee ≤ CTokenCash.amount lo q + s)",
+      "Task.prove": "CTokenCash.sizingLaw",
+      "Task.premium": "∀ b q : Nat, CTokenCash.ok b q → CTokenCash.amount b q ≤ q + 5055",
+      "Task.value": "∀ lo hi : Nat, lo ≤ hi → hi ≤ 810000 → CTokenCash.committed lo hi ≤ CTokenCash.observed lo hi ∧ CTokenCash.observed lo hi ≤ CTokenCash.committed lo hi + 5055",
+      "Task.sharp": "∀ cost : Nat, (∃ lo hi : Nat, lo ≤ hi ∧ hi ≤ 810000 ∧ CTokenCash.adaptive lo hi (CTokenCash.committed lo hi) cost 0) ↔ cost ≤ 5055",
+      "Task.buffer": "∀ fee s : Nat, (CTokenCash.fixed 0 810000 190000 fee s ↔ 5056 + fee ≤ s) ∧ (CTokenCash.adaptive 0 810000 190000 fee s ↔ 1 + fee ≤ s) ∧ (CTokenCash.fixed 800000 810000 190000 fee s ↔ 618 + fee ≤ s) ∧ (CTokenCash.adaptive 800000 810000 190000 fee s ↔ 1 + fee ≤ s)",
+      "Task.fees": "∀ fee : Nat, (CTokenCash.fixed 800000 807531 190000 fee 0 ↔ fee ≤ 2000) ∧ (CTokenCash.fixed 800000 807532 190000 fee 0 ↔ fee ≤ 1997) ∧ (CTokenCash.adaptive 800000 807531 190000 fee 0 ↔ fee ≤ 2469) ∧ (CTokenCash.adaptive 800000 807532 190000 fee 0 ↔ fee ≤ 2468)",
+      "Task.unique": "∀ q : Nat, CTokenCash.instruction 800000 807531 190000 2000 0 q ↔ q = 187500",
+      "Task.cutoffs": "∀ hi : Nat, 800000 ≤ hi → hi ≤ 810000 → (CTokenCash.fixed 800000 hi 190000 2000 0 ↔ hi ≤ 807531) ∧ (CTokenCash.adaptive 800000 hi 190000 2000 0 ↔ hi ≤ 808000)",
+      "Task.sizeBand": "∀ lo hi due fee s q : Nat, lo ≤ hi → hi ≤ 810000 → (CTokenCash.instruction lo hi due fee s q ↔ CTokenCash.firstSize lo due fee s ≤ q ∧ q ≤ CTokenCash.size hi)",
+      "Task.executable": "∀ lo hi due fee s : Nat, lo ≤ hi → hi ≤ 810000 → (CTokenCash.fixed lo hi due fee s ↔ CTokenCash.firstSize lo due fee s ≤ CTokenCash.size hi)",
+      "Task.haircut": "∀ gap : Nat, (∀ b : Nat, b ≤ 810000 → CTokenCash.amount b 190000 ≤ CTokenCash.liquid b + gap) ↔ 5195 ≤ gap"
+    }
+  },
+  "VEST-CASH": {
+    "admit": {
+      "Task.baseline": "Vesting.admissible",
+      "Task.controls": "Vesting.paid 50 0 = 10000 ∧ Vesting.paid 1 1 = 9901 ∧ Vesting.paid 50 50 = 7500 ∧ Vesting.paid 50 100 = 5000",
+      "Task.failureIff": "Vesting.failure ↔ ¬ Vesting.frontier",
+      "Task.admit": "Vesting.cashEntry",
+      "Task.clocks": "Vesting.lastSlot 50 15768000 = 50 ∧ Vesting.lastSlot 50 15768001 = 49 ∧ Vesting.lastSlot 50 31220640 = 1 ∧ Vesting.lastSlot 50 31220641 = 0 ∧ Vesting.cap 25 50 31536001 = 0 ∧ Vesting.quantity 25 50 0 0 = 0",
+      "Task.thresholds": "Vesting.need 10000 100000000 100000000 2000000 = 1902000000 ∧ Vesting.available 25 25 0 = 8125 ∧ Vesting.available 50 50 0 = 7500 ∧ Vesting.available 25 25 1 = 2500 ∧ Vesting.available 50 50 1 = 5000 ∧ 8125 * 234092 < 1902000000 ∧ 1902000000 ≤ 8125 * 234093 ∧ 5000 * 380399 < 1902000000 ∧ 5000 * 380400 = 1902000000 ∧ 2500 * 760800 = 1902000000 ∧ 7500 * 253600 = 1902000000",
+      "Task.negation": "Vesting.cashFailure ↔ ¬ Vesting.cashLaw"
+    },
+    "final": {
+      "Task.gap": "∀ t z : Nat, Vesting.legal t z → Vesting.paid t z + z * (100 - t) = 10000",
+      "Task.rising": "∀ r t : Nat, r ≤ t → t ≤ 50 → r * (100 - r) ≤ t * (100 - t)",
+      "Task.limit": "∀ r t z : Nat, 1 ≤ r → Vesting.feasible r t z → Vesting.paid t z ≤ Vesting.upper r",
+      "Task.hit": "∀ r : Nat, 1 ≤ r → r ≤ 100 → Vesting.reaches r",
+      "Task.parent": "Vesting.frontier",
+      "Task.instant": "Vesting.frontier → ∀ r h t z : Nat, Vesting.grid r h → Vesting.plan r h t z → Vesting.paid t z ≤ 10000 - r * (100 - min h r)",
+      "Task.schedule": "∀ r h lag : Nat, Vesting.grid r h → Vesting.plan r h (Vesting.pickTime r h lag) (Vesting.pickSize r h lag)",
+      "Task.last": "∀ h lag t : Nat, 1 ≤ t → (t ≤ Vesting.lastSlot h lag ↔ t ≤ h ∧ 315360 * t + lag ≤ 31536000)",
+      "Task.receiptCap": "Vesting.frontier → ∀ r h lag t z : Nat, Vesting.grid r h → Vesting.plan r h t z → Vesting.available t z lag ≤ Vesting.cap r h lag",
+      "Task.selected": "∀ r h lag : Nat, Vesting.grid r h → Vesting.selected r h lag",
+      "Task.inventory": "∀ r h lag d : Nat, Vesting.grid r h → Vesting.quantity r h lag d ≤ 10000",
+      "Task.ledger": "∀ c k u f s : Nat, u ≤ k → (10 * (10000 * c + k) + f ≤ u + s ↔ Vesting.need c k u f ≤ s)",
+      "Task.round": "∀ a q p : Nat, 0 < a → (a ≤ q * p ↔ 0 < q ∧ (a - 1) / q + 1 ≤ p)",
+      "Task.necessary": "Vesting.frontier → ∀ r h lag c k u f d p t z n s : Nat, Vesting.grid r h → u ≤ k → 0 < f → Vesting.cashAt r h lag c k u f d p t z n s → Vesting.required r h lag c k u f d p n s",
+      "Task.gate": "Vesting.frontier → ∀ r h lag c k u f d p : Nat, Vesting.grid r h → u ≤ k → 0 < f → ((∃ t z n s : Nat, Vesting.cashAt r h lag c k u f d p t z n s) ↔ 0 < Vesting.quantity r h lag d ∧ (Vesting.need c k u f - 1) / Vesting.quantity r h lag d + 1 ≤ p)",
+      "Task.switch": "∀ t z : Nat, Vesting.feasible 25 t z → 1902000000 ≤ Vesting.available t z 1 * 380400 → Vesting.available t z 0 * 234093 < 1902000000",
+      "Task.prove": "Vesting.cashLaw"
+    }
+  },
+  "OCX-WINDOW": {
+    "admit": {
+      "Task.admit": "OptionBands.admissible",
+      "Task.failureIff": "OptionBands.failure ↔ ¬ OptionBands.connected",
+      "Task.joint": "OptionBands.legal 18000000000 ∧ OptionBands.legal 21000000000 ∧ OptionBands.legal 24000000000 ∧ OptionBands.total 18000000000 = 333333333333333333 ∧ OptionBands.total 24000000000 = 333333333333333332 ∧ 10 * (30000000000000000 + 1000000000000000 + 2000000000000000) + 5333333333333332 = 333333333333333332 + 2000000000000000",
+      "Task.negation": "OptionBands.windowFailure ↔ ¬ OptionBands.windowLaw"
+    },
+    "final": {
+      "Task.bad": "OptionBands.total 10000000000 = 400000000000000000 ∧ OptionBands.total 16000000000 = 250000000000000000 ∧ OptionBands.total 20000000000 = 400000000000000000",
+      "Task.witness": "OptionBands.failure",
+      "Task.parent": "¬ OptionBands.connected",
+      "Task.split": "∀ m x p : Nat, x / p ≤ m * 1000000000 → OptionBands.covered m x p",
+      "Task.solvent": "∀ p : Nat, OptionBands.legal p → OptionBands.covered 400000000000000000 (OptionBands.a p) p ∧ OptionBands.covered 200000000000000000 (OptionBands.b p) p",
+      "Task.upper": "∀ x y p k : Nat, k ≤ OptionBands.credit x p + OptionBands.credit y p → k * 1000000000 * p ≤ x + y",
+      "Task.lower": "∀ x y p k : Nat, 0 < p → (k + 1) * 1000000000 * p ≤ x + y → k ≤ OptionBands.credit x p + OptionBands.credit y p",
+      "Task.bands": "OptionBands.bands",
+      "Task.third": "∀ p : Nat, OptionBands.legal p → (333333333333333332 ≤ OptionBands.total p ↔ (9000000000 ≤ p ∧ p ≤ 12000000000) ∨ (18000000000 ≤ p ∧ p ≤ 24000000000))",
+      "Task.fit": "∀ k a b c d : Nat, 100000000 ≤ a → a ≤ b → b < 16000000000 → 16000000000 < c → c ≤ d → d ≤ 30000000000 → (∀ p : Nat, OptionBands.legal p → (k ≤ OptionBands.total p ↔ (a ≤ p ∧ p ≤ b) ∨ (c ≤ p ∧ p ≤ d))) → ∀ m r : Nat, OptionBands.window k m r ↔ (a + r ≤ m ∧ m + r ≤ b) ∨ (c + r ≤ m ∧ m + r ≤ d)",
+      "Task.atThird": "∀ m r : Nat, OptionBands.window 333333333333333332 m r ↔ (9000000000 + r ≤ m ∧ m + r ≤ 12000000000) ∨ (18000000000 + r ≤ m ∧ m + r ≤ 24000000000)",
+      "Task.best": "OptionBands.window 333333333333333332 21000000000 3000000000",
+      "Task.weaken": "∀ j k m r : Nat, j ≤ k → OptionBands.window k m r → OptionBands.window j m r",
+      "Task.sharp": "∀ k m r : Nat, 3000000000 ≤ r → 333333333333333332 ≤ k → (OptionBands.window k m r ↔ k = 333333333333333332 ∧ m = 21000000000 ∧ r = 3000000000)",
+      "Task.maximin": "∀ k : Nat, (∃ m : Nat, OptionBands.window k m 3000000000) ↔ k ≤ 333333333333333332",
+      "Task.cash": "∀ a b c d e m r : Nat, OptionBands.netWindow a b c d e m r ↔ 0 < a ∧ d ≤ c ∧ OptionBands.window (10 * (a + b + c) + e - d) m r",
+      "Task.base": "∀ m r : Nat, OptionBands.netWindow 30000000000000000 0 0 0 0 m r ↔ (8571428572 + r ≤ m ∧ m + r ≤ 13333333333) ∨ (17142857143 + r ≤ m ∧ m + r ≤ 26666666666)",
+      "Task.radius": "∀ r : Nat, (∃ m : Nat, OptionBands.netWindow 30000000000000000 0 0 0 0 m r) ↔ r ≤ 4761904761",
+      "Task.centres": "∀ m : Nat, OptionBands.netWindow 30000000000000000 0 0 0 0 m 4761904761 ↔ m = 21904761904 ∨ m = 21904761905",
+      "Task.prove": "OptionBands.windowLaw",
+      "Task.premium": "∀ a b c d e : Nat, 0 < a → d ≤ c → ((∃ m : Nat, OptionBands.netWindow a b c d e m 3000000000) ↔ a ≤ (333333333333333332 + d - (10 * (b + c) + e)) / 10)",
+      "Task.edge": "OptionBands.netWindow 30000000000000000 1000000000000000 2000000000000000 2000000000000000 5333333333333332 21000000000 3000000000 ∧ ¬ (∃ m : Nat, OptionBands.netWindow 30000000000000000 1000000000000000 2000000000000000 2000000000000000 5333333333333333 m 3000000000)"
+    }
   }
 }

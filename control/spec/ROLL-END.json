@@ -1,0 +1,136 @@
+{
+  "schema": "claim/2",
+  "claim": "ROLL-END@1",
+  "root": "ROOT-ROLL",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "两名持有人等额锁仓。中途追加奖励后，甲在原第 7 天到期时取回本金并领取，奖励一定不少于未追加时吗？等到新奖励期末再取回能领多少？",
+  "economic_endpoint": {
+    "actor": "LockerA",
+    "asset": "RewardToken",
+    "event": "WalletCredit",
+    "usability": "LEDGER_ONLY",
+    "horizon": "OriginalDay7",
+    "comparator": "SameDayNoTopup",
+    "minimum_effect": "1",
+    "unit": "RewardUnit"
+  },
+  "primary_anchor": {
+    "source_id": "ROLL01",
+    "uri": "https://raw.githubusercontent.com/convex-eth/platform/4f22038387ca4ce014dec3d7f5781a8e28051c13/contracts/contracts/CvxLockerV2.sol",
+    "version": "Convex CvxLockerV2 4f22038387ca4ce014dec3d7f5781a8e28051c13 / OpenZeppelin 3.4.2",
+    "locator": "CvxLockerV2.sol",
+    "raw_sha256": "0ef5a6374533f7b31e2a9d2f4fbf637b3ec93a849c7d37ac8eb6ed930f4a1acd",
+    "kind": "CODE"
+  },
+  "sources_digest": "1c2df65f8c60a13e8ed7e237d97d987650992eda7b10797385fb365ff578c5f5",
+  "model_digest": "a6a099822569e28cc38e344dd60ad2aedd58155585cbef191f1001e444592757",
+  "domain_digest": "94b8249eb5a948a815016192185870776736ad4e9b895c53244a5c484384fa6c",
+  "typed_ir_digest": "6ea3eb099fb6911f174aea3759f5f8978aea46a4a3f1fcfaa8bd6b53cec8353e",
+  "quantifier_digest": "4099f583d745b78852c32a44e52c106357e6cf6af179b4a58798f3b7f8f6f3cb",
+  "visibility_digest": "f5292719922440a4936a781db56103440b0379d82d85045fdca2d06b0650708e",
+  "unit_clock_digest": "dc4dac8a5a12455fbfc032b1fe910e859fc38dea42768381943dd83c20d68530",
+  "step": "Rollover.step",
+  "entry": "Rollover.admissible",
+  "target": "Rollover.noDrop",
+  "negation": "Rollover.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Rollover.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Rollover.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Rollover.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Rollover.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Rollover.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Rollover.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Rollover.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Rollover.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Rollover.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "REVERT"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "8550320d7a3c4e0c3c7edbd0456b13ff18772ee210428b5f5cebbe7cc9c530b2",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "da75f71c81a1dcac7da976e277dd1439d2eb18d8b55661141c2af8b4bed7822f",
+  "payoff_bridge_digest": "bc77e99e24ee56952e7748e2f590fd7526c2418a6af43156a4b9492e0c583170",
+  "budget": {
+    "root": "ROOT-ROLL",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

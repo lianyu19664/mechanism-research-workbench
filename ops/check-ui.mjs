@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Usage: node check-ui.mjs [--all-evidence]
+// Usage: node check-ui.mjs [--all-evidence] [--preview]
 // Node built-ins and Chrome only. CHROME may name a local Chrome executable.
 import {spawn} from 'node:child_process'
 import {mkdtempSync,rmSync} from 'node:fs'
@@ -140,6 +140,38 @@ async function chrome(inspect){
 // All expected values below come from the actual archive response body.
 // This code reads DOM nodes and uses the page controls. It never reads the
 // page's internal state variables or calls its rendering helpers directly.
+// Capture the initial guest view without issuing another state request.
+function readPreview(){
+ const all=(s,e=document)=>Array.from(e.querySelectorAll(s))
+ const links=e=>all('a[href^="#result="]',e).map(a=>a.hash)
+ const button=document.querySelector('#archiveToggle')
+ if(!button||button.getAttribute('aria-pressed')!=='false')throw new Error('Expected a recent snapshot')
+ if(!document.querySelector('#pendingDirections')?.hidden||document.querySelector('#mode')?.textContent!=='只读')throw new Error('Expected the public view')
+ return {
+  baseline:document.querySelector('#sha').textContent,
+  summary:document.querySelector('#archiveState').textContent,
+  graph:all('#map .node').map(e=>e.dataset.pick).sort(),
+  links:all('#map .edge').map(e=>[e.dataset.from,e.dataset.to,e.dataset.relation]).sort(),
+  runs:all('#records tbody tr').map(e=>e.querySelector('a[href*="/actions/runs/"]')?.pathname.split('/').at(-1)??null),
+  digests:all('#digests article').map(e=>[links(e)[0],e.querySelector('h3').textContent,e.querySelector('p').textContent,e.querySelector('div').textContent]),
+  cards:all('#strategyCards article').map(links).sort()
+ }
+}
+function checkPreview(p,d){
+ if(!p.baseline.includes(d.baseline.slice(0,10)))return {status:'CHANGED',reason:'Baseline changed during the check'}
+ const total=n=>Number(n).toLocaleString('zh-CN')
+ for(const [label,key,cap] of [['运行','runs',45],['简报','digests',Infinity],['验收','controls',4]]){
+  const size=d[key].length
+  if(!p.summary.includes(label+' '+total(Math.min(size,cap))+' / '+total(size)))return {status:'CHANGED',reason:'Archive totals changed during the check'}
+ }
+ const same=(actual,expected,name)=>must(isDeepStrictEqual(actual,expected),'Preview mismatch '+name)
+ same(p.graph,d.nodes.map(n=>n.id).sort(),'graph')
+ same(p.links,d.links.map(l=>[l.parent,l.child,l.relation]).sort(),'edges')
+ same(p.runs,d.runs.slice(0,45).map(r=>r.run),'runs')
+ same(p.digests,d.digests.map(v=>['#result='+v.id,v.name,v.body,'下一步 · '+v.next_move]),'digests')
+ same(p.cards,d.strategy.cards.map(c=>c.evidence.map(e=>'#result='+e.result)).sort(),'strategy evidence')
+ return {status:'PASS',runs:p.runs.length,digests:p.digests.length,strategyCards:p.cards.length}
+}
 function requestArchive(){
  const btn=document.querySelector('#archiveToggle')
  if(!btn||btn.hidden||!document.querySelector('#graphPanel #map'))return 'NOT_READY'
@@ -157,6 +189,8 @@ function requestArchive(){
 }
 function snapshotCheck(d){
  const a=d.archive,c=d.counts
+ // counts.notes is an aggregate. Guest responses must leave owner preferences private.
+ for(const key of ['directives','directions','pendingDirections'])must(!Object.hasOwn(d,key),'Unexpected private field '+key)
  must(a?.schema==='archive/1'&&a.full&&a.complete&&!a.issues.length&&!a.truncated.length,'Archive incomplete')
  for(const key of ['nodes','links','proofs','runs','queue','budgets','digests','controls','counterexamples','withdrawn','withdrawnCases','replays']){
   must(Array.isArray(d[key])&&c[key]===d[key].length,'Archive count '+key)
@@ -178,11 +212,13 @@ async function inspectDOM(d,detailIds){
  const num=v=>Number(v).toLocaleString('zh-CN')
  const check=(ok,where)=>{if(!ok)throw new Error('DOM mismatch '+where)}
  const href=e=>e?.getAttribute('href')
- const labels={PROVED:'已证明',REFUTED:'已证伪',ADMITTED:'已准入',READY:'待研究',OPEN:'未决',CONFLICT:'冲突',RUNNING:'验证中',PENDING:'待核销',QUEUED:'排队中',CERTIFIED:'已核销',FAILED:'已拒收',EXPIRED:'已超时',REPLAYED:'重放通过',DONE:'完成',DEPENDENCY:'待上游',REPAIR:'待修复',LEASED:'已派发'}
+ // Older public shells showed LINKED verbatim and did not split the linked count.
+ const linkedLabel=one('#outcomeLegend .linked')?'已关联':'LINKED'
+ const labels={LINKED:linkedLabel,READMIT:'待再准入',PROVED:'已证明',REFUTED:'已证伪',ADMITTED:'已准入',READY:'待研究',OPEN:'未决',CONFLICT:'冲突',RUNNING:'验证中',PENDING:'待核销',QUEUED:'排队中',CERTIFIED:'已核销',FAILED:'已拒收',EXPIRED:'已超时',REPLAYED:'重放通过',DONE:'完成',DEPENDENCY:'待上游',REPAIR:'待修复',LEASED:'已派发'}
  const label=k=>labels[k]||k
  const c=d.counts
  const busy=new Set(d.runs.filter(r=>r.variant==='NORMAL'&&!r.finished&&!['FAILED','CERTIFIED','EXPIRED','CONFLICT'].includes(r.state)).map(r=>r.claim))
- const stage=n=>busy.has(n.id)&&!['PROVED','REFUTED','CONFLICT'].includes(n.stage)?'RUNNING':n.stage
+ const stage=n=>busy.has(n.id)&&!['PROVED','REFUTED','CONFLICT'].includes(n.stage)?'RUNNING':n.stage==='ADMITTED'&&n.admission_current===0&&n.admitted&&!n.result_id?'READMIT':n.stage
  const cards=new Map(all('#metrics .tile').map(e=>[text(one('div',e)),text(one('strong',e))]))
  const waiting=d.queue.filter(q=>!['DONE','OPEN','CONFLICT'].includes(q.state)).length
  for(const [k,v] of [['研究命题',d.nodes.length],['已证明',c.proved],['已证伪',c.refuted],['在途运行',c.busy],['待研究',waiting]])check(cards.get(k)===num(v),'metric '+k)
@@ -219,7 +255,7 @@ async function inspectDOM(d,detailIds){
  }
  one('#modes [data-mode=graph]').click()
  const enhanced=!!one('#strategyCards'),active=new Map(d.proofs.map(r=>[r.id,r]))
- const isLead=n=>n?.scope==='线索待独立准入'&&!n.result_id
+ const isLead=n=>n?.stage==='READY'&&n.scope==='线索待独立准入'&&!n.result_id
  const strategy=d.strategy||{},published=[],leadRows=[]
  if(enhanced){
   for(const card of strategy.cards||[]){
@@ -239,7 +275,12 @@ async function inspectDOM(d,detailIds){
    unseen.delete(article)
    const facts=card.facts?.length?card.facts:[{claim:card.claim,text:card.surprise}]
    const ps=all('.verified p',article)
-   check(ps.length===facts.length&&facts.every((f,i)=>one('[data-pick]',ps[i])?.dataset.pick===f.claim&&text(ps[i])===f.claim+' '+f.text),'strategy facts '+card.claim)
+   check(ps.length===facts.length&&facts.every((f,i)=>{
+    const scope=one('small.sub',ps[i]),body=ps[i].cloneNode(true),ref=card.evidence[i]
+    if(!scope||!ref||f.result!==ref.result||f.scope!==ref.scope||ref.claim!==f.claim)return false
+    body.querySelector('small.sub')?.remove()
+    return one('[data-pick]',ps[i])?.dataset.pick===f.claim&&text(body)===f.claim+' '+f.text&&text(scope)==='适用范围　'+ref.scope
+   }),'strategy facts '+card.claim)
    check(text(one('.proposal p',article))===card.hypothesis&&text(one('.next p',article))===card.next&&text(one(':scope>p',article)).includes(card.friction),'strategy proposal '+card.claim)
    const sources=all('.source',article)
    for(const [i,e] of card.evidence.entries()){
@@ -260,7 +301,7 @@ async function inspectDOM(d,detailIds){
  check(digests.length===d.digests.length,'digest count')
  d.digests.forEach((v,i)=>{
   const e=digests[i]
-  check(href(one('a',e))==='#result='+v.id&&text(one('h3',e))===v.name&&text(one('p',e))===v.body,'digest '+v.id)
+  check(href(one('a',e))==='#result='+v.id&&text(one('h3',e))===v.name&&text(one('p',e))===v.body&&text(one('div',e))==='下一步 · '+v.next_move,'digest '+v.id)
  })
  const budgets=all('#budget tbody tr')
  check(budgets.length===d.budgets.length,'budget count')
@@ -328,6 +369,37 @@ async function inspectDOM(d,detailIds){
   claimCheck(n)
  }
  const results=[...d.proofs,...d.withdrawn],paths=[]
+ const filter=one('#evidenceFilter')
+ let filterChecks=0
+ if(filter){
+  const rows=clickTab('有效核销')
+  check(filter.labels?.length&&filter.getAttribute('aria-controls')==='records'&&!one('#evidenceTools').hidden&&one('#evidenceCount').getAttribute('role')==='status','filter accessibility')
+  const catalog=new Map(d.catalog.map(c=>[c.id,c]))
+  const goal=r=>catalog.get(r.claim)?.goal||(['PROVE','REFUTE'].includes(r.phase)?r.phase:'UNKNOWN')
+  const root=r=>ns.get(r.claim).root
+  const values=new Set(Array.from(filter.options,o=>o.value))
+  for(const [i,r] of d.proofs.entries()){
+   const row=rows[i],targets=all('.sourceLink',row).map(href)
+   if(r.parent_result)check(targets.includes('#result='+r.parent_result),'pinned parent '+r.claim)
+   const lead=catalog.get(r.claim)?.formalizes
+   if(lead)check(targets.includes('#claim='+lead),'original lead '+r.claim)
+   for(const value of [root(r)+'/', '/'+goal(r),root(r)+'/'+goal(r)])check(values.has(value),'filter option '+value)
+  }
+  const sample=d.proofs.find(r=>r.parent_result)||d.proofs[0]
+  if(sample){
+   filter.focus({preventScroll:true})
+   for(const value of [root(sample)+'/', '/'+goal(sample),root(sample)+'/'+goal(sample),'']){
+    filter.value=value
+    filter.dispatchEvent(new Event('change',{bubbles:true}))
+    const [family,target]=value.split('/')
+    const expected=d.proofs.filter(r=>(!family||root(r)===family)&&(!target||goal(r)===target))
+    const current=all('#records tbody tr')
+    check(current.length===expected.length&&current.every((row,i)=>href(one('a[href^="#result="]',row))==='#result='+expected[i].id),'filter rows '+value)
+    check(document.activeElement===filter&&text(one('#evidenceCount')).includes(num(expected.length)+' / '+num(d.proofs.length)),'filter focus and count')
+    filterChecks++
+   }
+  }
+ }
  for(const id of detailIds){
   const r=results.find(p=>p.id===id)
   const rows=clickTab(r.active?'有效核销':'已撤回')
@@ -357,7 +429,7 @@ async function inspectDOM(d,detailIds){
    if(key==='evidence')paths.push(href(link))
   }
  }
- return {tableIds,paths,graph:nodes.length,links:edges.length,tabs:tabs.length,leads:leads.length,strategyCards:published.length,leadCards:leadRows.length,claimDetails:selected.size,resultDetails:detailIds.length}
+ return {tableIds,paths,filterChecks,graph:nodes.length,links:edges.length,tabs:tabs.length,leads:leads.length,strategyCards:published.length,leadCards:leadRows.length,claimDetails:selected.size,resultDetails:detailIds.length}
 }
 function inspectWidth(expected){
  const map=document.querySelector('#map'),cards=Array.from(map.querySelectorAll('.node'))
@@ -380,13 +452,18 @@ async function readEvidence(path){
  return response.json()
 }
 
-async function accept(allEvidence=false){
+async function accept(allEvidence=false,preview=false){
  return chrome(async({version,evaluate,resize,paths,archive,allowedEvidence})=>{
   const base={target:site,browser:version}
+  const initial=preview?await evaluate(readPreview):null
   const state=await bounded(evaluate(requestArchive),25000,'Archive control timeout')
   if(state==='NOT_READY')return {...base,status:'NOT_READY',reason:'No visible graph archive control',requests:paths.length}
   const d=await bounded(archive,5000,'Missing archive network body')
   snapshotCheck(d)
+  if(initial){
+   base.preview=checkPreview(initial,d)
+   if(base.preview.status==='CHANGED')return {...base,status:'CHANGED'}
+  }
   const all=[...d.proofs,...d.withdrawn]
   const samples=new Set()
   for(const polarity of new Set(d.proofs.map(p=>p.polarity))){
@@ -394,6 +471,10 @@ async function accept(allEvidence=false){
    samples.add((group.find(r=>r.parent_result)||group[0]).id)
   }
   if(d.withdrawn.length)samples.add(d.withdrawn[0].id)
+  if(initial){
+   const old=d.runs.slice(45).find(r=>r.active===1&&r.result_id)
+   if(old)samples.add(old.result_id)
+  }
   const desktop=await evaluate(inspectWidth,d.nodes.length)
   const info=await bounded(evaluate(inspectDOM,d,[...samples]),25000,'DOM navigation timeout')
   const {tableIds,paths:detailPaths,...counts}=info
@@ -435,11 +516,11 @@ async function accept(allEvidence=false){
 
 async function main(args){
  if(args.includes('--help')){
-  console.log('node check-ui.mjs [--all-evidence]')
+  console.log('node check-ui.mjs [--all-evidence] [--preview]')
   return
  }
- must(args.every(a=>['--all-evidence'].includes(a)),'Unknown option. Run node check-ui.mjs --help')
- const report=await accept(args.includes('--all-evidence'))
+ must(args.every(a=>['--all-evidence','--preview'].includes(a)),'Unknown option. Run node check-ui.mjs --help')
+ const report=await accept(args.includes('--all-evidence'),args.includes('--preview'))
  console.log(JSON.stringify(report))
  process.exitCode=report.status==='PASS'?0:2
 }

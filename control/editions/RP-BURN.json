@@ -1,0 +1,236 @@
+{
+  "id": "RP-BURN",
+  "title": "rETH 回流与单笔兑付上限",
+  "question": "若兑换率和持有人份额均未改变，rETH 将超额抵押回流至存款池再分配，能否保证原先可以一次烧毁换回的 ETH 仍能如数到账？",
+  "headline": "三项排队时，回流使单笔上限从 72 ETH 降至 10 ETH",
+  "summary": "在固定一比一兑换率和零存款费下，排队 0 至 3 项时，回流后可兑上限依次为 76、52、28、10 ETH。三项排队时，同一笔 72 rETH 的销毁从到账 72 ETH 变为整笔拒绝，持有人保留全部 100 rETH。",
+  "next": "纳入存款费、动态兑换率与分次提现，计算同一付款期限内可保障的到账额。",
+  "goal": "REFUTE",
+  "target": "stable",
+  "priority": 96,
+  "keywords": [
+    "rETH",
+    "抵押回流",
+    "兑付",
+    "流动性"
+  ],
+  "family": "RP",
+  "model": "RP",
+  "domain": {
+    "name": "RocketSweep",
+    "versions": "Rocket Pool 8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee with OpenZeppelin 3.4.2",
+    "anchors": [
+      "RP01",
+      "RP02",
+      "RP03",
+      "RP04",
+      "RP05",
+      "RP06",
+      "RP07",
+      "RP08",
+      "RP09",
+      "RP10",
+      "RP11",
+      "RP12",
+      "RP13",
+      "RP14",
+      "RP15",
+      "RP16",
+      "RP17",
+      "RP18",
+      "RP19",
+      "RP20",
+      "RP21",
+      "RP22",
+      "RP23",
+      "RP24",
+      "RP25",
+      "RP26",
+      "RP27",
+      "RP28",
+      "RP29",
+      "RP30"
+    ],
+    "entry": "RocketTokenRETH",
+    "scope": "Rocket Pool 固定源码执行存款、铸币、排队、回流与销毁。注册表、设置、网络报告、资金库及节点为合成环境。",
+    "quantifiers": [
+      "all n in 0..3",
+      "all q in 1..10000",
+      "same q in both snapshots",
+      "one request chosen before n for guaranteed bills",
+      "nonnegative integral retained and assigned amounts under funding constraints for the conservation identity"
+    ],
+    "units": "0.01 ETH or rETH per unit, wei on EVM, integer counts and flags, same block per comparison",
+    "external": [
+      "A starts with 100 ETH, B with 56 ETH. C calls depositExcessCollateral in the second path. No gas debits, later sale, yield or slashing.",
+      "The synthetic registry enables deposits with zero fee, minimum 0.01 ETH, maximum pool size 160 ETH, no holder transfer lock. A deposits 100 ETH at zero reported supply.",
+      "B pays 8 ETH per simulated variable minipool. One ETH stays in the minipool and 7 ETH enters vault custody as node credit. The vault holds only deposit pool assets.",
+      "Four initial 31 ETH matches, then three 24 ETH user remittances to the token. No validator eligibility, consensus or timing claim.",
+      "The network reports 100 ETH and 100 rETH after remittances, fixed through both branches. Target collateral 10%. No legacy queue. Socialised assignments 2, maximum 90.",
+      "One burn by A per branch. A fixed bill and any external fee are in hundredths of ETH. A tenfold bill refers to an external benchmark, with the 100 ETH deposit and unburned tokens accounted for separately."
+    ],
+    "scope_conditions": [
+      "Integer n in 0..3 further node joins after settlement. At most 25 ETH in the vault prior to recycling, below one 31 ETH assignment.",
+      "Integer q in 1..10000 hundredths of rETH, identical across paths. Both use the same post-join state at block 18200000 and timestamp 1701000000.",
+      "Restore the common snapshot after the direct burn, then recycle once and try the same burn. The endpoint is the ETH balance change of A on that attempt. Rejection retains all rETH.",
+      "The abstract cancellation identity permits any retained amount t <= u and funded assignment count a <= n with 3100*a <= v+(u-t). Only the fixed instance asserts joint fixture reachability."
+    ],
+    "roles": [
+      "holder-A",
+      "node-B",
+      "caller-C",
+      "token",
+      "vault",
+      "pool",
+      "queue"
+    ],
+    "endpoint": [
+      "holder-A",
+      "ETH",
+      "oneBurnWalletDelta",
+      "sameBlock",
+      "beforeRecycle",
+      "hundredthETH"
+    ],
+    "observations": [
+      "vaultBefore",
+      "nodeBefore",
+      "capacityBefore",
+      "liquidBefore",
+      "okBefore",
+      "paidBefore",
+      "remainingBefore",
+      "drawBefore",
+      "recycled",
+      "matched",
+      "vaultAfter",
+      "nodeAfter",
+      "capacityAfter",
+      "liquidAfter",
+      "okAfter",
+      "paidAfter",
+      "remainingAfter",
+      "drawAfter",
+      "directFinal",
+      "vaultFinal"
+    ],
+    "controls": [
+      "no queue",
+      "exactly funded",
+      "one cent excess",
+      "only direct ETH",
+      "both paths fail",
+      "rollback leaves shares intact",
+      "assignment count clipped",
+      "transfer from vault",
+      "same exchange quote and opening wallet after restore"
+    ],
+    "witness": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1000
+      ],
+      [
+        0,
+        1001
+      ],
+      [
+        0,
+        7200
+      ],
+      [
+        0,
+        7201
+      ],
+      [
+        0,
+        7599
+      ],
+      [
+        0,
+        7600
+      ],
+      [
+        0,
+        7601
+      ],
+      [
+        1,
+        5199
+      ],
+      [
+        1,
+        5200
+      ],
+      [
+        1,
+        5201
+      ],
+      [
+        1,
+        7200
+      ],
+      [
+        1,
+        7201
+      ],
+      [
+        2,
+        1001
+      ],
+      [
+        2,
+        2799
+      ],
+      [
+        2,
+        2800
+      ],
+      [
+        2,
+        2801
+      ],
+      [
+        2,
+        7200
+      ],
+      [
+        3,
+        999
+      ],
+      [
+        3,
+        1000
+      ],
+      [
+        3,
+        1001
+      ],
+      [
+        3,
+        7200
+      ],
+      [
+        3,
+        7201
+      ],
+      [
+        3,
+        10000
+      ]
+    ],
+    "risk": "A 最初存入 100 ETH。销毁成功才计入钱包收款。失败保留全额 rETH，凭证终值未计入，不能把即时上限下降视为永久损失。十倍账单基准和费用外给，不保证投资回报、未来流动性或实际部署表现。"
+  },
+  "anchor_kind": "CODE",
+  "entry": "RocketSweep.admissible",
+  "negation": "RocketSweep.failure",
+  "engine": "evm",
+  "formalizes": "RP-SWEEP",
+  "lead_digest": "7a753826987f9ae087b28c08f03ea8a53f7bf101fd0c331761137d5f10e4ed56",
+  "root": "ROOT-RP-SWEEP",
+  "kind": "FORALL"
+}
