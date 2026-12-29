@@ -21,6 +21,4 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Link an owner browser
-        env:
-          CODE: ${{ inputs.code }}
         run: python3 -B control/wb owner

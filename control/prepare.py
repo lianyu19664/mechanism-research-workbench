@@ -58,6 +58,8 @@ def inspect():
     save(OUT/'job.json',job)
     print('BASELINE_OK',base,len(files),'protected blobs, candidate',head)
 def owner():
-    ok=registry('authorize',{'code':os.environ['CODE']})
+    code=load(os.environ['GITHUB_EVENT_PATH'])['inputs']['code']
+    require(re.fullmatch(r'[0-9a-f]{32}',code),'PAIRING_FORMAT')
+    ok=registry('authorize',{'code':code})
     require(ok['paired'] is True,'UNPAIRED')
     print('Owner browser paired')

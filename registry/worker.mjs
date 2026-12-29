@@ -48,7 +48,7 @@ async function oidc(req,e,c,role,workflow='verify'){
  ok(token.length<12000&&/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token),'INVALID_IDENTITY',403)
  const [h,d,s]=token.split('.'),header=JSON.parse(dec.decode(un64(h))),p=JSON.parse(dec.decode(un64(d)))
  ok(header.alg==='RS256'&&p.iss===OIDC&&p.aud===e.ORIGIN+'/'+role&&p.exp>now()&&p.nbf<=now()+10&&p.iat>=now()-420&&p.iat<=now()+30,'INVALID_IDENTITY',403)
- ok(p.repository===REPO&&p.repository_id===RID&&p.repository_visibility==='private'&&p.sha===c.current_sha&&p.ref==='refs/heads/main'&&p.workflow_sha===c.current_sha&&p.workflow_ref===REPO+'/.github/workflows/'+workflow+'.yml@refs/heads/main'&&p.event_name==='workflow_dispatch'&&String(p.run_attempt)==='1'&&p.actor_id===e.OWNER_ID&&p.jti&&/^\d+$/.test(p.run_id),'IDENTITY_SCOPE',403)
+ ok(p.repository===REPO&&p.repository_id===RID&&p.repository_visibility==='public'&&p.sha===c.current_sha&&p.ref==='refs/heads/main'&&p.workflow_sha===c.current_sha&&p.workflow_ref===REPO+'/.github/workflows/'+workflow+'.yml@refs/heads/main'&&p.event_name==='workflow_dispatch'&&String(p.run_attempt)==='1'&&p.actor_id===e.OWNER_ID&&p.jti&&/^\d+$/.test(p.run_id),'IDENTITY_SCOPE',403)
  const jwks=await (await fetch(OIDC+'/.well-known/jwks')).json()
  const jwk=jwks.keys.find(v=>v.kid===header.kid&&v.kty==='RSA')
  ok(jwk,'UNKNOWN_SIGNER',403)
