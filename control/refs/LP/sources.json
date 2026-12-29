@@ -1,0 +1,68 @@
+{
+  "repository": "Uniswap/v3-core",
+  "tag": "v1.0.0",
+  "fixture_sha256": "ce786d8cc462143256d670bf4b80034816e047b3eb8894b8fb65c045d3a6320d",
+  "abi_sha256": "601006b55b5c85ea267b89b1c2601d3353a71e834151e0250e977fe887d286a1",
+  "files": [
+    {
+      "anchor": "LP02",
+      "path": "lp/SwapMath.sol",
+      "url": "https://raw.githubusercontent.com/Uniswap/v3-core/v1.0.0/contracts/libraries/SwapMath.sol",
+      "bytes": 4633,
+      "raw_sha256": "d6cb9a153be4ea9fb2377ef88641ef7979b5cee6933162f1b732d0289e26e1b6",
+      "imports": [
+        "lp/FullMath.sol",
+        "lp/SqrtPriceMath.sol"
+      ]
+    },
+    {
+      "anchor": "LP03",
+      "path": "lp/SqrtPriceMath.sol",
+      "url": "https://raw.githubusercontent.com/Uniswap/v3-core/v1.0.0/contracts/libraries/SqrtPriceMath.sol",
+      "bytes": 10774,
+      "raw_sha256": "ddd62e3a94346248677f30f1ab009ef015e71e4b8696dcca890eeabc9dc6c149",
+      "imports": [
+        "lp/LowGasSafeMath.sol",
+        "lp/SafeCast.sol",
+        "lp/FullMath.sol",
+        "lp/UnsafeMath.sol",
+        "lp/FixedPoint96.sol"
+      ]
+    },
+    {
+      "path": "lp/FullMath.sol",
+      "url": "https://raw.githubusercontent.com/Uniswap/v3-core/v1.0.0/contracts/libraries/FullMath.sol",
+      "bytes": 5118,
+      "raw_sha256": "54087aee268a6938a85a408d7b14481b5c2c956c21508d5583f1bf48ec6d69ba",
+      "imports": []
+    },
+    {
+      "path": "lp/LowGasSafeMath.sol",
+      "url": "https://raw.githubusercontent.com/Uniswap/v3-core/v1.0.0/contracts/libraries/LowGasSafeMath.sol",
+      "bytes": 1696,
+      "raw_sha256": "394107ff2dbbaded5612452af5e77b4af9d0871b096c1514b0ea659b862fc46f",
+      "imports": []
+    },
+    {
+      "path": "lp/SafeCast.sol",
+      "url": "https://raw.githubusercontent.com/Uniswap/v3-core/v1.0.0/contracts/libraries/SafeCast.sol",
+      "bytes": 1048,
+      "raw_sha256": "9aed494b56d3dd16b7d6535583ded2cdfb03dc80aaa919347b13d35fd597e8bf",
+      "imports": []
+    },
+    {
+      "path": "lp/UnsafeMath.sol",
+      "url": "https://raw.githubusercontent.com/Uniswap/v3-core/v1.0.0/contracts/libraries/UnsafeMath.sol",
+      "bytes": 660,
+      "raw_sha256": "4d02353eb503e3111e25bd50104ac9b279f99e88d848e455262a3fbeb55c50e7",
+      "imports": []
+    },
+    {
+      "path": "lp/FixedPoint96.sol",
+      "url": "https://raw.githubusercontent.com/Uniswap/v3-core/v1.0.0/contracts/libraries/FixedPoint96.sol",
+      "bytes": 380,
+      "raw_sha256": "219deb88ffbcdefa482be35051db586378e8523062bee592dd2c5fa7fb47ebd6",
+      "imports": []
+    }
+  ]
+}

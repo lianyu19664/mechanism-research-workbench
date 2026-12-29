@@ -1,26 +1,197 @@
 {
-  "ST":{
-    "admit":{"Task.admit":"Staker.admissible","Task.legal":"Staker.legal 1 2880 2880 ∧ Staker.legal 2 2880 4320 ∧ Staker.legal 2 4320 4320","Task.failureIff":"Staker.failure ↔ ¬ Staker.noFlip"},
-    "final":{"Task.bad":"Staker.ontime = 24 ∧ Staker.late 2880 = 21 ∧ Staker.late 4320 = 28","Task.witness":"Staker.failure","Task.refute":"¬ Staker.noFlip"}
+  "ST": {
+    "admit": {
+      "Task.admit": "Staker.admissible",
+      "Task.legal": "Staker.legal 1 2880 2880 ∧ Staker.legal 2 2880 4320 ∧ Staker.legal 2 4320 4320",
+      "Task.failureIff": "Staker.failure ↔ ¬ Staker.noFlip"
+    },
+    "final": {
+      "Task.bad": "Staker.ontime = 24 ∧ Staker.late 2880 = 21 ∧ Staker.late 4320 = 28",
+      "Task.witness": "Staker.failure",
+      "Task.refute": "¬ Staker.noFlip"
+    }
   },
-  "ST-GUAR":{
-    "admit":{"Task.admit":"Staker.admissible","Task.legal":"Staker.legal 2 2880 4320 ∧ Staker.legal 2 4320 4320","Task.cases":"∀ i x y, Staker.legal i x y → i = 1 ∨ i = 2"},
-    "final":{"Task.first":"∀ x y, Staker.legal 1 x y → 21 ≤ Staker.credit 1 x y ∧ Staker.credit 1 x y ≤ 28","Task.second":"∀ x y, Staker.legal 2 x y → 21 ≤ Staker.credit 2 x y ∧ Staker.credit 2 x y ≤ 28","Task.prove":"Staker.bounds"}
+  "ST-GUAR": {
+    "admit": {
+      "Task.admit": "Staker.admissible",
+      "Task.legal": "Staker.legal 2 2880 4320 ∧ Staker.legal 2 4320 4320",
+      "Task.cases": "∀ i x y, Staker.legal i x y → i = 1 ∨ i = 2"
+    },
+    "final": {
+      "Task.first": "∀ x y, Staker.legal 1 x y → 21 ≤ Staker.credit 1 x y ∧ Staker.credit 1 x y ≤ 28",
+      "Task.second": "∀ x y, Staker.legal 2 x y → 21 ≤ Staker.credit 2 x y ∧ Staker.credit 2 x y ≤ 28",
+      "Task.prove": "Staker.bounds"
+    }
   },
-  "ST-MULT":{
-    "admit":{"Task.admit":"Staker.admissible","Task.legal":"Staker.legal 2 4320 4320 ∧ 28 ≤ Staker.credit 2 4320 4320 ∧ (900+2)*10000 ≤ 28*322143"},
-    "final":{"Task.prove":"Staker.tenfold"}
+  "ST-MULT": {
+    "admit": {
+      "Task.admit": "Staker.admissible",
+      "Task.legal": "Staker.legal 2 4320 4320 ∧ 28 ≤ Staker.credit 2 4320 4320 ∧ (900+2)*10000 ≤ 28*322143"
+    },
+    "final": {
+      "Task.prove": "Staker.tenfold"
+    }
   },
-  "LQ":{
-    "admit":{"Task.admit":"Liquidation.admissible","Task.failureIff":"Liquidation.failure ↔ ¬ Liquidation.monotoneLoss"},
-    "final":{"Task.small":"Liquidation.least 2800 1400","Task.large":"Liquidation.least 3360 600","Task.bad":"Liquidation.penalty 2800 1400 = 22400 ∧ Liquidation.penalty 3360 600 = 18240","Task.witness":"Liquidation.failure","Task.refute":"¬ Liquidation.monotoneLoss"}
+  "LQ": {
+    "admit": {
+      "Task.admit": "Liquidation.admissible",
+      "Task.failureIff": "Liquidation.failure ↔ ¬ Liquidation.monotoneLoss"
+    },
+    "final": {
+      "Task.small": "Liquidation.least 2800 1400",
+      "Task.large": "Liquidation.least 3360 600",
+      "Task.bad": "Liquidation.penalty 2800 1400 = 22400 ∧ Liquidation.penalty 3360 600 = 18240",
+      "Task.witness": "Liquidation.failure",
+      "Task.refute": "¬ Liquidation.monotoneLoss"
+    }
   },
-  "PF":{
-    "admit":{"Task.admit":"Funding.admissible","Task.failureIff":"Funding.failure ↔ ¬ Funding.endpoints"},
-    "final":{"Task.bad":"Funding.amount 100 2200 = 12600000 ∧ Funding.amount (-100) 2200 = -12600000","Task.witness":"Funding.failure","Task.refute":"¬ Funding.endpoints"}
+  "PF": {
+    "admit": {
+      "Task.admit": "Funding.admissible",
+      "Task.failureIff": "Funding.failure ↔ ¬ Funding.endpoints"
+    },
+    "final": {
+      "Task.bad": "Funding.amount 100 2200 = 12600000 ∧ Funding.amount (-100) 2200 = -12600000",
+      "Task.witness": "Funding.failure",
+      "Task.refute": "¬ Funding.endpoints"
+    }
   },
-  "RT":{
-    "admit":{"Task.admit":"Routing.admissible","Task.failureIff":"Routing.failure ↔ ¬ Routing.monotone"},
-    "final":{"Task.bad":"Routing.maxFill 350 = 340 ∧ Routing.maxFill 351 = 336","Task.witness":"Routing.failure","Task.refute":"¬ Routing.monotone"}
+  "RT": {
+    "admit": {
+      "Task.admit": "Routing.admissible",
+      "Task.failureIff": "Routing.failure ↔ ¬ Routing.monotone"
+    },
+    "final": {
+      "Task.bad": "Routing.maxFill 350 = 340 ∧ Routing.maxFill 351 = 336",
+      "Task.witness": "Routing.failure",
+      "Task.refute": "¬ Routing.monotone"
+    }
+  },
+  "BA-FAIR": {
+    "admit": {
+      "Task.admit": "BatchFair.admissible",
+      "Task.udcp": "∀ t a b : Nat, a + b = 3 * t → b = 2 * a → a = BatchFair.a3 t ∧ b = BatchFair.b3 t",
+      "Task.validIff": "∀ t r, BatchFair.valid t r ↔ BatchFair.grid t r ∧ 294 ≤ t",
+      "Task.failureIff": "BatchFair.failure ↔ ¬ BatchFair.noHarm"
+    },
+    "final": {
+      "Task.scores": "∀ t r, BatchFair.valid t r → BatchFair.dir3 t + 873 = 3 * t ∧ BatchFair.refDir3 r + 285 = 3 * r ∧ BatchFair.total3 t = BatchFair.dir3 t + 6 ∧ BatchFair.singles3 r = BatchFair.refDir3 r + 6",
+      "Task.filterIff": "∀ t r, BatchFair.passes t r ↔ BatchFair.valid t r ∧ r + 196 ≤ t",
+      "Task.tieIff": "∀ t r, BatchFair.dirTie t r ↔ BatchFair.valid t r ∧ t = r + 196",
+      "Task.winnerIff": "∀ t r, BatchFair.wins t r ↔ BatchFair.passes t r",
+      "Task.tieWins": "∀ t r, BatchFair.dirTie t r → BatchFair.wins t r ∧ BatchFair.total3 t = BatchFair.singles3 r",
+      "Task.interval": "∀ t r, (BatchFair.wins t r ∧ BatchFair.worse t r) ↔ BatchFair.grid t r ∧ r + 196 ≤ t ∧ t < 3 * r",
+      "Task.strictInterval": "∀ t r, (BatchFair.wins t r ∧ BatchFair.refDir3 r < BatchFair.dir3 t ∧ BatchFair.worse t r) ↔ BatchFair.grid t r ∧ r + 196 < t ∧ t < 3 * r",
+      "Task.references": "∀ r : Nat, (∃ t, BatchFair.wins t r ∧ BatchFair.refDir3 r < BatchFair.dir3 t ∧ BatchFair.worse t r) ↔ 99 ≤ r ∧ r ≤ 105",
+      "Task.shortfall": "∀ t r k : Nat, 0 < k → (k ≤ BatchFair.harm3 t r ↔ BatchFair.grid t r ∧ r + 196 ≤ t ∧ t + k ≤ 3 * r)",
+      "Task.redistribution": "∀ t r, BatchFair.wins t r → BatchFair.worse t r → BatchFair.b3 t - 588 = (BatchFair.dir3 t - BatchFair.refDir3 r) + BatchFair.harm3 t r",
+      "Task.sharp": "∀ t r, BatchFair.wins t r → BatchFair.harm3 t r ≤ 14 ∧ (BatchFair.harm3 t r = 14 ↔ t = 301 ∧ r = 105) ∧ (BatchFair.refDir3 r < BatchFair.dir3 t → BatchFair.harm3 t r ≤ 13 ∧ (BatchFair.harm3 t r = 13 ↔ t = 302 ∧ r = 105))",
+      "Task.attained": "BatchFair.dirTie 301 105 ∧ BatchFair.wins 301 105 ∧ BatchFair.harm3 301 105 = 14 ∧ BatchFair.wins 302 105 ∧ BatchFair.refDir3 105 < BatchFair.dir3 302 ∧ BatchFair.harm3 302 105 = 13",
+      "Task.fixedOrders": "∀ t u r, BatchFair.valid t r → BatchFair.valid u r → BatchFair.dir3 t ≤ BatchFair.dir3 u → BatchFair.a3 t ≤ BatchFair.a3 u ∧ BatchFair.b3 t ≤ BatchFair.b3 u",
+      "Task.bad": "BatchFair.wins 297 100 ∧ BatchFair.dir3 297 = 18 ∧ BatchFair.refDir3 100 = 15 ∧ BatchFair.total3 297 = 24 ∧ BatchFair.singles3 100 = 21 ∧ BatchFair.harm3 297 100 = 3",
+      "Task.witness": "BatchFair.failure",
+      "Task.refute": "¬ BatchFair.noHarm"
+    }
+  },
+  "WQ-CLIP": {
+    "admit": {
+      "Task.admit": "Withdrawal.admissible",
+      "Task.timing": "Withdrawal.timing",
+      "Task.failureIff": "Withdrawal.failure ↔ ¬ Withdrawal.aggregateSufficient"
+    },
+    "final": {
+      "Task.rate": "∀ k, Withdrawal.rate (Withdrawal.grossWei k) Withdrawal.shares = k * Withdrawal.milli",
+      "Task.scale": "∀ k, Withdrawal.claimWei k = Withdrawal.clip k * Withdrawal.tenth",
+      "Task.grid": "∀ a b, Withdrawal.sufficient a b ↔ Withdrawal.debtWei ≤ Withdrawal.claimWei a + Withdrawal.claimWei b",
+      "Task.coverage": "∀ a b, Withdrawal.sufficient a b ↔ 1001 ≤ a ∧ 1001 ≤ b",
+      "Task.gap": "∀ a b, Withdrawal.merged a b = Withdrawal.total a b + min (Withdrawal.below a b) (Withdrawal.above a b)",
+      "Task.tight": "(∀ a b, Withdrawal.legal a b → Withdrawal.merged a b ≤ Withdrawal.total a b + 9) ∧ Withdrawal.legal 992 1010 ∧ Withdrawal.merged 992 1010 = Withdrawal.total 992 1010 + 9",
+      "Task.bad": "Withdrawal.total 1000 1002 = 2001 ∧ Withdrawal.total 1001 1001 = 2002 ∧ ¬ Withdrawal.sufficient 1000 1002 ∧ Withdrawal.sufficient 1001 1001",
+      "Task.witness": "Withdrawal.failure",
+      "Task.refute": "¬ Withdrawal.aggregateSufficient"
+    }
+  },
+  "LP-JOINT": {
+    "admit": {
+      "Task.admit": "LPJoint.admissible",
+      "Task.encoding": "∀ i j k : Nat, 1 ≤ i → i ≤ 4 → 1 ≤ j → j ≤ 4 → 1 ≤ k → k ≤ 4 → LPJoint.grid i (4 * (j - 1) + (k - 1)) ∧ LPJoint.j (4 * (j - 1) + (k - 1)) = j ∧ LPJoint.k (4 * (j - 1) + (k - 1)) = k",
+      "Task.edge": "∀ s t : Nat, 1 ≤ s → s ≤ 4 → 1 ≤ t → t ≤ 4 → LPJoint.edgeBound s t",
+      "Task.failureIff": "LPJoint.failure ↔ ¬ LPJoint.joint"
+    },
+    "final": {
+      "Task.bounds": "∀ x y : Nat, LPJoint.grid x y → LPJoint.pathBound x y",
+      "Task.bad": "LPJoint.fee0 1 12 = 3945 ∧ LPJoint.fee1 4 3 = 15777 ∧ LPJoint.mark 4 3 = 28401 ∧ LPJoint.mark 1 12 = 28402 ∧ 4 * LPJoint.fee0 1 12 + LPJoint.fee1 4 3 = LPJoint.mark 1 12 + 3155",
+      "Task.witness": "LPJoint.failure",
+      "Task.refute": "¬ LPJoint.joint",
+      "Task.cover": "∀ c t : Nat, (∃ x y : Nat, LPJoint.legal x y ∧ c + t ≤ LPJoint.mark x y) ↔ c + t ≤ 28402"
+    }
+  },
+  "LQ-EDGE": {
+    "admit": {
+      "Task.admit": "Liquidation.admissible",
+      "Task.failureIff": "Liquidation.failure ↔ ¬ Liquidation.monotoneLoss",
+      "Task.negation": "Liquidation.edgeLawFailure ↔ ¬ Liquidation.edgeLaw"
+    },
+    "final": {
+      "Task.residual": "∀ d z : Nat, Liquidation.initial d → z ≤ d / 2 → Liquidation.debt d z + z = d / 2 ∧ Liquidation.collateral d z = d + 108 * Liquidation.debt d z",
+      "Task.exitIff": "∀ d z : Nat, Liquidation.initial d → (Liquidation.exitOK d z ↔ z = d / 2 ∨ (5 * d ≤ 28 * z ∧ z + 1000 ≤ d / 2))",
+      "Task.partialIff": "∀ d : Nat, Liquidation.initial d → ((∃ z : Nat, z < d / 2 ∧ Liquidation.exitOK d z) ↔ 3112 ≤ d)",
+      "Task.leastAt": "∀ d : Nat, Liquidation.initial d → Liquidation.least d (if d < 3112 then d / 2 else (5 * d + 27) / 28)",
+      "Task.leastIff": "∀ d z : Nat, Liquidation.least d z ↔ Liquidation.initial d ∧ z = (if d < 3112 then d / 2 else (5 * d + 27) / 28)",
+      "Task.penaltyAt": "∀ d z : Nat, Liquidation.least d z → Liquidation.penalty d z = (if d < 3112 then 8 * d else 8 * ((19 * d + 27) / 28))",
+      "Task.lossIff": "∀ d e z w : Nat, d < e → Liquidation.least d z → Liquidation.least e w → (Liquidation.penalty e w < Liquidation.penalty d z ↔ d < 3112 ∧ 3112 ≤ e ∧ 19 * e + 28 ≤ 28 * d)",
+      "Task.sharpDrop": "∀ d e z w : Nat, d < e → Liquidation.least d z → Liquidation.least e w → Liquidation.penalty d z ≤ Liquidation.penalty e w + 7984 ∧ (Liquidation.penalty d z = Liquidation.penalty e w + 7984 ↔ d = 3110 ∧ e = 3112)",
+      "Task.attained": "Liquidation.least 3110 1555 ∧ Liquidation.least 3112 556 ∧ Liquidation.penalty 3110 1555 = 24880 ∧ Liquidation.penalty 3112 556 = 16896",
+      "Task.prove": "Liquidation.edgeLaw"
+    }
+  },
+  "PF-BOUND": {
+    "admit": {
+      "Task.admit": "Funding.admissible",
+      "Task.failureIff": "Funding.failure ↔ ¬ Funding.endpoints",
+      "Task.negation": "Funding.skewLawFailure ↔ ¬ Funding.skewLaw"
+    },
+    "final": {
+      "Task.fundingIdentity": "∀ s p : Int, Funding.terminal s = 0 ∧ Funding.amount s p = s * (30 * (p + 2000))",
+      "Task.fundingNet": "∀ p b c t : Int, 1000 ≤ p → p ≤ 3000 → 0 ≤ b → ((∃ s : Int, Funding.path s p ∧ 2 * (s.natAbs : Int) ≤ b ∧ t ≤ Funding.amount s p - c) ↔ t + c ≤ min 1000 (b / 2) * (30 * (p + 2000)))",
+      "Task.fundingMinimum": "∀ p b c t : Int, 1000 ≤ p → p ≤ 3000 → 0 ≤ b → 0 ≤ c + t → ((∃ s : Int, Funding.path s p ∧ 2 * (s.natAbs : Int) ≤ b ∧ t ≤ Funding.amount s p - c) ↔ 2 * ((t + c - 1) / (30 * (p + 2000)) + 1) ≤ min 2000 b)",
+      "Task.fundingMultiple": "∀ p b c r m : Int, 1000 ≤ p → p ≤ 3000 → 0 ≤ b → 0 < r → ((∃ s : Int, Funding.path s p ∧ 2 * (s.natAbs : Int) ≤ b ∧ m * r ≤ Funding.amount s p - c) ↔ m ≤ (min 1000 (b / 2) * (30 * (p + 2000)) - c) / r)",
+      "Task.wealthMultiple": "∀ p b c r n d : Int, 1000 ≤ p → p ≤ 3000 → 0 ≤ b → 0 < r → 0 ≤ c → 0 < d → d ≤ n → ((∃ s : Int, Funding.path s p ∧ 2 * (s.natAbs : Int) ≤ b ∧ n * r ≤ (r + Funding.amount s p - c) * d) ↔ n * r ≤ (r + min 1000 (b / 2) * (30 * (p + 2000)) - c) * d) ∧ (n * r ≤ (r + min 1000 (b / 2) * (30 * (p + 2000)) - c) * d ↔ 2 * (((n - d) * r + c * d - 1) / (30 * (p + 2000) * d) + 1) ≤ min 2000 b)",
+      "Task.fundingBest": "∀ b c t : Int, 0 ≤ b → ((∃ s p : Int, Funding.path s p ∧ 2 * (s.natAbs : Int) ≤ b ∧ t ≤ Funding.amount s p - c) ↔ t + c ≤ min 1000 (b / 2) * 150000)",
+      "Task.fundingReserve": "∀ b c r : Int, 0 ≤ b → ((∀ s p : Int, Funding.path s p → 2 * (s.natAbs : Int) ≤ b → -r ≤ Funding.amount s p - c) ↔ c + min 1000 (b / 2) * 150000 ≤ r)",
+      "Task.prove": "Funding.skewLaw"
+    }
+  },
+  "RT-FEES": {
+    "admit": {
+      "Task.admit": "Routing.feeAdmissible",
+      "Task.specialize": "∀ q x : Nat, Routing.feesAt 45 q x = Routing.fees q x ∧ Routing.netAt 45 q x = Routing.net q x ∧ Routing.maxAt 45 q = Routing.maxFill q",
+      "Task.parent": "Routing.monotoneAt 45 ↔ Routing.monotone",
+      "Task.negation": "Routing.feeThresholdFailure ↔ ¬ Routing.feeThreshold"
+    },
+    "final": {
+      "Task.curve": "∀ x : Nat, Routing.gross x ≤ x + 40",
+      "Task.growth": "∀ x : Nat, Routing.gross x ≤ Routing.gross (x+1)",
+      "Task.allocation": "∀ a q z : Nat, Routing.maxAt a q ≤ z ↔ ∀ x : Nat, Routing.feasible q x → Routing.netAt a q x ≤ z",
+      "Task.endpoints": "∀ a : Nat, Routing.maxAt a 350 = max 340 (380-a) ∧ Routing.maxAt a 351 = 381-a",
+      "Task.away": "∀ a q : Nat, q ≠ 350 → Routing.maxAt a q ≤ Routing.maxAt a (q+1)",
+      "Task.loss": "∀ a q : Nat, Routing.maxAt a q - Routing.maxAt a (q+1) = if q = 350 then min 340 (a-41) else 0",
+      "Task.drop": "∀ a q : Nat, Routing.maxAt a (q+1) < Routing.maxAt a q ↔ q = 350 ∧ 42 ≤ a",
+      "Task.positive": "∀ a : Nat, (0 < Routing.maxAt a 351 ∧ Routing.maxAt a 351 < Routing.maxAt a 350) ↔ 42 ≤ a ∧ a ≤ 380",
+      "Task.edges": "Routing.feeEdges",
+      "Task.prove": "Routing.feeThreshold"
+    }
+  },
+  "ST-CASH": {
+    "admit": {
+      "Task.admit": "Staker.admissible",
+      "Task.legal": "Staker.legal 2 4319 4319 ∧ Staker.credit 2 4319 4319 = 27 ∧ 4319 + 1 ≤ 4320 ∧ 100 + 22 = 120 + 2 + 0 ∧ 22 * 100 = 2200 ∧ 120 * 10000 + 27 * 334155 < (100 + 9 * 100 + 22) * 10000 + 2200 ∧ (100 + 9 * 100 + 22) * 10000 + 2200 ≤ 120 * 10000 + 27 * 334156 ∧ 20 * 451109 < 9022200 ∧ 20 * 451110 = 9022200",
+      "Task.joint": "∃ i x y lag W k K F L B U R b I G C D n p S gap H Q : Nat, Staker.legal i x y ∧ (0 < n → (if i = 1 then x else y) + lag ≤ 4320) ∧ 0 < W ∧ 0 < k ∧ W + L = K + F + U ∧ L ≤ B ∧ R ≤ K ∧ L * b ≤ I ∧ C ≤ Staker.credit i x y ∧ n ≤ C ∧ n ≤ D ∧ S ≤ n * p ∧ (W + k * W + L) * 10000 + I + G ≤ (U + R) * 10000 + S ∧ gap = K + F - W ∧ H = (k * W + F + (K - R)) * 10000 + gap * b + G ∧ Q = min D (Staker.credit 1 (4320 - lag) (4320 - lag))",
+      "Task.negation": "Staker.cashLawFailure ↔ ¬ Staker.cashLaw"
+    },
+    "final": {
+      "Task.latest": "∀ i x y T : Nat, Staker.legal i x y → (if i = 1 then x else y) ≤ T → T ≤ 4320 → Staker.credit i x y ≤ Staker.credit 1 T T ∧ Staker.legal 1 T T ∧ Staker.credit 1 T T = (if T < 3142 then 24 else if T < 3456 then 25 else if T < 3840 then 26 else if T < 4320 then 27 else 28)",
+      "Task.prove": "∀ i x y lag W k K F L B U R b I G C D n p S gap H Q : Nat, Staker.legal i x y → (0 < n → (if i = 1 then x else y) + lag ≤ 4320) → 0 < W → 0 < k → W + L = K + F + U → L ≤ B → R ≤ K → L * b ≤ I → C ≤ Staker.credit i x y → n ≤ C → n ≤ D → S ≤ n * p → (W + k * W + L) * 10000 + I + G ≤ (U + R) * 10000 + S → gap = K + F - W → H = (k * W + F + (K - R)) * 10000 + gap * b + G → Q = min D (Staker.credit 1 (4320 - lag) (4320 - lag)) → lag ≤ 1440 ∧ gap ≤ B ∧ 0 < n ∧ 0 < p ∧ n ≤ Q ∧ H ≤ S ∧ H ≤ Q * p ∧ (H - 1) / n + 1 ≤ p ∧ (H - 1) / p + 1 ≤ n"
+    }
   }
 }

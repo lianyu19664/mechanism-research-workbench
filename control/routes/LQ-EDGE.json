@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-LQ-EDGE",
+  "parent": "LQ-EDGE@1",
+  "parent_digest": "ae94870f7f6b96ea3db16434747d68a3154a4605f7b20eeccfabe4d735cf9fa4",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "e427b80653d88a89b99394e677cb556a5650d38cf8e20ce0666f6f15cf5f28aa",
+  "rank_before": [
+    3,
+    2,
+    9,
+    6
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "7fd2a2fa9ca7d883799270c5781ac80f85155ff4588ad4b600fd8a70153a0c34"
+}

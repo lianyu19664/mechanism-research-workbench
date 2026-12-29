@@ -22,6 +22,20 @@ class Queue:
     def run(self,tasks):
         if len({v['claim'] for v in tasks})!=len(tasks):raise ValueError('one lease per claim per wave')
         with ThreadPoolExecutor(max_workers=self.window) as pool:return list(pool.map(self.unit,tasks))
+    def run_ranked(self,candidates):
+        """One finite batch of prepared, new, phase-two NORMAL requests."""
+        jobs={}
+        for job in candidates:
+            key=job['claim'],job['phase']
+            if key in jobs or key[1] not in ('ADMIT','REFUTE','PROVE') or job.get('variant','NORMAL')!='NORMAL':
+                raise ValueError('unique first-attempt research requests required')
+            jobs[key]=job
+        if not jobs:return []
+        status,preview=self.control('rank',{})
+        if status!=200:raise RuntimeError(preview.get('error','rank unavailable'))
+        ordered_jobs=[dict(jobs[(row['claim'],row['phase'])],direction_key=preview['key'])
+                      for row in preview['ranked'] if (row['claim'],row['phase']) in jobs]
+        return self.run(ordered_jobs[:self.window]) if ordered_jobs else []
     def unit(self,body):
         st,issued=self.control('dispatch',body)
         if st!=202 or 'ticket' not in issued:return {'state':'DENIED','code':issued.get('error','dispatch')}
@@ -44,5 +58,13 @@ class Queue:
             time.sleep(15)
         raise RuntimeError('synchronization deadline')
 def ordered(backlog,directives):
-    active=[json.loads(x['weight']) for x in directives if x['status']=='RECORDED']
-    return sorted(backlog,key=lambda x:(-x['priority']*(active[0]['weights'].get(x['root'],10000) if active else 10000),x['id']))
+    # /api/tasks returns only RECORDED rows for next_wave, in D1 insertion order.
+    weights={}
+    for row in sorted(directives,key=lambda r:(r.get("ordinal",0),r.get("id",""))):
+        if row.get("status")!="RECORDED":continue
+        try:limits=json.loads(row["weight"])
+        except (ValueError,TypeError):continue
+        if not isinstance(limits,dict) or limits.get("writes_claim") is not False or not isinstance(limits.get("weights"),dict):continue
+        for root,bps in limits.get("weights",{}).items():
+            if type(bps) is int:weights[root]=max(7000,min(13000,bps))
+    return sorted(backlog,key=lambda x:(-x["priority"]*weights.get(x["root"],10000),x["id"]))

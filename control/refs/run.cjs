@@ -1,15 +1,17 @@
 'use strict'
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
-const solc=require(process.argv[2]==='RT'?'solc066':'solc')
+const solc=require(process.argv[2]==='WQ'?'solc089':process.argv[2]==='RT'?'solc066':'solc')
 const {VM}=require('@ethereumjs/vm'),{Common,Chain,Hardfork}=require('@ethereumjs/common')
 const {Address,hexToBytes,bytesToHex}=require('@ethereumjs/util'),{Block}=require('@ethereumjs/block')
 const {Interface,ContractFactory,AbiCoder,keccak256,id}=require('ethers')
+const {WQ03_SHA256,withdrawalQueue,withdrawalExecutor}=require('./wq.cjs')
 const {funding,liquidation}=require('./adapters.cjs')
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex')
 const [family,input,output]=process.argv.slice(2)
-if(!['ST','RT','PF','LQ'].includes(family)||process.env.GITHUB_ACTIONS!=='true')throw Error('remote reference only')
-const code=family==='PF'?funding():family==='LQ'?liquidation():fs.readFileSync(family==='RT'?'Router.sol':'Fixture.sol','utf8')
+if(!['ST','RT','PF','LQ','BA','WQ'].includes(family)||process.env.GITHUB_ACTIONS!=='true')throw Error('remote reference only')
 const files={}
+if(family==='WQ')files['WQ03.sol']=WQ03_SHA256
+const code=family==='WQ'?withdrawalQueue():family==='BA'?require('./extract-ba.cjs').fixture(files):family==='PF'?funding():family==='LQ'?liquidation():fs.readFileSync(family==='RT'?'Router.sol':'Fixture.sol','utf8')
 const contracts=JSON.parse(solc.compile(JSON.stringify({language:'Solidity',sources:{'Fixture.sol':{content:code}},settings:{optimizer:{enabled:true,runs:200},evmVersion:'istanbul',outputSelection:{'*':{'*':['abi','evm.bytecode.object','evm.deployedBytecode.object']}}}}),{import:f=>{
  const p=path.resolve(f.startsWith('@')?'node_modules':'.',f)
  if(!p.startsWith(process.cwd()+'/')||!p.endsWith('.sol'))return {error:'unregistered dependency'}
@@ -102,6 +104,20 @@ async function main(){
  vm=await VM.create({common});log=[]
  let exec
  if(family==='ST')exec=await staking()
+ if(family==='WQ')exec=await withdrawalExecutor({deploy,call,C})
+ if(family==='BA'){
+  assert.ok(solc.version().startsWith('0.7.6+'))
+  const c=await deploy('FairAuction')
+  exec=async ([T,ref])=>{
+   const r=await call(c,C,0,'measure',[T,ref])
+   assert.equal(r.logs.length,0)
+   assert.equal(r.ret.length,2+13*64)
+   const row=Array.from(r.out[0],Number)
+   assert.equal(row.length,13)
+   assert.ok(row.every(Number.isSafeInteger))
+   return row
+  }
+ }
  if(family==='LQ'){
   const c=await deploy('Liquid');exec=async ([d,z])=>{
    const r=await call(c,C,0,'exit',[d,z],true)

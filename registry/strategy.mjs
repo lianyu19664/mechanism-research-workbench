@@ -1,0 +1,274 @@
+/** Pure read model. Inputs are one public D1 snapshot and the trusted control/index.json. */
+export const STRATEGY_BASELINE = 'baba1ac091543c48dff9c64af6cd24a58621fd1e'
+
+const ledger = {
+  ST: {
+    pin: '1de68c6e41211b386d673144dc249e2c1e9194ee32cd3ece3761700d11989db0',
+    title: '同样延后解除，奖励差额可以反号',
+    fact: '固定池与模拟仓位中，A 准点先解除记账 24。A 改在第 72 分钟后手解除时，B 在第 48 分钟先解除，A 记 21。B 在第 72 分钟同秒先解除，A 记 28。',
+    friction: '到期后第三方也能触发解除。A 不能靠等待锁定多出的 4 个奖励单位，记账后能否卖出仍未知。',
+    hypothesis: '若两条路径同价足额售出，单位价为 p，延期多花 C，有利路径要优于准点须有 4p > C。另一个见证已少记 3 个单位。',
+    next: '核对两种顺序在整个允许时间窗内共同保证的记账下限。'
+  },
+  'ST-GUAR': {
+    pin: 'd55dfba8d778087ee148eec997c56b9d5ff398bc43e9f8149a3b5210719c3485',
+    title: '整个窗口内，A 的记账奖励介于 21 与 28',
+    fact: '在第 2880 至 4320 秒内依次解除，两种顺序合起来的紧界为 21 至 28。两个端点都有 B 先解除的见证。',
+    friction: '下界保护记账数量。谁先触发、可卖多少以及何时到账仍影响可兑现收入。',
+    hypothesis: '把可售数量限制在已证边界内，扣清其他净损失后，能否排除一部分十倍情景？',
+    next: '将数量上限、其他损失和初始本金换算为达标所需的最低执行价。'
+  },
+  'ST-MULT': {
+    pin: 'a8e22977298555d60f60e5a60c31d6d69796dfac5c9757f459bed100daf3b5ca',
+    title: '十倍目标有必要价格门槛',
+    fact: '本金 100、其他净损失至少 2、可售整数数量不超过记账奖励时，十倍终值要求单位执行价至少 32.2143。可售数至多 21 时，至少 42.9524。两者均按万分之一向上取整。',
+    friction: '价格达到门槛仍须同时满足建仓资金、足额深度、结算顺序与截止前到账条件。',
+    hypothesis: '同一笔本金能否取得该仓位，并在同一条可达路径上及时兑现足额奖励？',
+    next: '核对初始资金占用和分档卖出净回款。若可证明的全域净增量上界低于 900，就排除此域。'
+  },
+  LQ: {
+    pin: '6f5b578f6cd7f72954d31915a0fa3ee6ef665024da9e95d47bbf69c4968882ec',
+    title: '原债务较小，借款人罚金反而更高',
+    fact: '同初始健康度、首次最大清算、第二次最小整美元恢复时，原债务 2800 的罚金为 224，原债务 3360 的罚金为 182.40。',
+    friction: '最低余款规则迫使前一例清债。后一例仍欠 1080。罚金比较没有覆盖剩余债务风险。',
+    hypothesis: '若还款规模可控，调整余额能否在同资本、同期限下减少罚金，并覆盖融资和残债风险？',
+    next: '锁定整美元网格上最小合法恢复额发生跳变的位置，再比较总净损失。'
+  },
+  PF: {
+    pin: 'd81a77e4269cf927d0030c835016303e4838d174865ab9a5b9a32210a3b5726e',
+    title: '首尾费率相同，资金费仍可由收入变支出',
+    fact: '相同价格路径、两个整日、固定空头下，交换偏斜顺序后，资金费从收入 6.30 变为支出 6.30 sUSD，终点费率均为零。',
+    friction: '首尾费率没有记录中间累积。这里只算资金费分量，价格盈亏、保证金与交易成本另计。',
+    hypothesis: '能否用中间费率变化的上限约束最坏资金费支出，让套保准备金覆盖这项支出？',
+    next: '在相同持仓、期限和价格范围内求资金费支出的紧上界。'
+  },
+  RT: {
+    pin: '64db07021f865ed63f18b42ac9b17e384758753637395588c444636707888ac2',
+    title: '强制多卖一个单位，最优净收款反而少 4',
+    fact: '一次性强制整笔成交时，卖 350 个单位最多净收 340，卖 351 个单位最多净收 336。',
+    friction: '第二条腿的容量和启用费是合成条件。多卖一个单位后，原来的整笔分配不可行。',
+    hypothesis: '若允许留下一个单位，旧分配加上余仓可回收净值，能否覆盖延后处置的全部成本？',
+    next: '允许少成交后，检查旧分配能否复用，并把剩余库存、到期责任和费用计入同一净额。'
+  }
+}
+
+// New editions quote only the pinned, published digest. These prompts are separate questions.
+const questions = {
+  'BA-FAIR': {
+    friction: '方向总分汇总了多笔订单。原卖方在扣费后拿到多少，还取决于成交集合、统一价格和费用分担。',
+    hypothesis: '若要求原卖方逐单不减收，还能保留多少新增成交？需要谁支付多少补偿？',
+    next: '只用同批实际提交的基准报价。固定其他方向，分别计算过分数线和保住原订单净到账的最低总支付。'
+  },
+  'LP-JOINT': {
+    friction: '两种币的手续费必须来自同一条价格路径。按终点价格折算，还须核对分账、取整与退出深度。',
+    hypothesis: '共同可得的费用扣除换回成本后，能否覆盖同一仓位的库存损失？',
+    next: '保留每步的方向、活跃流动性和币种。把同一条路径的可领费用与撤仓净值一起和持币基线比较。'
+  },
+  'WQ-CLIP': {
+    friction: '申请总量、逐笔可领权和截止前到账是三项不同的数。合并估值会抹去每笔请求的上限。',
+    hypothesis: '给定到期负债，逐笔可领额达到哪一档，才有可能按期清偿？',
+    next: '按各自报告汇率逐笔核算，再核对队列顺序、锁款、领取权限和实付时间。到期后到账的部分单列。'
+  },
+  'LQ-EDGE': {
+    friction: '罚金只覆盖借款人的一项成本。恢复健康所需的最小整额还取决于余额门槛，清算人未必选择它。',
+    hypothesis: '把债务移到相邻档位，节省的罚金能否覆盖调仓、融资和残债风险？',
+    next: '在临界点两侧保留合法还款、剩债和剩余抵押。以同一初始净资产比较到期可用净额。'
+  },
+  'RT-FEES': {
+    friction: '路由启用费按实际使用的腿支付。容量、整数报价和整笔成交要求会共同改变可选分配。',
+    hypothesis: '哪一档启用费使多卖一个单位带来的额外毛收入恰好耗尽？若允许少卖，结论是否保留？',
+    next: '对照费用门槛两侧及等号。分开记录垫资、实际扣费和未卖库存的到期处置成本。'
+  },
+  'PF-BOUND': {
+    friction: '资金费支出的上界只约束这一项。保证金、价格浮亏和资金占用可能在更早时点形成现金缺口。',
+    hypothesis: '在相同方向和持仓下，按最坏资金费预留后，还需多少流动资金才能维持到期？',
+    next: '逐个重算时点核对付款、可用保证金和补仓截止时间。将期间峰值需求与终点累计支出分列。'
+  },
+  'ST-CASH': {
+    friction: '解除时记账的奖励，需要经过领取、足额卖出和结算才能使用。不同路径的最好数量与最好价格不能拼接。',
+    hypothesis: '同一笔本金能否取得仓位并按期卖出？扣除新增等待成本后，延期相对准点还剩多少净增量？',
+    next: '把建仓占用、领取时点、分档卖出和最终到账列在同一时间轴。比较总终值时另列准点基线，避免重复计入已有奖励。'
+  },
+  YRD: {
+    friction: '整单容损、各策略损失分摊和提取顺序都可能限制现金到账。失败请求还可能消耗费用。',
+    hypothesis: '固定快照和策略顺序后，能否找出每段可执行请求及其最低实付，覆盖截止前的负债？',
+    next: '分别核对相邻整份请求的分摊取整、整单容损和实际转账。拆单时从前一次执行后的状态继续计算。'
+  },
+  OCX: {
+    friction: '逐仓支付先按规则换成结算币并取整。两组头寸须共用同一到期价，净投入也须采用同一计价单位。',
+    hypothesis: '计入权利金、抵押占用和退出费用后，哪些到期价仍能达到目标倍数？',
+    next: '在每个行权点及区间内逐仓结算，分别检查达标区间和缺口。用同币种、同期限的全部投入作分母。'
+  },
+  'CT-CASH': {
+    friction: '供款报价、账面可赎回额和池中可立即支付的现金分别受利率、计息取整和可用现金约束。',
+    hypothesis: '在请求一次按份赎回的约束下，账面利息增加多少才可能抵消流动性缺口？',
+    next: '从同一计息后状态核对可赎回的最大整份数、实付现金与未赎回份额。另列以后才能到账的部分。'
+  },
+  VEST: {
+    friction: '领取归属资产与释放配对凭证是两笔不同的变动。退出重存还会改变剩余时间内的归属基数。',
+    hypothesis: '提前释放的凭证在原到期日前要产生多少可兑现回款，才能弥补减少的归属到账？',
+    next: '在同一截止日比较单领、退出和重存。分列已领、净释放、重锁与仍未归属的余额，单独检查改变最优选择的临界点。'
+  }
+}
+const discovery = ['YRD','OCX','CT-CASH','VEST']
+const questionId = c => Object.hasOwn(questions,c.id) ? c.id :
+  discovery.find(id => c.id.startsWith(id+'-') || c.id.startsWith(id+'_') || c.family===id)
+const leadReview = '先核对来源版本、付款方、可达路径与到期净额，再决定是否立题。'
+
+// This query runs in the SAME read batch as the public snapshot and is never returned verbatim.
+// A later baseline may preserve an earlier certified result. Use that result's own archived policy.
+export const STRATEGY_PROVENANCE_SQL = `SELECT r.id,r.claim,s.baseline,s.phase,s.parent_result,
+    s.run,m.witness AS trace,m.source,r.semantic,q.spec_digest,
+    (SELECT path FROM pinned_paths WHERE sha=s.baseline AND path='control/bindings/'||r.claim||'.json') AS inputs
+  FROM results r JOIN subjects s ON s.id=r.task AND s.claim=r.claim AND s.semantic=r.semantic
+    JOIN claims q ON q.id=r.claim AND q.semantic=r.semantic AND q.result_id=r.id
+    JOIN manifests m ON m.task=r.task AND m.mismatch=0 AND m.cases>=128 AND m.mutants>=6
+    JOIN baselines b ON b.sha=s.baseline
+    JOIN json_each(b.policy,'$.claims') a ON json_extract(a.value,'$.id')=r.claim
+  WHERE r.active=1 AND r.polarity IN ('PROVED','REFUTED') AND s.state='CERTIFIED'
+    AND s.variant='NORMAL' AND s.code=r.polarity AND s.job_state='ALL_GREEN'
+    AND json_extract(a.value,'$.live')=1 AND json_extract(a.value,'$.goal')=s.phase
+    AND json_extract(a.value,'$.spec_digest')=q.spec_digest
+    AND json_extract(a.value,'$.semantic')=r.semantic
+    AND json_extract(a.value,'$.source')=m.source AND json_extract(a.value,'$.scope')=r.scope
+    AND json_extract(a.value,'$.receiptScope')='REFERENCE'
+    AND (SELECT count(*) FROM receipts w WHERE w.task=s.id AND w.consumed IS NOT NULL
+      AND w.subject_hash=s.subject_hash AND w.verified=1 AND w.scope='REFERENCE')=7`
+
+const list = v => Array.isArray(v) ? v : []
+const one = (rows, pred) => {
+  const matches = list(rows).filter(x => x && pred(x))
+  return matches.length === 1 ? matches[0] : null
+}
+const nat = n => Number.isSafeInteger(n) && n >= 0
+const pin = n => typeof n==='string' && /^[a-f0-9]{64}$/.test(n)
+const sha = n => typeof n==='string' && /^[a-f0-9]{40}$/.test(n)
+const direction = c => c.goal === 'REFUTE' ? 'REFUTED' : 'PROVED'
+const validProof = (p,c,asof) => p && p.scope === c.scope && p.roles === 7 &&
+  p.mismatch === 0 && nat(p.cases) && p.cases >= 128 && nat(p.mutants) && p.mutants >= 6 &&
+  nat(p.verified_at) && p.verified_at <= asof && /^R[a-f0-9]{32}$/.test(p.id) &&
+  /^[1-9][0-9]*$/.test(p.run)
+
+function receipt(s,c,n,parent) {
+  const id = n.result_id
+  const p = one(s.proofs,v=>v.id===id)
+  const d = one(s.digests,v=>v.id===id)
+  if (n.stage!==direction(c) || !validProof(p,c,s.asof) || p.claim!==c.id ||
+      p.polarity!==n.stage || !d || d.claim!==c.id || d.kind!==n.stage ||
+      d.name!==c.digest.name || d.body!==c.summary || d.next_move!==c.digest.next) return null
+  // The original, static public snapshot predates provenance. Never use that fallback for new editions.
+  const legacy = !Object.hasOwn(s,'provenance') && s.baseline===STRATEGY_BASELINE &&
+    Object.hasOwn(ledger,c.id) && ledger[c.id].pin===c.spec_digest
+  const a = one(s.provenance,v=>v.id===id)
+  if (!legacy && (!a || !sha(a.baseline) || a.claim!==c.id || a.phase!==c.goal ||
+      a.run!==p.run || a.spec_digest!==c.spec_digest || a.semantic!==c.semantic ||
+      a.source!==c.source || !pin(a.trace) || a.parent_result!==(parent?.result??null))) return null
+  const runs = list(s.runs).filter(v=>v?.run===p.run)
+  if (runs.length>1 || runs.some(v=>v.claim!==c.id || v.state!=='CERTIFIED' ||
+      v.variant!=='NORMAL' || v.phase!==c.goal || v.code!==n.stage)) return null
+  const path = 'control/bindings/' + c.id + '.json'
+  const r = {claim:c.id,result:id,polarity:n.stage,run:p.run,verifiedAt:p.verified_at,
+    scope:c.scope,baseline:a?.baseline??s.baseline,inputs:legacy||a?.inputs===path?path:null,artifact:'diff'}
+  if (n.stage==='REFUTED') {
+    const counter = one(s.counterexamples,v=>v.claim===c.id)
+    if (counter?.summary!==c.summary || !pin(counter?.trace_hash) ||
+        (!legacy && counter.trace_hash!==a.trace)) return null
+    r.traceHash=counter.trace_hash
+  }
+  return r
+}
+
+function suggestion(s,c,n) {
+  const q = one(s.queue,v=>v.claim===c.id)
+  const b = one(s.budgets,v=>v.root===c.root)
+  if (s.phase!==2 || !q || q.state!=='QUEUED' || !nat(q.rank) || !b ||
+      ![b.token_limit,b.tokens_spent,b.token_hold,b.cpu_limit,b.cpu_spent,b.cpu_hold,b.no_gain].every(nat) ||
+      b.no_gain>=2 || b.blocked || n.result_id!==null) return null
+  const admit = q.phase==='ADMIT'
+  if (admit) {
+    if (n.stage!=='READY') return null
+  } else {
+    const admission = one(s.proofs,v=>v.polarity==='ADMITTED' && v.claim===c.id)
+    if (q.phase!==c.goal || n.stage!=='ADMITTED' || !validProof(admission,c,s.asof)) return null
+  }
+  if (b.token_limit-b.tokens_spent-b.token_hold < (admit?6000:2000) ||
+      b.cpu_limit-b.cpu_spent-b.cpu_hold < (admit?7200:3600) ||
+      (b.hard_end!=null && b.hard_end<s.asof+(admit?9600:4800))) return null
+  return {claim:c.id,root:c.root,phase:q.phase,rank:q.rank,title:c.title}
+}
+
+function template(c) {
+  if (!c || c.live!==true || !['PROVE','REFUTE'].includes(c.goal) || c.receiptScope!=='REFERENCE' ||
+      ![c.spec_digest,c.semantic,c.source].every(pin) || !c.digest?.name || !c.digest.next ||
+      !c.summary || !/^[A-Z][A-Z0-9_-]+$/.test(c.id)) return null
+  if (Object.hasOwn(ledger,c.id)) {
+    const rule = ledger[c.id]
+    const parent = c.id==='ST-MULT'?'ST-GUAR':c.id==='ST-GUAR'?'ST':null
+    return rule.pin===c.spec_digest && c.root==='ROOT-'+c.id.split('-')[0] &&
+      c.parent===parent && c.goal===(parent?'PROVE':'REFUTE') ? rule : null
+  }
+  const q=questions[questionId(c)]
+  return q ? {...q,title:c.digest.name,fact:c.summary} : null
+}
+
+/** Pure synthesis. Claims can arrive out of order. A missing ancestor suppresses its descendants. */
+export function synthesizeStrategy(s,catalog,{baseline=STRATEGY_BASELINE,previous=null}={}) {
+  if (previous && nat(s?.asof) && previous.asof>s.asof) throw new RangeError('快照时间倒退')
+  const conflicts=s?.counts?.conflicts
+  const usable=sha(baseline) && s?.baseline===baseline && nat(s?.asof) && nat(conflicts) &&
+    (!conflicts || list(s.nodes).some(n=>n?.stage==='CONFLICT'))
+  const cards=new Map(),evidence=new Map(),seen=new Set(),choices=[],held=[],leads=[]
+  const visit = id => {
+    if (seen.has(id)) return evidence.get(id)
+    seen.add(id)
+    const c=one(catalog?.claims,v=>v.id===id)
+    const n=one(s.nodes,v=>v.id===id)
+    const rule=template(c)
+    if (!rule || !n || ['root','title','question','anchor','scope'].some(k=>n[k]!==c[k])) {
+      if (n?.result_id || c?.live) held.push(id)
+      return
+    }
+    const parent=c.parent ? visit(c.parent) : null
+    if (c.parent && (!parent || parent.polarity!==c.requires ||
+        !one(s.links,v=>v.parent===c.parent && v.child===id && v.relation===c.relation &&
+          v.back==='ROUTE_ONLY'))) {
+      if (n.result_id) held.push(id)
+      return
+    }
+    if (n.result_id || ['REFUTED','PROVED','CONFLICT'].includes(n.stage)) {
+      const r=receipt(s,c,n,parent)
+      if (!r) {held.push(id);return}
+      evidence.set(id,r)
+      const old=cards.get(c.root)
+      cards.set(c.root,{
+        root:c.root,claim:id,title:rule.title,
+        facts:[...(old?.facts||[]),{claim:id,text:rule.fact}],
+        surprise:[old?.surprise,rule.fact].filter(Boolean).join(' '),
+        friction:rule.friction,hypothesis:rule.hypothesis,
+        status:'收益假说待检验，最大损失未知',next:rule.next,
+        evidence:[...(old?.evidence||[]),r]
+      })
+      return r
+    }
+    const item=suggestion(s,c,n)
+    if (item) choices.push(item)
+  }
+  if (usable) {
+    for (const c of list(catalog?.claims)) if (c?.live===true) visit(c.id)
+    for (const n of list(s.nodes)) {
+      if (n?.stage!=='READY' || n.result_id!==null || n.scope!=='线索待独立准入' || typeof n.id!=='string' ||
+          typeof n.question!=='string' || !n.question.trim() ||
+          list(catalog?.claims).some(c=>c?.id===n.id && c.live===true)) continue
+      const q=questions[questionId(n)]
+      leads.push({claim:n.id,question:n.question,review:q?.next||leadReview,status:'线索待独立准入'})
+    }
+  }
+  const before=list(previous?.cards).flatMap(c=>list(c?.evidence))
+  const withdrawn=before.filter(p=>p && evidence.get(p.claim)?.result!==p.result)
+    .map(p=>({claim:p.claim,result:p.result,reason:'当前依据不足，停止引用'}))
+  const updated=[...cards.values()].filter(c=>c.evidence.some(p=>
+    !before.some(v=>v?.claim===p.claim && v?.result===p.result))).map(c=>c.root)
+  choices.sort((a,b)=>b.rank-a.rank || (a.claim<b.claim?-1:1))
+  return {asof:s?.asof??null,baseline:s?.baseline??null,usable,held,withdrawn,updated,
+    cards:[...cards.values()],choices,leads}
+}

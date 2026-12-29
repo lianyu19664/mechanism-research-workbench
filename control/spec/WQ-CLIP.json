@@ -1,0 +1,128 @@
+{
+  "schema": "claim/2",
+  "claim": "WQ-CLIP@1",
+  "root": "ROOT-WQ",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "申请总量和总份额相同，终结后可领权能否保证同样覆盖 200.15 ETH？",
+  "economic_endpoint": {
+    "actor": "Owner",
+    "asset": "ETH",
+    "event": "FinalizedCredit",
+    "usability": "LEDGER_ONLY",
+    "horizon": "AtReport",
+    "comparator": "PaymentTarget",
+    "minimum_effect": "1",
+    "unit": "TenthETH"
+  },
+  "primary_anchor": {
+    "source_id": "WQ03",
+    "uri": "https://raw.githubusercontent.com/lidofinance/core/v2.0.0/contracts/0.8.9/WithdrawalQueueBase.sol",
+    "version": "Lido v2.0.0",
+    "locator": "_calculateClaimableEther、prefinalize、_calcBatch",
+    "raw_sha256": "68d8919f89198c3d39272b2259a3144bf87a4aa48c570624b025fd86da47d2bb",
+    "kind": "CODE"
+  },
+  "sources_digest": "4d6119b06a716497df68dd4ca222b5a096a3432035c1294af83a853d74ac7e26",
+  "model_digest": "0be8c62b40f0d65529784d4d53d5f7f2736f753d8ded368961539e14d1498a61",
+  "domain_digest": "b9cd66cfc93a93bb59f9e5e943a678838f5c787f01e9e23a164a7a6e729301c2",
+  "typed_ir_digest": "5fc8bf3ece341def98b8ad0de6980b43a197e10d7bef4a22f8c48e33ff58a230",
+  "quantifier_digest": "4b58f9188f273cbf8cc4222083fe40720479eb37d0a9093422d9f7328fc130d8",
+  "visibility_digest": "41d8aea71b248894d10531f9eb4bac579f1268bef74eee0427a061d07bd58dac",
+  "unit_clock_digest": "320938fa11dcadc6f12eced0b41f733684817f9576a309e0f3c4a4f73979d108",
+  "step": "Withdrawal.step",
+  "entry": "Withdrawal.admissible",
+  "target": "Withdrawal.aggregateSufficient",
+  "negation": "Withdrawal.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Withdrawal.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "0.1 ETH observations, wei in events, shares scaled 1e18, rate 1e27, relative seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Withdrawal.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "0.1 ETH observations, wei in events, shares scaled 1e18, rate 1e27, relative seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Withdrawal.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "0.1 ETH observations, wei in events, shares scaled 1e18, rate 1e27, relative seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Withdrawal.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "0.1 ETH observations, wei in events, shares scaled 1e18, rate 1e27, relative seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Withdrawal.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "0.1 ETH observations, wei in events, shares scaled 1e18, rate 1e27, relative seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Withdrawal.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "0.1 ETH observations, wei in events, shares scaled 1e18, rate 1e27, relative seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Withdrawal.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "0.1 ETH observations, wei in events, shares scaled 1e18, rate 1e27, relative seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Withdrawal.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "0.1 ETH observations, wei in events, shares scaled 1e18, rate 1e27, relative seconds",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "43fcaf07a29b0338fdcc949442ce02c0db50467d8387ec0bc59ee893afc20a28",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "9949cb4ae2409ea0ef1e986784f10151882d665a4c4cff64d9aa3e904f048d28",
+  "payoff_bridge_digest": "1495790a518163bbe2dd8f0dd964c623cb73426caaad87e9ef8d620f085ead9e",
+  "budget": {
+    "root": "ROOT-WQ",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

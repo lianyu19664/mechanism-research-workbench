@@ -326,5 +326,38 @@
     "checked_date": "2026-12-29",
     "access": "仅见搜索摘要，未取得正文",
     "usage": "不作证据"
+  },
+  {
+    "id": "BA05",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/cowprotocol/services/a43632e1551cd53767703e62285b6ca9f235fdae/crates/winner-selection/src/arbitrator.rs",
+    "bytes": 17347,
+    "raw_sha256": "4aeb8138fec664b6baaeb462ccfbd84d7802dd062a91b920701813ea3d6f2a99",
+    "locator": "CoW winner selection and scoring, see BA.lock.json",
+    "usage": "规则抽取",
+    "checked_date": "2026-12-29",
+    "access": "已核对"
+  },
+  {
+    "id": "BA06",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/cowprotocol/services/a43632e1551cd53767703e62285b6ca9f235fdae/crates/driver/src/domain/competition/solution/scoring.rs",
+    "bytes": 26006,
+    "raw_sha256": "c16d30f59282fd78e17a19ea06bcbaeb2903cb843a571e5260417dbb91d6a60c",
+    "locator": "CoW winner selection and scoring, see BA.lock.json",
+    "usage": "规则抽取",
+    "checked_date": "2026-12-29",
+    "access": "已核对"
+  },
+  {
+    "id": "BA07",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/cowprotocol/services/a43632e1551cd53767703e62285b6ca9f235fdae/crates/protocol-fees/src/lib.rs",
+    "bytes": 20583,
+    "raw_sha256": "65ba3fd84883f79067f8e489538601cd344221c2eb2242f320d42fe1a8fcb3f4",
+    "locator": "CoW winner selection and scoring, see BA.lock.json",
+    "usage": "规则抽取",
+    "checked_date": "2026-12-29",
+    "access": "已核对"
   }
 ]

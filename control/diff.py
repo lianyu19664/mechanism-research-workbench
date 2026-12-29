@@ -2,7 +2,10 @@
 import os,random,json,hashlib,subprocess,sys,math,resource
 from pathlib import Path
 from common import *
+import LP_diff as lp, diff_extra, wq_decode
 def generated(f,seed,domain):
+    if f=='LP':return lp.generated(seed,domain)
+    if f in diff_extra.MUTANTS:return diff_extra.generated(f,seed,domain)
     r=random.Random(int(seed,16))
     groups=[set() for _ in range(4)]
     for g in range(4):
@@ -48,6 +51,8 @@ def inputs(job,dom):
     return [list(v) for v in dict.fromkeys(groups)],cov
 
 def predict(f,w,mut=''):
+    if f=='LP':return lp.predict(w,mut)
+    if f in diff_extra.MUTANTS:return diff_extra.predict(f,w,mut)
     if f=='ST':
         i,x,y,third,veto=w
         require(i in [1,2] and 2880<=x<=y<=4320 and third in [0,1] and veto in [0,1],'ST_DOMAIN')
@@ -84,10 +89,13 @@ def predict(f,w,mut=''):
     b=q-x;c=(45 if x>0 or mut=='INACTIVE' else 0)+(10 if b and mut!='FEE' else 0)
     return [a,b,c,max(0,a+b-(0 if mut=='NET' else c)),int(b<(350 if mut=='BOUND' else 351))]
 MUTANTS={'ST':'VETO ORDER DEN TO ROUND LEDGER STOP REFUND','LQ':'CLOSE CAP DUST EQUAL BONUS HEALTH FEE','PF':'SIGN VELOCITY ORDER PRICE SIZE OMIT','RT':'CEIL CURVE INACTIVE FEE NET BOUND'}
+MUTANTS.update(diff_extra.MUTANTS)
+MUTANTS['LP']=lp.MUTANTS
 def kill(f,rows,outs):
     hits=[]
     for m in MUTANTS[f].split():
-        for i,(v,out) in enumerate(zip(rows,outs,strict=True)):
+        for i in (sorted(range(len(rows)),key=lambda i:rows[i]) if f in ['BA','WQ','LP'] else range(len(rows))):
+            v,out=rows[i],outs[i]
             alt=predict(f,v,m)
             if alt!=out:
                 col=next(c for c,z in enumerate(alt) if z!=out[c])
@@ -98,6 +106,21 @@ def kill(f,rows,outs):
 
 def check_reference(q,w,row):
     f=q['family'];ops=row['log']
+    if f=='LP':
+        lp.check_reference(w,row)
+        expect=lp.edges(w)
+        path=lp._path(*w)
+        for i,(op,obs) in enumerate(zip(row['edges'],expect,strict=True)):
+            require(op['ok'] and not op['logs'] and op['who']==ops[0]['who'] and op['to']==ops[0]['to'] and op['t']==0,'LP_EDGE_CONTEXT')
+            require(op['data'][10:]==''.join('%064x'%n for n in path[i:i+2]),'LP_EDGE_INPUT')
+            require(op['ret']=='0x'+''.join('%064x'%n for n in obs),'LP_EDGE_RAW')
+        return
+    if f in diff_extra.MUTANTS:
+        diff_extra.check_reference(q,w,row)
+        require(ops[0]['data'][10:]==''.join('%064x'%n for n in w) and int(ops[0]['who'],16)==4099,'SUBCALL_DATA')
+        if f=='WQ':require(wq_decode.decode_wq(ops[0],w)==row['result'],'WQ_LOGS')
+        else:require(not ops[0]['logs'] and ops[0]['t']==0,'BA_LOGS')
+        return
     require(len(ops)>0 and row['row']==w,'RAW_TRACE')
     if f=='ST':
         good=[(i,z) for i,z in enumerate(ops) if z['ok'] and len(z['logs'])==1]
@@ -145,6 +168,12 @@ def reference(job,dom,raw):
     for extra in job['claims']:
         require(extra['input'] in rows and outs[rows.index(extra['input'])]==extra['expect'],'CANDIDATE_DIFFERENCE')
     must=[[rows.index(v),v,outs[rows.index(v)]] for v in dom['witness']]
+    if job['family']=='LP':require(lp.coverage(rows,outs)==cov,'LP_OBSERVED_COVERAGE')
+    if job['family']=='BA':
+        rowsIn=[s for w,s in zip(rows,outs) if 291<=w[0]<=320 and 96<=w[1]<=105]
+        require(len(rowsIn)==300 and sum(s[0] for s in rowsIn)==270 and sum(s[10] for s in rowsIn)==242 and sum(s[10]*s[11] for s in rowsIn)==56 and sum(s[10]*s[11]*(1-s[9]) for s in rowsIn)==49,'BA_CENSUS')
+    if job['family']=='WQ':
+        require(len(rows)==441 and sum(s[5] for s in outs)==100 and sum(s[0]+s[1]>=2002 and not s[5] for s in outs)==90,'WQ_CENSUS')
     hits=kill(job['family'],rows,outs)
     links=[[k,v,outs[k]] for k,v in enumerate(rows)]
     obs=[[i,name,k,value] for i,o in enumerate(outs) for k,(name,value) in enumerate(zip(dom['observations'],o,strict=True))]
@@ -154,7 +183,7 @@ def run():
     job=load(OUT/'job.json');dom=load(C/'bindings'/f"{job['id']}.json")
     rows,_=inputs(job,dom)
     save(OUT/'inputs.json',rows)
-    ref=subprocess.run(['node','run.cjs',job['family'],str(OUT/'inputs.json'),str(OUT/'reference.json')],cwd=C/'refs',capture_output=True,timeout=900)
+    ref=subprocess.run(['node','LP/run.cjs' if job['family']=='LP' else 'run.cjs',job['family'],str(OUT/'inputs.json'),str(OUT/'reference.json')],cwd=C/'refs',capture_output=True,timeout=900)
     require(ref.returncode==0,'REFERENCE_ENGINE '+ref.stderr.decode(errors='replace')[:1600])
     raw=load(OUT/'reference.json')
     report=reference(job,dom,raw)

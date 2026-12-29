@@ -10,9 +10,11 @@ def check(t,x):Draft202012Validator(read('schemas/'+t+'.schema.json'),format_che
 specs=read('domains.json');ob=read('obligations.json');policy=read('policy.json')
 anchors={a['id']:a for a in read('sources.json')}
 items=[]
-def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None):
- fam=id.split('-')[0];d=copy.deepcopy(specs[fam]);name=d['name']
- root='ROOT-'+fam
+def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None,edition=None):
+ ext=edition or {}
+ fam=ext.get('family',id.split('-')[0]);modelkey=ext.get('model',fam)
+ d=copy.deepcopy(ext['domain'] if ext else specs[fam]);name=d['name']
+ root=ext.get('root','ROOT-'+fam)
  if id=='ST-GUAR':
   d['quantifiers']=['forall order','forall first time','forall second time','both endpoints tight']
   d['scope_conditions'].append('both orders, third party can trigger either transaction')
@@ -21,9 +23,9 @@ def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None):
   d['external']+=['initial capital 100; loss >= 2','whole reward tokens executed by deadline, price scaled by 10000']
   d['endpoint']=['LP-A','Settlement','NecessaryPrice','t4320s','Tenfold','oneTenThousandth']
  a=anchors[d['anchors'][0]]
- primary=dict(source_id=a['id'],uri=a['url'],version=d['versions'],locator=a['locator'],raw_sha256=a['raw_sha256'],kind='CODE')
+ primary=dict(source_id=a['id'],uri=a['url'],version=d['versions'],locator=a['locator'],raw_sha256=a['raw_sha256'],kind=ext.get('anchor_kind','CODE'))
  source=h([anchors[i] for i in d['anchors']])
- model=h((P/'models'/f'{fam}.lean').read_bytes())
+ model=h((P/'models'/f'{modelkey}.lean').read_bytes())
  f=d['endpoint'];assumptions=[]
  for k,lines,when in [('SCOPE',d['scope_conditions'],'INIT'),('EXTERNAL',d['external'],'EXOGENOUS')]:
   for n,line in enumerate(lines):
@@ -31,7 +33,7 @@ def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None):
  cl=dict(schema='claim/2',claim=id+'@1',root=root,previous=parent+'@1' if parent else None,origin='REVISION' if parent else 'SOURCE',decision=q,
    economic_endpoint=dict(actor=f[0],asset=f[1],event=f[2],usability='LEDGER_ONLY',horizon=f[3],comparator=f[4],minimum_effect='1',unit=f[5]),
    primary_anchor=primary,sources_digest=source,model_digest=model,domain_digest=h(d),typed_ir_digest=h([ob[id],d['observations']]),quantifier_digest=h(d['quantifiers']),
-   visibility_digest=h([d['roles'],d['controls']]),unit_clock_digest=h(d['units']),step=name+'.step',entry=name+'.admissible',target=name+'.'+target,negation=name+'.failure' if goal=='REFUTE' else 'Task.negation',kind='FORALL',
+   visibility_digest=h([d['roles'],d['controls']]),unit_clock_digest=h(d['units']),step=name+'.step',entry=ext.get('entry',name+'.admissible'),target=name+'.'+target,negation=ext.get('negation',name+'.failure' if goal=='REFUTE' else 'Task.negation'),kind=ext.get('kind','FORALL'),
    assumptions=assumptions,critical_branches=['JOINT','NORMAL','BOUNDARY','SEQUENCE','REVERT' if fam in ['ST','LQ'] else 'CONTROL'],joint_witnesses=['Task.admit'],observation_digest=h(d['observations']),
    transfer='UNRELATED',transfer_cert=None,deployment_attestation=None,cost_ledger_digest=h([d['risk'],f]),payoff_bridge_digest=h([summary,nxt]),
    budget=dict(root=root,cap_tokens=120000,cap_cpu_s=21600,wall_s=32400,deadline='2027-01-15T00:00:00Z',policy_digest=h(policy)))
@@ -46,6 +48,10 @@ def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None):
  items.append(dict(id=id,root=root,family=fam,live=True,title=title,question=q,anchor=d['versions'],scope=d['scope'],receiptScope='REFERENCE',goal=goal,priority=priority,keywords=keywords,
   spec_digest=s,semantic=semantic,premises=h(assumptions),core=core,source=source,tokens=120000,cpu=21600,
   summary=summary,digest=dict(name=short,next=nxt),parent=parent,relation='REVISION' if id=='ST-GUAR' else 'CONDITIONAL' if parent else None,requires='PROVED' if id=='ST-MULT' else 'REFUTED' if parent else None,certificate='Task.prove' if parent else 'Task.failureIff'))
+ if edition:
+  items[-1].update({k:ext[k] for k in ['model','formalizes','lead_digest','relation','requires','certificate','engine','coverage'] if k in ext})
+  if goal=='PROVE':items[-1]['certificate']='Task.prove'
+  elif parent:items[-1]['certificate']='Task.refute'
 add('ST','奖励结算次序','固定流动性下，延期结算相对准点的差额能否同时出现严格正值和负值？','别人何时退出，会改变延期收益的方向','A 准点记账 24。B 分别在第 48 和 72 分钟先退出时，A 在第 72 分钟记账 21 或 28。到期后第三方也能触发解除。','求两种结算顺序在整个窗口内共同保证的奖励下限。','REFUTE','noFlip',100,['激励','退出','奖励','质押'])
 add('ST-GUAR','两种顺序的奖励边界','双方在第 2880 至 4320 秒内依次解除，A 能否保证至少 21 且最多 28？','两种顺序共享的紧界','给定活跃量与时间窗，A 在两种顺序中的记账奖励都落在 21 至 28，两个边界均可达到。','把可售数量、延迟成本与目标倍数放进同一条件。','PROVE','bounds',97,['保底','结算'],'ST')
 add('ST-MULT','十倍目标的必要价格','本金 100，其他净损失至少 2，在可售数不超过奖励的条件下，十倍终值要求什么执行价？','数量上限排除部分十倍情景','价格按万分之一计。达标要求 28p ≥ 9020000，可售数至多 21 时要求 21p ≥ 9020000。价格、深度与资本可达性仍是外部条件。','检查取得仓位的资本以及截止前可执行的退出深度。','PROVE','tenfold',96,['倍','价格'],'ST-GUAR')
@@ -56,5 +62,9 @@ for id,title,question,anchor,priority in [('BA','批量竞价的分配差异','�
  a=anchors[anchor];d={'id':id,'question':question,'source':a,'vectors':read('vectors.json')[id],'scope':'入池待准入','checks':['联合可达','协议执行','实际受益人','成本归属']}
  spec=dump('spec/'+id+'.json',d)
  items.append(dict(id=id,root='ROOT-'+id,family=id,live=False,title=title,question=question,priority=priority,scope='待形式化',anchor=a['locator'][:65],keywords=[],spec_digest=spec,semantic=h(d),tokens=120000,cpu=21600,parent=None))
+for manifest in sorted((P/'editions').glob('*.json')):
+ x=json.loads(manifest.read_bytes())
+ assert x['id']==manifest.stem and not any(v['id']==x['id'] for v in items)
+ add(x['id'],x['title'],x['question'],x['headline'],x['summary'],x['next'],x['goal'],x['target'],x['priority'],x['keywords'],x.get('parent'),x)
 dump('index.json',dict(repo=policy['repository'],jobs=['PREPARE','DIFF','KERNEL','SEAL'],claims=items))
 print('catalog frozen',len(items),'nodes')

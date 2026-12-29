@@ -32,10 +32,10 @@ def inspect():
         raw=git('cat-file','blob',oid)
         require(not re.search(rb'gh[pousr]_|github_pat_|cfat_|-----BEGIN .*PRIVATE KEY',raw),'LEAK')
         parts[f[11:]]=raw.decode('utf-8')
-    a=metadata(id);fam=a['family']
-    require((C/'models'/(fam+'.lean')).read_text()==parts['Model.lean'],'FROZEN_DEFINITION_CHANGED')
+    a=metadata(id);fam=a['family'];model=a.get('model',fam)
+    require((C/'models'/(model+'.lean')).read_text()==parts['Model.lean'],'FROZEN_DEFINITION_CHANGED')
     require(h((C/'spec'/(id+'.json')).read_bytes())==a['spec_digest'],'SPEC_HASH')
-    require(h((C/'models'/(fam+'.lean')).read_bytes())==load(C/'spec'/(id+'.json'))['model_digest'],'MODEL_HASH')
+    require(h((C/'models'/(model+'.lean')).read_bytes())==load(C/'spec'/(id+'.json'))['model_digest'],'MODEL_HASH')
     vectors=decode(parts['vectors.json'])
     require(set(vectors)=={'claim','extra','assertions'} and vectors['claim']==id,'BAD_TEST_SET')
     require(len(vectors['extra'])<=32 and 1<=len(vectors['assertions'])<=32,'TEST_CAP')

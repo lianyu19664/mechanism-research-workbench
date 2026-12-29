@@ -1,0 +1,113 @@
+{
+  "id": "LP-JOINT",
+  "title": "手续费最大值的路径冲突",
+  "question": "四个独立价格步上，能否用一条合法路径同时取得两种代币各自的最高手续费？",
+  "headline": "两个单项最优不在同一路径",
+  "summary": "十条合法路径中，分别最大手续费拼接后按终值标价为 31557，真实联合上界为 28402，相差 3155 个代币 1 原子。仅覆盖独立报价步。",
+  "next": "检查实际池内跨位图边界的拆步与可领取费用是否改变排序。",
+  "goal": "REFUTE",
+  "target": "joint",
+  "priority": 94,
+  "keywords": [
+    "流动性",
+    "路径",
+    "手续费"
+  ],
+  "family": "LP",
+  "model": "LP",
+  "domain": {
+    "name": "LPJoint",
+    "versions": "Uniswap v3-core v1.0.0",
+    "anchors": [
+      "LP02",
+      "LP03"
+    ],
+    "entry": "LPJoint",
+    "scope": "四次独立 computeSwapStep 达标计费，整数 Q96 平方根价网格，按终点价格标记",
+    "quantifiers": [
+      "exists one legal path maximizing both fee0 and fee1 over all legal paths",
+      "bounds apply to all 64 grid paths including controls",
+      "all 16 ordered edge pairs have sufficient exact input"
+    ],
+    "units": "s times Q96, TV(s), TVH=3 x TV(s-4/s), atomic fees0 and fees1, token1 atoms for mark",
+    "external": [
+      "liquidity = 1048576 throughout",
+      "amountRemaining = 16777216 for each independent exact-input call",
+      "feePips = 3000, no protocol fee",
+      "terminal price 4 token1 atoms per token0 atom for marking only"
+    ],
+    "scope_conditions": [
+      "x = i in 1..4, y = 4*(j-1)+(k-1) in 0..15, path 2,i,j,k,2",
+      "legal requires all four edges to move and both 1 and 4 to be visited",
+      "nonlegal grid paths retain diagnostics, out-of-grid inputs return six zeros",
+      "one call per edge, no tick splitting or stateful pool execution"
+    ],
+    "roles": [
+      "active liquidity",
+      "input payers"
+    ],
+    "endpoint": [
+      "ActiveLiquidity",
+      "Token1",
+      "MarkedSwapStepFees",
+      "fourEdges",
+      "SeparateMaxima",
+      "atoms"
+    ],
+    "observations": [
+      "legal",
+      "TV",
+      "TVH",
+      "fee0",
+      "fee1",
+      "mark"
+    ],
+    "controls": [
+      "ten legal paths",
+      "different up-step counts at equal TV and TVH",
+      "same endpoints and opposite extreme visits",
+      "flat edges, missing extremes and out-of-grid codes"
+    ],
+    "witness": [
+      [
+        4,
+        3
+      ],
+      [
+        1,
+        12
+      ],
+      [
+        1,
+        11
+      ],
+      [
+        1,
+        14
+      ],
+      [
+        3,
+        12
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        6
+      ],
+      [
+        1,
+        16
+      ]
+    ],
+    "risk": "终点计价只度量单步手续费。池内拆步会重新取整，未证明实际仓位可提取金额、换汇成交价或扣费后交易收益。"
+  },
+  "anchor_kind": "CODE",
+  "entry": "LPJoint.admissible",
+  "negation": "LPJoint.failure",
+  "engine": "evm",
+  "formalizes": "LP",
+  "kind": "EXISTS"
+}

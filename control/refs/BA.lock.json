@@ -1,0 +1,79 @@
+{
+  "schema": "BA-FAIR-source/1",
+  "checked_date": "2026-12-29",
+  "fixture": "BA.sol",
+  "fixture_sha256": "e919ab1b0df0c44738a7c3cb2e4c5f0363b09641121bd9af59c9e1ec020c2668",
+  "solc": "0.7.6",
+  "offsets": "zero-based bytes of the uncompressed body",
+  "sources": [
+    {
+      "id": "BA03",
+      "url": "https://docs.cow.fi/cow-protocol/reference/core/auctions/competition-rules",
+      "bytes": 86869,
+      "raw_sha256": "37128b1e3c7ef11b24fb6224bdfc3ae6e6f8baa5b9050eabd691e9aa50c79d74",
+      "excerpts": [
+        ["limit",51044,"Limit price constraint"],
+        ["eligible",52482,"at least one order"],
+        ["udcp",52635,"same tokens in the same direction"],
+        ["submitted",53755,"best score actually submitted"],
+        ["filter",54121,"below the available reference score"],
+        ["priority",54371,"descending score order"]
+      ]
+    },
+    {
+      "id": "BA04",
+      "url": "https://docs.cow.fi/cow-protocol/reference/core/auctions/the-problem",
+      "bytes": 141680,
+      "raw_sha256": "aaafceb6ad7cf865fb99506cea8c10d801a114fb4812bc335c3a11068bdb61d6",
+      "excerpts": [
+        ["whole",65378,"fill-or-kill"],
+        ["surplus",77011,"additional amount of buy tokens"],
+        ["sum",108665,"sum of scores of the orders"],
+        ["unit",112492,"externally provided price of the buy token"]
+      ]
+    },
+    {
+      "id": "BA05",
+      "url": "https://raw.githubusercontent.com/cowprotocol/services/a43632e1551cd53767703e62285b6ca9f235fdae/crates/winner-selection/src/arbitrator.rs",
+      "bytes": 17347,
+      "raw_sha256": "4aeb8138fec664b6baaeb462ccfbd84d7802dd062a91b920701813ea3d6f2a99",
+      "excerpts": [
+        ["sort",2924,"Reverse(solution.score())"],
+        ["floor",4012,"score >= baseline"],
+        ["solutionTotal",5739,"sum_by_pair::<C>(&score)"],
+        ["capacity",7867,"winners.len() >= self.max_winners"],
+        ["conflict",8432,"swapped_token_pairs.is_disjoint(&already_swapped_token_pairs)"],
+        ["aggregate",11589,"entry.saturating_add(&score)"],
+        ["orderSurplus",12283,"user_surplus = surplus_over_limit(order)?"],
+        ["singleton",15133,"scores.iter().exactly_one()"],
+        ["best",15341,"score > current_best"]
+      ]
+    },
+    {
+      "id": "BA06",
+      "url": "https://raw.githubusercontent.com/cowprotocol/services/a43632e1551cd53767703e62285b6ca9f235fdae/crates/driver/src/domain/competition/solution/scoring.rs",
+      "bytes": 26006,
+      "raw_sha256": "c16d30f59282fd78e17a19ea06bcbaeb2903cb843a571e5260417dbb91d6a60c",
+      "excerpts": [
+        ["aggregateTrades",841,"trade.score(native_prices)"],
+        ["sellConversion",3272,"Side::Sell => native_price_buy.in_eth(eth::TokenAmount(surplus_in_surplus_token))"],
+        ["surplusCall",5740,"protocol_fees::surplus_over_limit(&self.fill()?)"],
+        ["buyRounding",7633,"checked_mul_ratio_ceil(&self.custom_price.sell, &self.custom_price.buy)"]
+      ]
+    },
+    {
+      "id": "BA07",
+      "url": "https://raw.githubusercontent.com/cowprotocol/services/a43632e1551cd53767703e62285b6ca9f235fdae/crates/protocol-fees/src/lib.rs",
+      "bytes": 20583,
+      "raw_sha256": "65ba3fd84883f79067f8e489538601cd344221c2eb2242f320d42fe1a8fcb3f4",
+      "excerpts": [
+        ["sold",13899,"Side::Sell => order.executed_sell"],
+        ["minimum",14420,"executed.try_mul_div_ceil(limits.buy, limits.sell)?"],
+        ["received",14499,"executed.try_mul_div_ceil(prices.sell, prices.buy)?"],
+        ["difference",14565,"bought.try_sub(limit_buy)"],
+        ["rateNumerator",19067,"sell: order.executed_buy"],
+        ["rateDenominator",19101,"buy: order.executed_sell"]
+      ]
+    }
+  ]
+}

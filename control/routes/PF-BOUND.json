@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-PF-BOUND",
+  "parent": "PF-BOUND@1",
+  "parent_digest": "4c5903790341e958e265105b57cb62ed66c2c6788557b0c312a6f3e42721ebea",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "75795f88122519ec6a418680662de295962dcffe29138ed0a21a0805cfd77274",
+  "rank_before": [
+    4,
+    2,
+    4,
+    4
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "b1db36d7883dd2bb3babba3322b6692114621f7777e218066e20a5e93748e08f"
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-RT-FEES",
+  "parent": "RT-FEES@1",
+  "parent_digest": "f58e8417b4af688790926dc3523d3ca0a988c0a7f7e79552201c7465287408bc",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "9153ad8c29f475cd5ff95742970253725ca0658d0268cb708299ee1733acd033",
+  "rank_before": [
+    4,
+    2,
+    6,
+    5
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "98d03b01ae2d2c52bc1c9824dd31335200689819b5e70dc2fb7ec01310db1007"
+}

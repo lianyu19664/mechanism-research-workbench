@@ -10,27 +10,234 @@ a{color:var(--blue);text-decoration:none}a:hover{color:white;text-decoration:und
 main{padding:26px 0 55px}.summary{display:grid;grid-template-columns:repeat(5,1fr);margin:0 0 18px;gap:14px}
 .tile,.panel{border:1px solid var(--line);border-radius:13px;background:var(--paper);min-width:0;overflow:hidden}.tile{padding:16px 20px}.tile>div{font-size:13px;color:var(--muted)}.tile strong{font:500 31px/1.6 ui-monospace,monospace;letter-spacing:-.05em}.tile small{display:block}.c{color:var(--cyan)}.g{color:var(--gold)}.r{color:var(--red)}.b{color:var(--blue)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,31%);gap:18px}.stack{display:flex;flex-direction:column;gap:18px;min-width:0}.panel>.h{padding:15px 18px;border-bottom:1px solid var(--line)}.pad{padding:18px}.map{min-height:370px;position:relative;overflow:auto;background:radial-gradient(#22303b 1px,transparent 1px) 0px 0/21px 21px,#0e1620}
-.map svg{display:block;width:100%;min-width:650px}.map rect{fill:#152332;stroke:#34455a;stroke-width:1}.map text{pointer-events:none;font-size:13px;fill:var(--fg)}.map .tag{font:12px monospace;letter-spacing:.04em}.map .chosen rect{stroke-width:1.7;stroke:var(--cyan);fill:#132e34}.map g:hover rect{stroke:#eef}.map g{cursor:pointer}.map path{fill:none;stroke:#548084;stroke-width:1.7}.map .secondary{fill:#1a2533;stroke-dasharray:5 3}.map .lab{font-size:11px;fill:var(--muted)}.leg{display:flex;flex-wrap:wrap;gap:17px;color:var(--muted);padding:11px 18px;font-size:12px;border-top:1px solid var(--line)}
+.leg{display:flex;flex-wrap:wrap;gap:17px;color:var(--muted);padding:11px 18px;font-size:12px;border-top:1px solid var(--line)}
 .label{font:12px ui-monospace,monospace;padding:4px 8px;background:#1c2937;border-radius:6px;white-space:nowrap}.details h3,.digest h3{margin:10px 0 6px}.details p,.digest p{font-size:13px;line-height:1.8}.sep{height:1px;background:var(--line);margin:15px 0}.fact{background:#1d282d;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;padding:13px 14px;margin:12px 0;font-size:14px}.details code{overflow-wrap:anywhere}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.row small{max-width:70%;overflow-wrap:anywhere;text-align:right}.digest article{padding:15px 18px;border-bottom:1px solid var(--line)}.digest article:last-child{border:none}.digest article>div{margin-top:10px;font-size:13px;color:var(--cyan)}.scroller{overflow:auto;max-height:420px}
 table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{text-align:left;padding:12px 16px;border-bottom:1px solid #202c39}th{font-size:12px;font-weight:500;color:var(--muted);position:sticky;top:0;background:var(--paper)}td button{font-family:monospace;padding:3px 8px}
 .navtabs{display:flex;gap:3px;overflow:auto}nav button{white-space:nowrap;background:none;border-color:transparent}progress{width:100%;height:6px;vertical-align:middle;appearance:none}progress::-webkit-progress-bar{border-radius:5px;background:#253343}progress::-webkit-progress-value{border-radius:5px;background:var(--cyan)}.money{padding:12px 0}.money+.money{border-top:1px solid var(--line)}.empty{padding:30px 18px;color:var(--muted);font-size:13px}textarea{border:1px solid #34465b;color:#e8eef4;min-height:80px;resize:vertical;width:100%;border-radius:8px;background:#0c141e;padding:10px 12px;outline:none;margin:10px 0}textarea::placeholder{color:#8496ac}.primary{color:#0c2726;background:var(--cyan);font-weight:600;border:0}.wrap{flex-wrap:wrap}#connection{overflow-wrap:anywhere;font-size:13px;margin-top:10px}footer{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:20px;color:var(--muted);font-size:12px}
 @media(max-width:950px){.layout{grid-template-columns:minmax(0,1fr)}.summary{grid-template-columns:repeat(3,1fr)}.hide{display:none}}
-@media(max-width:560px){main{width:94%;padding-top:14px}.summary{grid-template-columns:1fr 1fr;gap:9px}.tile{padding:11px 14px}.tile:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}.tile strong{font-size:24px}.layout,.stack{gap:12px}h1{font-size:16px}header>div{height:62px}.h{gap:9px}.panel>.h{padding:12px 14px}.map svg{min-width:610px}.map{min-height:0}.live{font-size:11px}.navtabs button{padding:5px 9px}}
+@media(max-width:560px){main{width:94%;padding-top:14px}.summary{grid-template-columns:1fr 1fr;gap:9px}.tile{padding:11px 14px}.tile:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}.tile strong{font-size:24px}.layout,.stack{gap:12px}h1{font-size:16px}header>div{height:62px}.h{gap:9px}.panel>.h{padding:12px 14px}.live{font-size:11px}.navtabs button{padding:5px 9px}}
+
+.archive-controls{padding:13px 18px;border-bottom:1px solid var(--line);display:grid;gap:8px;overflow-wrap:anywhere}
+.archive-controls .h{gap:10px;flex-wrap:wrap;justify-content:flex-start}.archive-controls a{font-size:13px}
+.evidence-links{display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 0;font-size:13px}
+.details summary{cursor:pointer;color:var(--muted);font-size:13px}.details{overflow-wrap:anywhere}.details code{font-size:12px}
+.details .row>span:first-child{flex-shrink:0}.details .row small{min-width:0}
+.details a:focus-visible,.archive-controls a:focus-visible{outline:2px solid var(--cyan)}
+#records td{max-width:360px;white-space:normal;overflow-wrap:anywhere}#records td a,#records td code{white-space:nowrap}
+#tabs{max-width:100%}#certifiedTotals{line-height:1.75}#archiveState{font-size:12px}
+@media(max-width:560px){.archive-controls{padding:12px 14px}}
+[hidden]{display:none!important}
+:root{--formal:#67dccb;--revision:#c3a4ff;--conditional:#f4bd7a;--other:#99afc6}
+#graphPanel,#detailPanel{scroll-margin-top:12px}
+#graphPanel .h,#detailPanel .h{padding-top:11px;padding-bottom:11px}
+.graphTools{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px 18px 10px}
+.graphFilters,.mapActions,.mapBar,.search,.goal,#zoom,.relations>div,.claimList>div{display:flex;align-items:center;gap:8px}
+.goal,.graphFilters,.mapBar,.relations>div,.claimList>div{justify-content:space-between}
+.goal,.mapBar,.relations>div{flex-wrap:wrap}
+.goal strong{font-size:13px;font-weight:550}
+#outcomeBar{border-radius:4px;overflow:hidden;background:#2d3a4c}
+#outcomeBar svg{width:100%;height:6px;display:block}
+.graphTools select,.graphTools input{background:#0c141e;color:var(--fg);padding:8px 12px;border-radius:8px;border:1px solid #334357;font:inherit;line-height:1.5;height:40px}
+.graphTools input{min-width:0;flex:1 1 auto}
+.graphTools input::placeholder{color:#90a2b8}
+.graphTools select{max-width:39%;text-overflow:ellipsis;min-width:110px}
+.graphTools select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--cyan)}
+#filters,#tabs{min-width:0;scrollbar-width:thin}
+#filters button,.graphFilters>button,.mapBar button,#modes button,#returnMap{padding:5px 10px;line-height:1.5;white-space:nowrap}
+.mapBar{background:#101822;border-block:1px solid var(--line);padding:8px 18px}
+#graphCount{font-variant-numeric:tabular-nums}
+#zoom{gap:0}
+#zoom button{border-radius:0;min-width:32px}
+#zoom button:first-child{border-radius:7px 0 0 7px}
+#zoom button+button{margin-left:-1px}
+#zoom button:last-child{border-radius:0 7px 7px 0}
+#zoomReset{font-family:ui-monospace,monospace;min-width:66px!important}
+.map{min-height:0;max-height:clamp(340px,62vh,650px);overscroll-behavior-x:contain;scrollbar-color:#466174 #111c29;scrollbar-width:thin;scroll-padding:14px}
+.map.diagram{cursor:grab;user-select:none}
+.map.panning{cursor:grabbing}
+.map svg{display:block;margin:0 auto;overflow:visible}
+.map .family{stroke:#293847;fill:#162331;fill-opacity:.42;stroke-dasharray:2 4}
+.map .node rect{fill:#152332;stroke:#3a4d64;stroke-width:1.1}
+.map .node.revised rect{stroke-dasharray:5 3}
+.map .node text{fill:var(--fg);font:13px system-ui,sans-serif;pointer-events:none}
+.map .node .nodeID{fill:#b5cbe2;font:12px ui-monospace,monospace}
+.map .node .state,.map .node .origin{font:11px system-ui,sans-serif;fill:var(--muted)}
+.map .node .state{font-size:12px}
+.map .node{cursor:pointer}
+.map .node.context{opacity:.66}
+.map .node.near,.map .node.chosen,.map .node:hover,.map .node:focus-visible{opacity:1}
+.map .node.near rect{stroke:#7391b0}
+.map .node.chosen rect{stroke:var(--cyan);stroke-width:2;fill:#13323a}
+.map .node.chosen .nodeID{fill:var(--cyan)}
+.map .node:hover rect,.map .node:focus-visible rect{stroke:#f5f9fc;stroke-width:2}
+.map .node:focus-visible{outline:none}
+.edge{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.78}
+.edge.related{opacity:1;stroke-width:2.3}
+.edge.revision{stroke-dasharray:5 4}
+.edge.conditional{stroke-dasharray:1.5 4}
+.formal{color:var(--formal)}.revision{color:var(--revision)}.conditional{color:var(--conditional)}.other{color:var(--other)}
+#edgeLegend{gap:8px 15px;padding-block:10px}
+#edgeLegend span{display:inline-flex;align-items:center;gap:6px}
+#edgeLegend span::before{content:"";border-top:2px solid currentColor;width:20px}
+#edgeLegend span.revision::before{border-top-style:dashed}
+#edgeLegend span.conditional::before{border-top-style:dotted}
+#edgeLegend small{margin-left:auto}
+.map.list{background:#0f1823}
+.claimList{padding:10px 16px;border-left:3px solid transparent;border-bottom:1px solid var(--line);display:grid;gap:6px;overflow-wrap:anywhere}
+.claimList.chosen{background:#132e34;border-left-color:var(--cyan)}
+.claimList .pickTitle{padding:2px 0;display:flex;align-items:baseline;text-align:left;flex-wrap:wrap;gap:3px 10px;background:none;border:0;font-size:14px;line-height:1.65}
+.pickTitle code{color:var(--blue)}
+.pickTitle:hover,.claimList.chosen .pickTitle code{color:var(--cyan)}
+.claimList .branch{font-size:12px;justify-content:flex-start;flex-wrap:wrap;gap:3px 12px}
+.claimList .branch a{font-family:ui-monospace,monospace}
+#detailPanel .h h2{margin-right:auto}
+#detailPanel .details{min-height:130px}
+.relations{display:grid;gap:7px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.relations small{overflow-wrap:anywhere}
+.relations>div{justify-content:flex-start}
+.relations>div>small:last-child{margin-left:auto}
+.relations .ancestry{font-size:12px;color:var(--muted)}
+.further .relations{border:0;margin:0;padding-top:7px}
+.further summary{padding-block:4px}
+#node .row{align-items:baseline}
+#node .row small{overflow-wrap:anywhere}
+#node .row code{word-break:break-all}
+#records td button{white-space:nowrap}
+@media(min-width:951px){
+ #detailPanel .details{overflow:auto;max-height:clamp(500px,77vh,920px);scrollbar-width:thin;scrollbar-color:#466174 #111c29}
+}
+@media(max-width:950px){
+ .layout>.stack{display:contents}
+ #graphPanel{order:1}#detailPanel{order:2}#recordPanel{order:3}#digestPanel{order:4}#ledgerPanel{order:5}#directionPanel{order:6}
+ .map{max-height:clamp(285px,52svh,525px)}
+ #detailPanel .h{gap:10px}
+ #detailPanel .details{padding:14px}
+ .evidence-links a,.branch a{display:inline-flex;align-items:center;min-height:34px}
+ .evidence-links{gap:0 14px}
+}
+@media(max-width:560px){
+ .graphTools{padding:12px;gap:8px}
+ .goal{gap:0 10px}.goal .sub{font-size:11px}
+ .graphTools input{font-size:16px;padding-inline:8px}
+ .graphTools input::placeholder{font-size:13px}
+ .graphTools select{font-size:13px;padding-inline:6px}
+ #filters button,.graphFilters>button,.mapBar button,#modes button,#returnMap{padding:7px 8px;min-height:35px}
+ .mapBar{padding:7px 12px;gap:6px}
+ #graphCount{font-size:11px}
+ #zoom button{min-width:30px}
+ #zoomReset{min-width:53px!important}
+ .mapActions{margin-left:auto;gap:6px}
+ .mapBar button,.graphFilters button{font-size:12px}
+ #edgeLegend{padding:9px 12px;gap:6px 12px}
+ #edgeLegend small{margin:0;width:100%;font-size:11px}
+ #edgeLegend span::before{width:15px}
+ #detailPanel .h{gap:7px}
+ #returnMap{font-size:12px}
+ .claimList{padding:10px 12px}
+ .claimList .branch{line-height:1.4}
+ .map.list{max-height:clamp(280px,52svh,500px)}
+ .summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .tile{padding:8px 10px}.tile strong{font-size:22px}
+ .tile small{font-size:11px}.tile>div{font-size:12px}
+ .tile:nth-last-child(-n+2){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+ .tile:nth-child(4){grid-column:1/3}.tile:last-child{grid-column:auto}
+ .tile:nth-last-child(-n+2) small{flex-basis:100%}
+ .tile:nth-last-child(2){align-content:center}
+}
+@media(max-width:380px){
+ .logo{display:none}#live{font-size:10px}.graphTools input::placeholder{font-size:12px}
+ .graphTools select{min-width:100px}.tile{padding-inline:7px}
+}
+#node .relations a{display:inline-flex;align-items:center;min-height:30px;min-width:0;max-width:100%;padding-inline:6px;border-radius:6px;background:#1b2b3d}
+.relations>small{font-size:11px}
+#digests,footer{overflow-wrap:anywhere}
+.claimList .branch span{max-width:100%}
+.claimList .pickTitle{min-width:0;overflow-wrap:anywhere}
+.claimList .pickTitle code{max-width:100%;overflow-wrap:anywhere}
+#map .claimList .label{flex-shrink:0}
+@media(max-width:560px){
+ #node .relations a{min-height:36px}
+ #graphPanel h2{font-size:15px}
+ header>div{gap:6px}
+ header .h{gap:8px}
+ #live{white-space:nowrap}
+ #refresh{padding-inline:9px;white-space:nowrap}
+ .tile>div,.tile small{overflow-wrap:anywhere}
+ #filters{gap:1px}
+}
+@media(max-width:380px){
+ .graphFilters{gap:3px}
+ #filters button,.graphFilters>button{padding-inline:6px}
+ .graphTools .search{gap:5px}
+}
+#pendingDirections{font-size:12px;color:var(--muted);margin-top:12px;overflow-wrap:anywhere}#pendingDirections .row{border-top:1px solid var(--line);padding-top:8px}#pendingDirections button{flex-shrink:0}.digest summary{cursor:pointer;font-size:13px;color:var(--blue);margin-top:9px}.digest p,.digest summary,.digest span{overflow-wrap:anywhere}.digest b{color:var(--fg)}.digest .mono{display:block}
+
+#strategyPanel .digest{max-height:520px}
+#strategyPanel .digest .verified{margin:10px 0;color:var(--fg);border-left:2px solid var(--cyan);padding-left:10px}
+#strategyPanel .digest article>div.proposal{padding:10px 12px;background:#292621;color:var(--gold);border-radius:8px}
+#strategyPanel .proposal p{color:#dbd2c7}
+#strategyPanel .verified p+p{margin-top:8px}
+#strategyPanel .digest .source{margin:6px 0;font-size:12px}
+#strategyPanel .digest .next{color:var(--cyan)}
+#strategyPanel .digest .next p{color:var(--fg)}
+#strategyPanel .digest small{display:block}
+#leadsPanel>summary{cursor:pointer;font-size:15px;padding:12px 18px}#leadsPanel>summary small{margin-left:10px}
+#leadsPanel[open]>summary{border-bottom:1px solid var(--line)}
+#withdrawals{padding-block:10px;background:#332921;color:var(--gold)}
+#records .permanent{white-space:nowrap;display:block;margin-top:4px}
+@media(max-width:950px){#strategyPanel{order:4}#digestPanel{order:5}#leadsPanel{order:6}#ledgerPanel{order:7}#directionPanel{order:8}}
 </style></head>
 <body><header><div><div class="h"><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14m0-7h8l6-7m-6 7 6 7" fill="none" stroke="#62d4c2" stroke-width="2"/><g fill="#a4f8e6"><circle cx="5" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/></g></svg></div><h1>机制研究台</h1><span class="mono hide">/ &nbsp; LEAN 4.37.0</span></div><div class="h"><span class="mono hide" id="sha"></span><span class="live" id="live">正在读取</span><button id="refresh">刷新</button></div></div></header>
 <main>
 <div class="summary" id="metrics"></div>
 <div class="layout"><div class="stack">
-<section class="panel"><div class="h wrap"><h2>命题依赖图</h2><nav class="navtabs" id="filters"></nav></div>
-<div class="map" id="map"></div><div class="leg"><span class="c">● 已证明</span><span class="g">● 已证伪</span><span class="b">● 验证中 / 已准入</span><span>○ 待研究</span><span>虚线框为修订分支</span></div></section>
-<section class="panel"><div class="h wrap"><h2>证据与队列</h2><nav class="navtabs" id="tabs"></nav></div><div id="records" class="scroller"></div></section>
-<section class="panel"><div class="h"><h2>资源账本</h2><small>同一问题族共享额度</small></div><div id="budget" class="scroller"></div></section>
+<section id="graphPanel" class="panel" aria-labelledby="graphTitle">
+ <div class="h wrap"><h2 id="graphTitle">命题依赖图</h2>
+  <nav class="navtabs" aria-label="查看方式" id="modes">
+   <button data-mode="graph">图谱</button><button data-mode="list">列表</button>
+  </nav>
+ </div>
+ <div class="graphTools">
+  <div class="goal"><strong id="outcome"></strong><span id="outcomeLegend" class="sub"></span></div>
+  <div id="outcomeBar"></div>
+  <div class="search">
+   <input id="findClaim" type="search" maxlength="120" autocomplete="off" placeholder="搜索题号、标题或机制" aria-label="搜索命题">
+   <select id="family" aria-label="问题族"><option value="">全部问题族</option></select>
+  </div>
+  <div class="graphFilters">
+   <nav class="navtabs" aria-label="核销状态" id="filters"></nav>
+   <button id="resetGraph">重置</button>
+  </div>
+ </div>
+ <div class="mapBar">
+  <span class="sub" role="status" id="graphCount"></span>
+  <div class="mapActions">
+   <div id="zoom"><button id="zoomOut" aria-label="缩小图谱">−</button><button id="zoomReset" aria-label="还原图谱大小">100%</button><button id="zoomIn" aria-label="放大图谱">＋</button></div>
+   <button id="locate" title="定位所选命题，必要时清除筛选">定位所选</button>
+  </div>
+ </div>
+ <div class="map" id="map" role="region" aria-label="命题与依赖关系"></div>
+ <div class="leg" id="edgeLegend">
+  <span class="formal">形式化</span><span class="revision">修订</span><span class="conditional">条件</span><span class="other">其他依赖</span>
+  <small>箭头从上游指向后续命题</small>
+ </div>
+</section>
+<section id="recordPanel" class="panel"><div class="h wrap"><h2>证据与队列</h2><nav class="navtabs" id="tabs"></nav></div>
+<div class="archive-controls">
+ <div id="certifiedTotals"></div>
+ <div class="h"><button id="archiveToggle" aria-pressed="false">读取完整档案</button>
+ <a id="archiveSave" href="/api/state?archive=1" download="mechanism-archive.json">下载完整 JSON ↓</a></div>
+ <div id="archiveState" role="status" aria-live="polite"></div>
+</div><div id="records" class="scroller"></div></section>
+<section id="ledgerPanel" class="panel"><div class="h"><h2>资源账本</h2><small>同一问题族共享额度</small></div><div id="budget" class="scroller"></div></section>
 </div><aside class="stack">
-<section class="panel"><div class="h"><h2>节点详情</h2><span id="nodebadge"></span></div><div class="details pad" id="node"></div></section>
-<section class="panel"><div class="h"><h2>战略简报</h2><small>仅显示已核销的结论</small></div><div class="digest scroller" id="digests"></div></section>
-<section class="panel"><div class="h"><h2>研究方向</h2><span class="sub" id="mode">只读</span></div>
+<section id="detailPanel" class="panel"><div class="h wrap"><h2>节点详情</h2><span id="nodebadge"></span><button id="returnMap">返回图谱</button></div><div class="details pad" id="node"></div></section>
+<section id="strategyPanel" class="panel" hidden aria-labelledby="strategyTitle"><div class="h wrap"><h2 id="strategyTitle">战略简报</h2><small>事实与待检验假说分列</small></div><div id="withdrawals" class="pad sub" hidden aria-live="polite"></div><div class="digest scroller" id="strategyCards"></div></section>
+<section id="digestPanel" class="panel"><div class="h"><h2>逐题核销记录</h2><small>保留原始简报与下一步</small></div><div class="digest scroller" id="digests"></div></section>
+<details id="leadsPanel" class="panel" hidden><summary>发现线索<small id="leadCount"></small></summary><div class="digest scroller" id="leads"></div></details>
+<section id="directionPanel" class="panel"><div class="h"><h2>研究方向</h2><span class="sub" id="mode">只读</span></div>
 <div class="pad"><p class="sub">只调整下一轮的研究优先级。已冻结的条件和结果保持原样。</p><textarea id="note" maxlength="280" placeholder="例如，优先研究第三方提前退出对奖励下限的影响。" aria-label="战略方向"></textarea>
-<div class="h"><small id="char">0 / 280</small><button id="send" class="primary">连接所有者</button></div><div id="connection" aria-live="polite"></div></div></section>
+<div class="h"><small id="char">0 / 280</small><button id="send" class="primary">连接所有者</button></div><div id="connection" aria-live="polite"></div><div id="pendingDirections" hidden></div></div></section>
 </aside></div>
 <footer><span id="integrity"></span><span>合成机制研究 · 仅在列明的模型与执行条件内有效</span></footer>
 </main>
@@ -48,43 +255,629 @@ const run=id=>id?'<a target="_blank" rel="noopener" href="'+repo+'/actions/runs/
 const pick=id=>'<button data-pick="'+esc(id)+'">'+esc(id)+'</button>'
 function table(keys,rows){return rows.length?'<table><thead><tr>'+keys.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>':empty('尚无对应记录')}
 function tabs(names,mode,attr){return names.map(n=>'<button data-'+attr+'="'+n+'" aria-current="'+(n===mode)+'">'+n+'</button>').join('')}
-function map(){
- const nodes=data.nodes.filter(n=>flt==='全部'||(flt==='已验证'?['PROVED','REFUTED'].includes(n.stage):!['PROVED','REFUTED'].includes(n.stage)))
- el('filters').innerHTML=tabs(['全部','已验证','待研究'],flt,'flt')
- if(!nodes.length){el('map').innerHTML=empty(data.phase?'此筛选尚无结果':'等待基线登记');return}
- const chain=nodes.filter(n=>n.root==='ST'||n.root==='ROOT-ST').sort((a,b)=>['ST','ST-GUAR','ST-MULT'].indexOf(a.id)-['ST','ST-GUAR','ST-MULT'].indexOf(b.id))
- const rest=nodes.filter(n=>!chain.includes(n)),pts={},coords=(n,i,r)=>{pts[n.id]=[21+(i%3)*254,40+112*(r+Math.floor(i/3))]}
- chain.forEach((n,i)=>coords(n,i,0));rest.forEach((n,i)=>coords(n,i,Math.ceil(chain.length/3)))
- let s='<svg role="group" aria-label="可交互命题图" viewBox="0 0 766 '+Math.max(350,45+112*(Math.ceil(chain.length/3)+Math.ceil(rest.length/3)))+'"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><polygon points="0,0 10,5 0,10" fill="#77ccbb"/></marker></defs>'
- for(const l of data.links){const a=pts[l.parent],b=pts[l.child];if(a&&b)s+='<path marker-end="url(#arr)" d="M'+(a[0]+219)+' '+(a[1]+37)+' L'+(b[0]-4)+' '+(b[1]+37)+'"/>'}
- for(const n of nodes){
-  const [x,y]=pts[n.id],state=data.runs.some(r=>r.claim===n.id&&active(r))?'RUNNING':n.stage
-  const dot={c:'#67dccb',g:'#f4bd7a',r:'#ed9099',b:'#99befa'}[color[state]]||'#899cb3'
-  const child=data.links.some(l=>l.child===n.id)
-  s+='<g role="button" tabindex="0" aria-label="'+esc(n.title)+'" data-pick="'+esc(n.id)+'" class="'+(chosen===n.id?'chosen':'')+'" transform="translate('+x+' '+y+')"><rect width="219" height="76" rx="10" class="'+(child?'secondary':'')+'"/><circle cx="16" cy="19" r="4" fill="'+dot+'"/><text class="tag" x="28" y="23">'+esc(n.id)+'</text><text class="lab" text-anchor="end" x="204" y="23">'+esc(status[state]||state)+'</text><text x="14" y="53">'+esc(n.title.slice(0,14))+'</text></g>'
- }
- el('map').innerHTML=s+'</svg>'
+const isFinal=n=>['PROVED','REFUTED'].includes(n.stage)
+const narrow=matchMedia('(max-width:950px)')
+const tones={c:'#67dccb',g:'#f4bd7a',b:'#99befa',r:'#ed9099'}
+const relationColors={formal:'#67dccb',revision:'#c3a4ff',conditional:'#f4bd7a',other:'#99afc6'}
+const relationName={formal:'形式化',revision:'修订',conditional:'条件',other:'依赖'}
+function relationKind(link){
+ const name=String(link.relation||'').toUpperCase()
+ if(/^REVIS/.test(name))return 'revision'
+ if(/^FORMAL/.test(name))return 'formal'
+ if(/^CONDITIONAL/.test(name))return 'conditional'
+ return 'other'
 }
-
+const relText=l=>relationKind(l)==='other'&&l.relation&&l.relation!=='DEPENDENCY'?l.relation:relationName[relationKind(l)]
+const labelState=n=>status[n.display]||n.display
+const normalize=x=>String(x).normalize('NFKC').toLowerCase()
+const zooms=[.7,.85,1,1.15,1.3,1.5]
+let mode='graph',zoomStep=2,visible=[],matches=[],graphCache='',model,rover='',graphFrame=0
+function graphIndex(){
+ const running=new Set(data.runs.filter(r=>r.variant==='NORMAL'&&active(r)).map(r=>r.claim))
+ const rows=data.nodes.map((n,i)=>{
+  const display=running.has(n.id)&&!isFinal(n)&&n.stage!=='CONFLICT'?'RUNNING':n.stage
+  return {...n,i,display,parents:[],children:[],search:normalize([n.id,n.root,n.title,n.anchor,n.scope,n.question,status[display]].join(' '))}
+ })
+ const byId=new Map(rows.map(n=>[n.id,n])),roots=new Map(),values=new Map(),links=[]
+ let invalid=false
+ for(const l of data.links){
+  const a=byId.get(l.parent),b=byId.get(l.child)
+  if(!a||!b||a===b){invalid=true;continue}
+  links.push(l);a.children.push(l);b.parents.push(l)
+ }
+ for(const n of rows)roots.set(n.root,1+(roots.get(n.root)||0))
+ for(const p of data.proofs){
+  if(!values.has(p.claim))values.set(p.claim,[])
+  values.get(p.claim).push(p)
+ }
+ model={snapshot:data,rows,byId,links,invalid,values,outcomes:new Map(allResults().map(p=>[p.id,p]))}
+ const select=el('family'),family=select.value
+ const opts=[...roots].sort(([a],[b])=>String(a).localeCompare(String(b))).map(([id,size])=>'<option value="'+esc(id)+'">'+esc(String(id).replace(/^ROOT-/,''))+' · '+fmt(size)+'</option>')
+ const html='<option value="">全部问题族</option>'+opts.join('')
+ if(select.innerHTML!==html){select.innerHTML=html;select.value=roots.has(family)?family:''}
+ const totals={c:0,g:0,b:0,r:0,other:0}
+ for(const n of rows)totals[color[n.display]||'other']++
+ const closed=rows.filter(isFinal).length
+ const percent=rows.length?Math.round(closed*1000/rows.length)/10:0
+ el('outcome').textContent='已得结论 '+fmt(closed)+' / '+fmt(rows.length)+'  ·  '+percent+'%'
+ el('outcomeLegend').innerHTML=[['c','证明'],['g','证伪'],['b','验证中或准入'],['r','未决或冲突'],['other','待启动']].filter(([k])=>totals[k]>0).map(([k,t])=>'<span class="'+k+'">'+t+' '+fmt(totals[k])+'</span>').join('　')
+ let x=0,s=''
+ for(const [key,count] of Object.entries(totals)){
+  if(count)s+='<rect x="'+x+'" width="'+count+'" height="1" fill="'+(tones[key]||'#384a61')+'"/>'
+  x+=count
+ }
+ el('outcomeBar').innerHTML='<svg role="img" aria-label="'+esc(el('outcome').textContent)+'" viewBox="0 0 '+Math.max(x,1)+' 1" preserveAspectRatio="none">'+s+'</svg>'
+}
+function filterGraph(context=mode==='graph'&&!model.invalid){
+ const terms=normalize(el('findClaim').value).trim().split(/\s+/).filter(Boolean)
+ const family=el('family').value
+ const live=n=>n.display==='RUNNING'||n.display==='ADMITTED'||n.display==='PENDING'
+ matches=model.rows.filter(n=>(!family||n.root===family)&&terms.every(t=>n.search.includes(t))&&
+  (flt==='全部'||(flt==='已验证'?isFinal(n):flt==='进行中'?live(n):!isFinal(n))))
+ const hits=new Set(matches.map(n=>n.id)),keep=new Set(hits)
+ if(context){
+  const q=[...matches]
+  for(let i=0;i<q.length;i++)for(const {parent} of q[i].parents)if(!keep.has(parent)){
+   q.push(model.byId.get(parent));keep.add(parent)
+  }
+ }
+ visible=model.rows.filter(n=>keep.has(n.id))
+ return {hits,edges:model.links.filter(l=>keep.has(l.child)&&keep.has(l.parent))}
+}
+const regularWidth=210
+let nodeW=regularWidth
+const nodeH=84,colStep=260,rowStep=108,margin=12,sectionGap=14
+// Each connected component has its own layered layout. A rank is the longest
+// directed path ending at that node. Long edges use dedicated lanes above cards.
+function topology(nodes,edges){
+ const incoming=new Map(),outgoing=new Map(),rank=new Map(),order=new Map()
+ for(const n of nodes){incoming.set(n.id,[]);outgoing.set(n.id,[]);rank.set(n.id,0);order.set(n.id,n.i)}
+ for(const l of edges){incoming.get(l.child).push(l);outgoing.get(l.parent).push(l)}
+ const remaining=new Map(nodes.map(n=>[n.id,incoming.get(n.id).length]))
+ const queue=nodes.filter(n=>!remaining.get(n.id)).map(n=>n.id)
+ for(let i=0;i<queue.length;i++){
+  const from=queue[i]
+  for(const l of outgoing.get(from)){
+   rank.set(l.child,Math.max(rank.get(l.child),rank.get(from)+1))
+   remaining.set(l.child,remaining.get(l.child)-1)
+   if(!remaining.get(l.child))queue.push(l.child)
+  }
+ }
+ if(queue.length!==nodes.length)return null
+ return {incoming,outgoing,rank,order,queue}
+}
+function componentLayout(nodes,edges){
+ const graph=topology(nodes,edges)
+ if(!graph)return null
+ const {incoming,outgoing,rank,order}=graph
+ const levels=[]
+ for(const n of nodes)(levels[rank.get(n.id)]??=[]).push(n.id)
+ const depth=levels.length,maxRows=Math.max(...levels.map(v=>v.length))
+ function align(level,inbound){
+  const key=inbound?'parent':'child',links=inbound?incoming:outgoing
+  const score=new Map(level.map(id=>{
+   const neighbours=links.get(id)
+   return [id,neighbours.length?neighbours.reduce((sum,l)=>sum+order.get(l[key]),0)/neighbours.length:order.get(id)]
+  }))
+  level.sort((a,b)=>score.get(a)-score.get(b)||order.get(a)-order.get(b))
+  level.forEach((id,i)=>order.set(id,i+(maxRows-level.length)/2))
+ }
+ for(let turn=0;turn<2;turn++){
+  for(const layer of levels)align(layer,true)
+  for(let i=depth-1;i>=0;i--)align(levels[i],false)
+ }
+ const lanes=[],big=new Map()
+ const long=edges.filter(l=>rank.get(l.child)-rank.get(l.parent)>1)
+ long.sort((a,b)=>rank.get(a.parent)-rank.get(b.parent)||rank.get(b.child)-rank.get(a.child))
+ for(const l of long){
+  let lane=lanes.findIndex(end=>end<=rank.get(l.parent))
+  if(lane<0)lane=lanes.length
+  lanes[lane]=rank.get(l.child);big.set(l,lane)
+ }
+ const lift=lanes.length*13,positions=new Map(),paths=[]
+ for(const n of nodes)positions.set(n.id,{x:margin+rank.get(n.id)*colStep,y:margin+lift+order.get(n.id)*rowStep})
+ const ports=new Map(edges.map(e=>[e,{}]))
+ function setPorts(groups,key,side){
+  for(const group of groups.values()){
+   group.sort((a,b)=>positions.get(a[key]).y-positions.get(b[key]).y||rank.get(a[key])-rank.get(b[key]))
+   group.forEach((link,i)=>{ports.get(link)[side]=(i-(group.length-1)/2)*Math.min(15,54/Math.max(1,group.length-1))})
+  }
+ }
+ setPorts(outgoing,'child','out');setPorts(incoming,'parent','in')
+ for(const link of edges){
+  const a=positions.get(link.parent),b=positions.get(link.child),p=ports.get(link)
+  const x=a.x+nodeW,y=a.y+nodeH/2+p.out,u=b.x-5,v=b.y+nodeH/2+p.in
+  let path='M'+x+' '+y
+  if(big.has(link)){
+   const lane=big.get(link),top=margin+lane*13
+   const space=11+(colStep-nodeW-23)*(lane+1)/(lanes.length+1)
+   path+=' H'+(x+space)+' V'+top+' H'+(u-space)+' V'+v+' H'+u
+  }else{
+   const mid=(x+u)/2
+   path+=' C'+mid+' '+y+' '+mid+' '+v+' '+u+' '+v
+  }
+  paths.push({link,path})
+ }
+ return {positions,paths,width:margin*2+nodeW+(depth-1)*colStep,height:margin*2+lift+nodeH+(maxRows-1)*rowStep}
+}
+// Keep cards inside a phone viewport at 100%. Consecutive nodes connect
+// vertically. Edges that skip a row use the gutter to the left of the cards.
+function stackLayout(nodes,edges){
+ const graph=topology(nodes,edges)
+ if(!graph)return null
+ const {queue,incoming,outgoing}=graph,positions=new Map(),paths=[]
+ const left=42,stride=nodeH+34
+ queue.forEach((id,i)=>positions.set(id,{x:left,y:margin+stride*i}))
+ const lanes=[],slot=new Map()
+ const long=edges.filter(l=>positions.get(l.child).y-positions.get(l.parent).y>stride)
+ long.sort((a,b)=>positions.get(a.parent).y-positions.get(b.parent).y||positions.get(b.child).y-positions.get(a.child).y)
+ for(const l of long){
+  const a=positions.get(l.parent),b=positions.get(l.child)
+  let lane=lanes.findIndex(end=>end<=a.y)
+  if(lane<0)lane=lanes.length
+  lanes[lane]=b.y;slot.set(l,lane)
+ }
+ for(const link of edges){
+  const a=positions.get(link.parent),b=positions.get(link.child)
+  let path
+  if(slot.has(link)){
+   const side=8+20*slot.get(link)/Math.max(1,lanes.length-1)
+   const port=(links,y)=>y+20*(1+links.indexOf(link))/(links.length+1)
+   const start=port(outgoing.get(link.parent),a.y+47)
+   const end=port(incoming.get(link.child),b.y+13)
+   path='M'+left+' '+start+' H'+side+' V'+end+' H'+(left-5)
+  }else path='M'+(left+nodeW/2)+' '+(a.y+nodeH)+' V'+(b.y-5)
+  paths.push({link,path})
+ }
+ return {positions,paths,width:left+nodeW+margin,height:margin*2+nodeH+(queue.length-1)*stride}
+}
+function forest(nodes,edges,maxWidth,stacked){
+ const graph=new Map(nodes.map(n=>[n.id,[]]))
+ for(const l of edges){graph.get(l.parent).push(l.child);graph.get(l.child).push(l.parent)}
+ const visited=new Set(),groups=[],groupOf=new Map()
+ for(const n of nodes){
+  if(visited.has(n.id))continue
+  const group={nodes:[],edges:[]},q=[n.id];visited.add(n.id)
+  for(let i=0;i<q.length;i++){
+   const id=q[i]
+   group.nodes.push(model.byId.get(id));groupOf.set(id,group)
+   for(const neighbour of graph.get(id))if(!visited.has(neighbour)){visited.add(neighbour);q.push(neighbour)}
+  }
+  group.nodes.sort((a,b)=>a.i-b.i)
+  groups.push(group)
+ }
+ for(const l of edges)groupOf.get(l.parent).edges.push(l)
+ let x=margin,y=margin,height=0,total=0
+ const result=[]
+ for(const group of groups){
+  const box=(stacked?stackLayout:componentLayout)(group.nodes,group.edges)
+  if(!box)return null
+  if(x>margin&&(stacked||x+box.width+margin>maxWidth)){x=margin;y+=height+sectionGap;height=0}
+  result.push({...box,x,y})
+  height=Math.max(height,box.height);total=Math.max(total,x+box.width+margin)
+  x+=box.width+sectionGap
+ }
+ return {width:total,height:y+height+margin,groups:result}
+}
+const ctx=document.createElement('canvas').getContext('2d')
+const segments=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}):null
+function trimLabel(text,size,width,mono=false){
+ const value=String(text??'')
+ if(!ctx)return value.slice(0,Math.floor(width/size))
+ ctx.font=size+'px '+(mono?'ui-monospace,monospace':'system-ui,sans-serif')
+ if(ctx.measureText(value).width<=width)return value
+ const chars=segments?Array.from(segments.segment(value),part=>part.segment):Array.from(value)
+ let low=0,high=chars.length
+ while(low<high){
+  const n=Math.ceil((low+high)/2)
+  if(ctx.measureText(chars.slice(0,n).join('')+'…').width<=width)low=n
+  else high=n-1
+ }
+ return chars.slice(0,low).join('')+'…'
+}
+function nodeSvg(n,point,isHit){
+ const links=n.parents,up=links[0]
+ const type=up?relationKind(up):'other'
+ const summary=up?relText(up)+' · 上游 '+up.parent+(links.length>1?' 等 '+links.length+' 项':''):
+  (n.children.length?'下游 '+n.children.length+' 项':n.anchor)
+ const full=links.length>1?links.map(l=>relText(l)+' · 上游 '+l.parent).join('、'):summary
+ const label=n.id+' · '+n.title+' · '+labelState(n)+' · '+full
+ const cls='node'+(isHit?'':' context')+(links.some(l=>relationKind(l)==='revision')?' revised':'')
+ return '<g role="button" class="'+cls+'" aria-label="'+esc(label)+'" tabindex="-1" data-pick="'+esc(n.id)+'" transform="translate('+point.x+' '+point.y+')">'+
+  '<title>'+esc(label)+'</title><rect width="'+nodeW+'" height="'+nodeH+'" rx="10"/>'+
+  '<circle cx="14" cy="18" r="4" fill="'+(tones[color[n.display]]||'#8b9eb2')+'"/>'+
+  '<text class="nodeID" x="25" y="22">'+esc(trimLabel(n.id,12,nodeW-91,true))+'</text>'+
+  '<text class="state" text-anchor="end" x="'+(nodeW-12)+'" y="22">'+esc(trimLabel(labelState(n),12,51))+'</text>'+
+  '<text x="12" y="48">'+esc(trimLabel(n.title,13,nodeW-24))+'</text>'+
+  '<text class="origin" x="12" y="69">'+(up?'<tspan fill="'+relationColors[type]+'">'+esc(trimLabel(summary,11,nodeW-24))+'</tspan>':esc(trimLabel(summary,11,nodeW-24)))+'</text></g>'
+}
+function diagram(layout,hits,scale){
+ let s='<svg role="group" aria-label="命题图。左右键在上下游间切换，上下键浏览命题，回车查看详情。" width="'+Math.ceil(layout.width*scale)+'" height="'+Math.ceil(layout.height*scale)+'" viewBox="0 0 '+layout.width+' '+layout.height+'"><defs>'
+ for(const [kind,fill] of Object.entries(relationColors))s+='<marker id="arr-'+kind+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><polygon points="0,0 10,5 0,10" fill="'+fill+'"/></marker>'
+ s+='</defs>'
+ for(const group of layout.groups){
+  s+='<g transform="translate('+group.x+' '+group.y+')">'
+  if(group.paths.length)s+='<rect class="family" width="'+group.width+'" height="'+group.height+'" rx="12"/>'
+  for(const {link,path} of group.paths){
+   const kind=relationKind(link)
+   s+='<path class="edge '+kind+'" data-from="'+esc(link.parent)+'" data-to="'+esc(link.child)+'" data-relation="'+esc(link.relation)+'" marker-end="url(#arr-'+kind+')" d="'+path+'"><title>'+esc(link.parent+' → '+link.child+' · '+relText(link)+' · '+link.relation)+'</title></path>'
+  }
+  for(const [id,pos] of group.positions)s+=nodeSvg(model.byId.get(id),pos,hits.has(id))
+  s+='</g>'
+ }
+ return s+'</svg>'
+}
+function claimList(nodes){
+ return nodes.map(n=>'<div class="claimList" data-card="'+esc(n.id)+'"><div>'+
+  '<button class="pickTitle" data-pick="'+esc(n.id)+'"><code>'+esc(n.id)+'</code>'+esc(n.title)+'</button>'+tag(n.display)+'</div>'+
+  (n.parents.length?'<div class="branch"><small>上游</small>'+n.parents.map(l=>'<span class="'+relationKind(l)+'">'+esc(relText(l))+' <a href="#claim='+esc(l.parent)+'">'+esc(l.parent)+'</a></span>').join('')+'</div>':
+   '<small>'+esc(n.anchor)+(n.children.length?' · 下游 '+n.children.length+' 项':'')+'</small>')+'</div>').join('')
+}
+function lineage(n){
+ const row=(l,parent)=>{
+  const id=parent?l.parent:l.child,related=model.byId.get(id)
+  return '<div><span class="'+relationKind(l)+'" title="'+esc(l.relation)+'">'+(parent?'上游':'下游')+' · '+esc(relText(l))+'</span>'+
+   '<a href="#claim='+esc(id)+'" title="'+esc(related.title)+'"><code>'+esc(id)+'</code></a><small>'+esc(labelState(related))+'</small></div>'
+ }
+ const links=[...n.parents,...n.children]
+ if(!links.length)return ''
+ const path=[],seen=new Set([n.id])
+ let current=n
+ while(current.parents.length===1){
+  const id=current.parents[0].parent
+  if(seen.has(id))break
+  seen.add(id)
+  path.push('<a href="#claim='+esc(id)+'"><code>'+esc(id)+'</code></a>')
+  current=model.byId.get(id)
+ }
+ const fold=(label,body)=>'<details class="further"><summary>'+label+'</summary><div class="relations">'+body+'</div></details>'
+ const group=(entries,parent)=>{
+  const rows=entries.map(l=>row(l,parent))
+  if(rows.length<=4)return rows.join('')
+  return rows.slice(0,3).join('')+fold('其余 '+(rows.length-3)+' 项'+(parent?'上游':'下游')+'关系',rows.slice(3).join(''))
+ }
+ let chain=''
+ if(path.length>1&&!current.parents.length){
+  chain='<div class="ancestry"><small>上游路径</small>'+path.reverse().join(' → ')+'</div>'
+  if(path.length>4)chain=fold('完整上游路径 · '+path.length+' 项',chain)
+ }
+ return '<div class="relations" aria-label="当前命题关系">'+group(n.parents,true)+chain+group(n.children,false)+
+  (links.every(l=>l.back==='ROUTE_ONLY')?'<small>依赖仅用于调度，下游结论不回写上游。</small>':'')+'</div>'
+}
+function evidenceLineage(res){
+ let html=''
+ if(res.parent_result){
+  const p=model.outcomes.get(res.parent_result)
+  const label=p?p.claim+' · '+(status[p.polarity]||p.polarity)+(p.active===0?' · 已撤回':''):'查看上游记录'
+  html+=detail('本次上游核销',linkResult(res.parent_result,label))
+ }
+ if(res.prior){
+  const admission=allResults().find(p=>p.claim===res.claim&&p.polarity==='ADMITTED'&&p.subject_hash===res.prior)
+  if(admission)html+=detail('本次准入核销',linkResult(admission.id,'#'+admission.run+(admission.active===0?' · 已撤回':'')))
+ }
+ return html
+}
+const mapEl=el('map')
+const graphItems=()=>Array.from(mapEl.querySelectorAll('[data-pick]'))
+const findItem=id=>graphItems().find(item=>item.dataset.pick===id)
+function showItem(id,focus=false,center=false){
+ const item=findItem(id)
+ if(!item)return
+ const frame=mapEl.getBoundingClientRect()
+ const box=(item.closest('.claimList')||item).getBoundingClientRect()
+ const dx=box.left-frame.left,dy=box.top-frame.top
+ const adjust=(start,size,limit)=>center||size+24>limit?start+(size-limit)/2:
+  start<12?start-12:start+size>limit-12?start+size-limit+12:0
+ mapEl.scrollLeft+=adjust(dx,box.width,mapEl.clientWidth)
+ mapEl.scrollTop+=adjust(dy,box.height,mapEl.clientHeight)
+ if(focus){
+  const prev=mapEl.querySelector('.node[tabindex="0"]')
+  if(prev)prev.tabIndex=-1
+  if(item.matches('.node'))item.tabIndex=0
+  rover=id
+  item.focus({preventScroll:true})
+ }
+}
+function highlight(){
+ const items=graphItems(),ids=new Set(visible.map(n=>n.id))
+ const related=new Set()
+ for(const e of mapEl.querySelectorAll('.edge')){
+  const near=e.dataset.from===chosen||e.dataset.to===chosen
+  e.classList.toggle('related',near)
+  if(near)related.add(e.dataset.from===chosen?e.dataset.to:e.dataset.from)
+ }
+ if(!ids.has(rover))rover=ids.has(chosen)?chosen:matches[0]?.id||''
+ for(const item of items){
+  const id=item.dataset.pick,selected=id===chosen
+  const card=item.closest('.claimList')||item
+  card.classList.toggle('chosen',selected)
+  item.setAttribute('aria-pressed',String(selected))
+  if(card===item){
+   item.tabIndex=id===rover?0:-1
+   item.classList.toggle('near',related.has(id))
+  }
+ }
+}
+function map(seek=''){
+ const focused=document.activeElement
+ const restore=mapEl.contains(focused)&&focused.dataset.pick
+ const scale=zooms[zoomStep]
+ const width=Math.max(1,Math.floor(mapEl.clientWidth/scale))
+ const wantsDiagram=mode==='graph',stacked=mapEl.clientWidth<=560
+ nodeW=stacked?Math.max(196,Math.min(358,mapEl.clientWidth-78)):regularWidth
+ const {hits,edges}=filterGraph()
+ const key=JSON.stringify([mode,zoomStep,wantsDiagram?width:0,stacked,nodeW,data.phase,model.invalid,
+  visible.map(n=>[n.id,n.title,n.display,n.anchor,n.children.length,hits.has(n.id)]),model.links])
+ let invalid=model.invalid
+ if(wantsDiagram&&visible.length&&!invalid&&key!==graphCache){
+  const layout=forest(visible,edges,width,stacked)
+  if(layout)mapEl.innerHTML=diagram(layout,hits,scale)
+  else invalid=true
+ }else if(wantsDiagram&&key===graphCache&&visible.length&&mapEl.classList.contains('list'))invalid=true
+ const drawing=wantsDiagram&&!invalid&&!!visible.length
+ if(wantsDiagram&&invalid)filterGraph(false)
+ if(key!==graphCache){
+  if(!visible.length)mapEl.innerHTML=empty(data.phase?'没有匹配的命题。请调整搜索条件或重置筛选。':'等待基线登记')
+  else if(!drawing)mapEl.innerHTML=claimList(visible)
+  graphCache=key
+ }
+ mapEl.classList.toggle('diagram',drawing)
+ mapEl.classList.toggle('list',!drawing)
+ el('zoom').hidden=!drawing
+ el('edgeLegend').hidden=!drawing||!edges.length
+ el('zoomReset').textContent=Math.round(scale*100)+'%'
+ el('zoomOut').disabled=zoomStep===0
+ el('zoomIn').disabled=zoomStep===zooms.length-1
+ el('locate').disabled=!chosen
+ el('returnMap').disabled=!chosen
+ el('returnMap').textContent=mode==='list'?'返回列表':'返回图谱'
+ const hidden=chosen&&!visible.some(n=>n.id===chosen)
+ const count='匹配 '+fmt(matches.length)+' / '+fmt(model.rows.length)+
+  (visible.length>matches.length?' · 补入上游 '+fmt(visible.length-matches.length):'')+
+  (hidden?' · 所选已隐藏':'')+(invalid?' · 依赖异常，显示列表':'')
+ if(el('graphCount').textContent!==count)el('graphCount').textContent=count
+ const filters=el('filters')
+ if(!filters.childElementCount){
+  filters.innerHTML=tabs(['全部','已验证','进行中','待研究'],flt,'flt')
+  filters.querySelector('[data-flt="待研究"]').title='全部尚未得出结论的命题，包含进行中的命题'
+ }
+ for(const b of filters.children)b.setAttribute('aria-current',String(b.dataset.flt===flt))
+ for(const b of el('modes').children)b.setAttribute('aria-current',String(b.dataset.mode===mode))
+ if(seek==='match')rover=matches[0]?.id||''
+ if(seek==='chosen')rover=chosen
+ highlight()
+ if(seek==='match'){
+  mapEl.scrollTo(0,0)
+  if(visible.length>matches.length)showItem(rover)
+ }else if(seek==='chosen')showItem(chosen,false,true)
+ if(restore&&focused!==document.activeElement)showItem(restore,true)
+}
+function resetGraph(){
+ el('family').value=''
+ el('findClaim').value=''
+ flt='全部'
+}
+function locate(focus=false){
+ if(!visible.some(n=>n.id===chosen))resetGraph()
+ map('chosen')
+ if(focus)showItem(chosen,true)
+}
+function changeZoom(step){
+ const center=mapEl.getBoundingClientRect(),items=graphItems()
+ let nearest,dist=Infinity
+ for(const item of items){
+  const b=item.getBoundingClientRect()
+  const d=Math.hypot(b.x+b.width/2-center.x-center.width/2,b.y+b.height/2-center.y-center.height/2)
+  if(d<dist){nearest=item.dataset.pick;dist=d}
+ }
+ zoomStep=step
+ map()
+ if(nearest)showItem(nearest,false,true)
+}
+el('zoomOut').onclick=()=>changeZoom(zoomStep-1)
+el('zoomIn').onclick=()=>changeZoom(zoomStep+1)
+el('zoomReset').onclick=()=>changeZoom(2)
+el('resetGraph').onclick=()=>{resetGraph();zoomStep=2;map('match')}
+el('locate').onclick=()=>locate(true)
+el('returnMap').onclick=()=>{locate(true);el('graphPanel').scrollIntoView({block:'start'})}
+el('findClaim').oninput=el('family').onchange=()=>map('match')
+el('findClaim').onkeydown=e=>{
+ if(e.key==='Enter'&&!e.isComposing&&matches.length){e.preventDefault();choose(matches[0].id)}
+}
+mapEl.addEventListener('keydown',e=>{
+ const item=e.target.closest('.node')
+ if(!item||e.altKey||e.ctrlKey||e.metaKey)return
+ const id=item.dataset.pick,n=model.byId.get(id)
+ const ids=visible.map(n=>n.id)
+ let next
+ switch(e.key){
+  case 'Enter':case ' ':e.preventDefault();choose(id);return
+  case 'ArrowRight':next=n.children.find(l=>ids.includes(l.child))?.child;break
+  case 'ArrowLeft':next=n.parents.find(l=>ids.includes(l.parent))?.parent;break
+  case 'ArrowUp':next=ids[ids.indexOf(id)-1];break
+  case 'ArrowDown':next=ids[ids.indexOf(id)+1];break
+  case 'Home':next=ids[0];break
+  case 'End':next=ids.at(-1);break
+  default:return
+ }
+ e.preventDefault()
+ if(next)showItem(next,true)
+})
+// Touch scrolling stays native. Capture mouse drags only after a small movement.
+let drag=null
+mapEl.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='mouse'||e.button!==0||!mapEl.classList.contains('diagram'))return
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:mapEl.scrollLeft,top:mapEl.scrollTop}
+})
+mapEl.addEventListener('pointermove',e=>{
+ if(drag?.id!==e.pointerId||!(e.buttons&1))return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ if(!drag.active&&Math.hypot(dx,dy)<5)return
+ if(!drag.active){
+  mapEl.setPointerCapture(drag.id)
+  drag.active=true
+  mapEl.classList.add('panning')
+ }
+ mapEl.scrollTo(drag.left-dx,drag.top-dy)
+})
+for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,e=>{
+ if(drag?.id===e.pointerId){drag=null;mapEl.classList.remove('panning')}
+})
+let graphWidth=0
+new ResizeObserver(([entry])=>{
+ const width=Math.round(entry.contentRect.width)
+ if(width===graphWidth||!model)return
+ graphWidth=width
+ cancelAnimationFrame(graphFrame)
+ graphFrame=requestAnimationFrame(()=>{map();if(document.activeElement?.matches('.node'))showItem(rover)})
+}).observe(mapEl)
+const resultId=()=>/^#result=(R[a-f0-9]{32})$/.exec(location.hash)?.[1]
+const claimId=()=>/^#claim=([A-Z][A-Z0-9_-]{1,40})$/.exec(location.hash)?.[1]
+const allResults=()=>[...data.proofs,...(data.withdrawn||[])]
+const linkResult=(id,label)=>/^R[a-f0-9]{32}$/.test(id)?'<a href="#result='+id+'">'+esc(label)+'</a>':'—'
+const linkFile=(url,label)=>typeof url==='string'&&(url.startsWith(repo+'/')||/^\/api\/evidence\/R[0-9a-f]{32}$/.test(url))?
+ '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>':''
+function permanent(v){
+ const url=v?.links?.archive
+ if(typeof url!=='string'||!url)return ''
+ const a=linkFile(url,'永久证据')
+ if(a)return a
+ if(url.startsWith('https://raw.githubusercontent.com/'+repo.split('github.com/')[1]+'/') || /^\/api\/evidence\/R[0-9a-f]{32}\/archive$/.test(url)){
+  return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">永久证据 ↗</a>'
+ }
+ return ''
+}
+function resultLinks(id,label,v){
+ const a=permanent(v)||permanent(model.outcomes.get(id))
+ return linkResult(id,label)+(a?'<span class="permanent">'+a+'</span>':'')
+}
+const detail=(k,v)=>'<div class="row"><span>'+esc(k)+'</span><small>'+v+'</small></div>'
+function evidence(r){
+ const files={spec:'题面',bindings:'适用条件',sources:'源码索引',obligations:'形式义务',admission:'准入证明',proof:'结论证明',model:'模型',vectors:'提交向量',evidence:'证据 JSON'}
+ const links=Object.entries(files).map(([key,label])=>linkFile(r.links?.[key],label)).filter(Boolean)
+ const hashes={subject_hash:'核销主体',report_hash:'核销包',core_hash:'差分规则',run_hash:'执行报告',inputs:'输入全集',trace_hash:'见证轨迹',kernel_hash:'检查源码',comparator_hash:'比对报告',check_hash:'复核报告'}
+ if(permanent(r))links.unshift(permanent(r))
+ const historical=r.active===0
+ const warnings=(historical?'<p class="r">此记录已撤回，以下内容仅供追溯。</p>':'')+(r.issues?.length?'<p class="r">证据缺项 · '+esc(r.issues.join('、'))+'</p>':'')
+ return '<div class="sep"></div><div class="row">'+tag(r.polarity)+linkResult(r.id,'结果固定链接')+'</div>'+warnings+
+  (r.summary?'<div class="fact">'+esc(r.summary)+'</div>':'')+
+  evidenceLineage(r)+detail('远程记录',run(r.run))+detail('差分与变异',esc(r.cases+' 轨迹 · '+r.mutants+' 变异 · '+r.mismatch+' 差异'))+
+  detail('核销审核',esc(r.roles)+' / 7')+detail('核销时间',esc(time(r.verified_at)))+
+  (r.head?detail('候选提交',linkFile(r.links?.candidate,r.head.slice(0,12)))+detail('执行基线',linkFile(r.links?.baseline,r.baseline.slice(0,12))):'')+
+  (links.length?'<div class="evidence-links">'+links.join('')+'</div>':'')+
+  (r.subject_hash?'<details id="hashes"><summary>证据摘要与审核角色</summary>'+detail('结果编号','<code>'+esc(r.id)+'</code>')+
+   Object.entries(hashes).map(([key,label])=>detail(label,'<code>'+esc(r[key]||'缺失')+'</code>')).join('')+
+   detail('角色',esc((r.reviews||[]).map(x=>x.role).join(' · ')))+'</details>':'')
+}
+function archiveBar(){
+ const c=data.counts,a=data.archive
+ const names={runs:'远程运行',controls:'验收记录',digests:'简报',withdrawn:'撤回结果',withdrawnCases:'撤回反例',replays:'回归记录'}
+ const shown=(key)=>fmt(data[key].length)+' / '+fmt(c[key])
+ const msg=el('archiveState'),btn=el('archiveToggle')
+ btn.hidden=!a;el('archiveSave').hidden=!a
+ if(!a){msg.textContent='当前快照不含档案总数。';return}
+ btn.textContent=a.full?'返回近期记录':'读取完整档案'
+ btn.setAttribute('aria-pressed',String(a.full))
+ const visible=a.truncated.map(k=>names[k]||k).join('、')
+ const state=a.issues.length?'校验异常 '+a.issues.join('、'):a.full?(a.complete?'公开档案核对通过':'档案缺项 '+visible):(visible?'已截取 '+visible:'近期快照')
+ msg.className=a.issues.length||(a.full&&!a.complete)?'r':'sub'
+ msg.textContent=state+' · 运行 '+shown('runs')+' · 简报 '+shown('digests')+' · 验收 '+shown('controls')
+ el('certifiedTotals').textContent='历史核销 '+fmt(c.certified)+' · 当前有效 '+fmt(c.proofs)+'（准入 '+fmt(c.admitted)+'、证明 '+fmt(c.proved)+'、证伪 '+fmt(c.refuted)+'、重放 '+fmt(c.replayed)+'） · 撤回 '+fmt(c.withdrawn)
+}
+function strategicCards(snapshot){
+ const byResult=new Map(snapshot.proofs.map(r=>[r.id,r]))
+ const byNode=new Map(snapshot.nodes.map(n=>[n.id,n]))
+ return (snapshot.strategy?.cards||[]).filter(d=>Array.isArray(d.evidence)&&d.evidence.length&&d.evidence.every(p=>{
+  const r=byResult.get(p.result),n=byNode.get(p.claim)
+  return r&&n&&n.result_id===p.result&&r.claim===p.claim&&r.active!==0&&r.run===p.run&&
+   ['PROVED','REFUTED'].includes(r.polarity)&&r.polarity===n.stage&&(!p.polarity||p.polarity===r.polarity)&&
+   !r.issues?.length&&r.roles===7&&r.mismatch===0
+ }))
+}
+function showStrategy(n){
+ const cards=strategicCards(data).sort((a,b)=>Number(b.root===n?.root)-Number(a.root===n?.root)||b.evidence.at(-1).verifiedAt-a.evidence.at(-1).verifiedAt)
+ const panel=el('strategyPanel'),box=el('strategyCards')
+ panel.hidden=!cards.length&&el('withdrawals').hidden
+ const body=cards.map(d=>{
+  const facts=d.facts?.length?d.facts:[{claim:d.claim,text:d.surprise}]
+  const sources=d.evidence.map(p=>{
+   const r=model.outcomes.get(p.result)
+   const inputs=r?.links?.bindings||(p.inputs==='control/bindings/'+p.claim+'.json'&&/^[0-9a-f]{40}$/.test(p.baseline)?repo+'/blob/'+p.baseline+'/'+p.inputs:'')
+   return '<div class="source"><div class="evidence-links">'+[linkResult(p.result,p.claim+' · 核销记录'),run(p.run),permanent(r),linkFile(inputs,'固定输入')].filter(Boolean).join('')+'</div><small>'+esc(p.scope)+'</small></div>'
+  }).join('')
+  return '<article><span class="mono">'+esc(d.claim)+' · '+time(d.evidence.at(-1).verifiedAt)+'</span><h3>'+esc(d.title)+'</h3>'+
+   '<div class="verified"><b>已核销事实</b>'+facts.map(f=>'<p>'+pick(f.claim)+' '+esc(f.text)+'</p>').join('')+'</div>'+
+   '<p><b>兑现限制</b>　'+esc(d.friction)+'</p><div class="proposal"><b>'+esc(d.status||'收益假说待检验')+'</b><p>'+esc(d.hypothesis)+'</p></div>'+
+   '<div class="next">下一步<p>'+esc(d.next)+'</p></div><details><summary>核销依据与适用范围（'+d.evidence.length+'）</summary>'+sources+'</details></article>'
+ }).join('')
+ if(box.lastContent!==body){box.innerHTML=body;box.lastContent=body;box.scrollTop=0}
+ const leads=(data.strategy?.leads||[]).filter(l=>{const x=model.byId.get(l.claim);return x&&!x.result_id&&x.stage==='READY'&&x.scope==='线索待独立准入'})
+ el('leadsPanel').hidden=!leads.length
+ el('leadCount').textContent=leads.length+' 项待独立准入'
+ const list=el('leads'),html=leads.map(l=>'<article>'+pick(l.claim)+'<p>'+esc(l.question)+'</p><div>待核对 · '+esc(l.review)+'</div></article>').join('')
+ if(list.lastContent!==html){list.innerHTML=html;list.lastContent=html}
+}
 function render(){
- const n=data.nodes.find(v=>v.id===chosen)||data.nodes[0],res=data.proofs.find(v=>v.id===n?.result_id)
- const busy=data.runs.filter(active).length,done=data.nodes.filter(v=>v.stage==='PROVED').length,bad=data.nodes.filter(v=>v.stage==='REFUTED').length
- el('metrics').innerHTML=[['研究命题',data.nodes.length,'依赖关系 '+data.links.length,''],['已证明',done,'形式化命题','c'],['已证伪',bad,'完整反例','g'],['在途运行',busy,'并发上限 '+(data.phase===2?8:1),'b'],['待研究',data.queue.filter(v=>!['DONE','OPEN'].includes(v.state)).length,'待核销 '+data.runs.filter(r=>r.state==='PENDING').length,'']].map(([k,v,s,c])=>'<div class="tile"><div>'+k+'</div><strong class="'+c+'">'+v+'</strong><small>'+s+'</small></div>').join('')
+ if(model?.snapshot!==data)graphIndex()
+ const c=data.counts,id=resultId(),explicit=id&&model.outcomes.get(id)
+ const target=explicit?.claim||claimId()||chosen
+ const n=model.byId.get(target)||model.rows[0]
+ chosen=n?.id||''
+ const matches=model.values.get(chosen)||[]
+ const res=explicit||matches.find(v=>v.id===n?.result_id)||matches.find(v=>v.id===n?.admitted)||matches[0]
+ const busy=c.busy??data.runs.filter(active).length,done=c.proved??data.nodes.filter(v=>v.stage==='PROVED').length,bad=c.refuted??data.nodes.filter(v=>v.stage==='REFUTED').length
+ const metrics=[['研究命题',data.nodes.length,'依赖关系 '+data.links.length,''],['已证明',done,'形式化命题','c'],['已证伪',bad,'完整反例','g'],['在途运行',busy,'并发上限 '+(data.phase===2?8:1),'b'],['待研究',data.queue.filter(v=>!['DONE','OPEN','CONFLICT'].includes(v.state)).length,'待核销 '+(c.pending??data.runs.filter(r=>r.state==='PENDING').length),'']]
+ el('metrics').innerHTML=metrics.map(([k,v,s,t])=>'<div class="tile"><div>'+esc(k)+'</div><strong class="'+t+'">'+fmt(v)+'</strong><small>'+esc(s)+'</small></div>').join('')
  el('sha').textContent=data.baseline?'main / '+data.baseline.slice(0,10):'基线待登记'
  el('live').textContent=['部署中','单线程验收','研究队列'][data.phase]+' · '+(data.asof?time(data.asof).slice(-8):'连接正常')
- el('integrity').textContent='固定文件 '+(data.counts.paths||0)+'　核销收据 '+(data.counts.receipts||0)+'　回归 '+(data.counts.replays||0)+'　冲突 '+(data.counts.conflicts||0)
- map()
+ el('integrity').textContent='固定文件 '+(c.paths||0)+'　核销收据 '+(c.receipts||0)+'　回归 '+(c.replays||0)+'　冲突 '+(c.conflicts||0)
+ const sameNode=el('node').dataset.selected===chosen+'|'+(res?.id||'')
+ if(!sameNode)rover=chosen
+ map();archiveBar()
+ if(!sameNode)showItem(chosen)
  const counter=data.counterexamples.find(v=>v.claim===n?.id)
- el('nodebadge').innerHTML=n?tag(n.stage):''
- el('node').innerHTML=n?'<code class="b">'+esc(n.id)+'</code><h3>'+esc(n.title)+'</h3><p>'+esc(n.question)+'</p>'+(counter?'<div class="fact">'+esc(counter.summary)+'</div>':'')+'<div class="sep"></div><div class="row">机制依据<small>'+esc(n.anchor)+'</small></div><div class="row">适用范围<small>'+esc(n.scope)+'</small></div>'+(res?'<div class="row">远程记录 '+run(res.run)+'</div><div class="row">差分与变异<small>'+res.cases+' 轨迹 · '+res.mutants+' 变异 · '+res.mismatch+' 差异</small></div><div class="row">已核销审核<small>'+res.roles+' / 7</small></div>':'')+(counter?'<div class="row">反例摘要<code class="mono">'+esc(counter.trace_hash.slice(0,14))+'</code></div>':'')+(n.reason?'<p>'+esc(n.reason)+'</p>':''):empty('尚无节点')
- el('digests').innerHTML=data.digests.map(d=>'<article><span class="mono">'+esc(d.claim)+' · '+time(d.created)+'</span><h3>'+esc(d.name)+'</h3><p>'+esc(d.body)+'</p><div>下一步 · '+esc(d.next_move)+'</div></article>').join('')||empty('暂无已核销的战略发现')
- el('tabs').innerHTML=tabs(['远程运行','定理','反例','队列'],tab,'tab')
+ const missing=(id&&!explicit)||(claimId()&&claimId()!==chosen)
+ const node=el('node'),open=sameNode&&el('hashes')?.open
+ const offset=sameNode?node.scrollTop:0
+ node.dataset.selected=chosen+'|'+(res?.id||'')
+ el('nodebadge').innerHTML=n&&!missing?tag(n.scope==='线索待独立准入'&&!n.result_id?'线索待独立准入':n.display):''
+ const other=matches.filter(v=>v.id!==res?.id).map(v=>linkResult(v.id,status[v.polarity]+' · #'+v.run))
+ const content=missing?empty(id&&data.archive&&!data.archive.full?'当前快照未列出此结果，正在核对档案。':'档案中没有此记录。'):
+  n?'<a href="#claim='+esc(n.id)+'"><code>'+esc(n.id)+'</code></a><h3>'+esc(n.title)+'</h3><p>'+esc(n.question)+'</p>'+
+  lineage(n)+detail('机制依据',esc(n.anchor))+detail('适用范围',esc(n.scope))+(n.reason?'<p>'+esc(n.reason)+'</p>':'')+
+  (!res?.summary&&counter?'<div class="fact">'+esc(counter.summary)+'</div>':'')+
+  (res?evidence(res):'')+(other.length?'<div class="sep"></div><small>本题其他有效记录</small><div class="evidence-links">'+other.join('')+'</div>':''):empty('尚无节点')
+ if(node.lastContent!==content){
+  node.innerHTML=content
+  node.lastContent=content
+  if(open&&el('hashes'))el('hashes').open=true
+ }
+ node.scrollTop=offset
+ showStrategy(n)
+ el('digests').innerHTML=data.digests.map(d=>'<article><span class="mono">'+linkResult(d.id,d.claim)+' · '+time(d.created)+'</span><h3>'+esc(d.name)+'</h3><p>'+esc(d.body)+'</p><div>下一步 · '+esc(d.next_move)+'</div></article>').join('')||empty('暂无已核销的战略发现')
+ const options=['远程运行','有效核销','定理','反例','回归','队列','验收']
+ if(data.archive?.full&&data.withdrawn.length)options.push('已撤回')
+ if(!options.includes(tab))tab='远程运行'
+ const tabsEl=el('tabs')
+ if(tabsEl.children.length!==options.length)tabsEl.innerHTML=tabs(options,tab,'tab')
+ for(const option of tabsEl.children)option.setAttribute('aria-current',String(option.dataset.tab===tab))
  let title,rows
- if(tab==='远程运行'){title=['命题','任务','状态','诊断','Actions','时间'];rows=data.runs.map(v=>[pick(v.claim),esc(v.variant==='NORMAL'?v.phase:v.variant),tag(v.state),'<code>'+esc(v.code||'—')+'</code>',run(v.run),time(v.created)])}
- if(tab==='定理'){title=['命题','结论','差分轨迹','审核','Actions'];rows=data.proofs.filter(x=>x.polarity==='PROVED').map(v=>[pick(v.claim),tag(v.polarity),v.cases,v.roles,run(v.run)])}
- if(tab==='反例'){title=['命题','已重放反例','时间'];rows=data.counterexamples.map(v=>[pick(v.claim),esc(v.summary),time(v.created)])}
- if(tab==='队列'){title=['命题','优先级','阶段','状态'];rows=data.queue.map(v=>[pick(v.claim),v.rank,esc(v.phase),tag(v.state)])}
- el('records').innerHTML=table(title,rows)
+ if(tab==='远程运行'){title=['命题','任务','状态','诊断','Actions','证据','时间'];rows=data.runs.map(v=>[pick(v.claim),esc(v.variant==='NORMAL'?v.phase:v.variant),tag(v.state),'<code>'+esc(v.code||'—')+'</code>',run(v.run),resultLinks(v.result_id,v.active===0?'已撤回':'查看',v),time(v.created)])}
+ if(['定理','有效核销','已撤回'].includes(tab)){
+  const list=tab==='已撤回'?data.withdrawn:tab==='定理'?data.proofs.filter(x=>x.polarity==='PROVED'):data.proofs
+  title=['命题','结论','差分轨迹','审核','Actions','证据','时间'];rows=list.map(v=>[pick(v.claim),tag(v.polarity),fmt(v.cases),fmt(v.roles),run(v.run),resultLinks(v.id,'查看',v),time(v.verified_at)])
+ }
+ if(tab==='反例'){title=['命题','证据','反例摘要','时间'];rows=data.counterexamples.map(v=>[pick(v.claim),resultLinks(v.origin,'查看',v),esc(v.summary),time(v.created)])}
+ if(tab==='回归'){title=['结果','回归处置','反例编号'];rows=(data.replays||[]).map(v=>[resultLinks(v.result,'查看',v),esc(v.disposition),esc(v.regression)])}
+ if(tab==='队列'){title=['命题','优先级','阶段','状态'];rows=data.queue.map(v=>[pick(v.claim),fmt(v.rank),esc(v.phase),tag(v.state)])}
+ if(tab==='验收'){title=['验收阶段','时间'];rows=data.controls.map(v=>[esc(v.kind),time(v.created)])}
+ const records=el('records'),body=table(title,rows)
+ if(records.lastContent!==body){
+  records.innerHTML=body
+  records.lastContent=body
+  if(records.dataset.tab!==tab)records.scrollTo(0,0)
+  records.dataset.tab=tab
+ }
  const meter=(v,t)=>'<progress value="'+Number(v)+'" max="'+Number(t)+'"></progress>'
  el('budget').innerHTML=table(['问题族','已核销 token 额度','在途保留','已核销计算秒','在途保留'],data.budgets.map(b=>['<code>'+esc(b.root)+'</code>',fmt(b.tokens_spent)+' / '+fmt(b.token_limit)+'<br>'+meter(b.tokens_spent,b.token_limit),fmt(b.token_hold),fmt(b.cpu_spent)+' / '+fmt(b.cpu_limit)+'<br>'+meter(b.cpu_spent,b.cpu_limit),fmt(b.cpu_hold)]))
 }
@@ -92,11 +885,71 @@ async function api(path,body){
  const r=await fetch('/api/'+path,{cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})})
  const j=await r.json();if(!r.ok)throw new Error(j.error);return j
 }
-async function me(){
- try{const r=await api('me');owner=r.owner;el('mode').textContent=owner?'所有者':'只读';el('send').textContent=owner?'记录方向':waiting?'检查连接':'连接所有者';if(waiting&&owner){el('connection').textContent='本浏览器已获授权，有效期 14 天。';waiting=false}}catch{}
+function limitsText(limits){
+ const parts=Object.entries(limits?.weights||{}).map(([root,w])=>root.replace(/^ROOT-/,'')+' × '+(Number(w)/10000).toLocaleString('zh-CN'))
+ if(!parts.length)parts.push('未匹配已上线题族，排序不变')
+ if(limits?.multiple)parts.push('目标 '+limits.multiple+' 倍')
+ return parts.join('，')
 }
-async function refresh(){try{data=await api('state');render();if(waiting)await me()}catch{el('live').textContent='连接中断 · 显示上次快照'}}
-el('refresh').onclick=refresh
+let directionRequest=0
+async function showDirections(){
+ const box=el('pendingDirections'),seq=++directionRequest
+ if(!owner){box.hidden=true;box.textContent='';return}
+ try{
+  const {wave,pending}=await api('directions')
+  if(!owner||seq!==directionRequest)return
+  box.hidden=!pending.length
+  box.innerHTML=pending.length?'<b>第 '+esc(wave)+' 轮偏好</b><p>同一题族以最后一条为准。开轮前可撤销。</p>'+pending.map(p=>'<div class="row"><span>'+esc(limitsText(p.limits))+'</span><button data-revoke="'+esc(p.id)+'" aria-label="撤销 '+esc(limitsText(p.limits))+'">撤销</button></div>').join(''):''
+ }catch{if(seq===directionRequest){box.hidden=true;box.textContent=''}}
+}
+el('pendingDirections').onclick=async e=>{
+ const btn=e.target.closest('[data-revoke]')
+ if(!btn||!owner)return
+ btn.disabled=true
+ try{
+  const id=btn.dataset.revoke,reply=await api('direction',{revoke:id})
+  if(reply.revoked!==id)throw new Error('REVOKE_UNCONFIRMED')
+  el('connection').textContent='已撤销这条偏好。'
+ }catch{el('connection').textContent='未确认撤销。请核对当前轮次及所有者会话。'}
+ finally{btn.disabled=false;await showDirections()}
+}
+async function me(){
+ try{const r=await api('me');owner=r.owner;el('mode').textContent=owner?'所有者':'只读';el('send').textContent=owner?'记录方向':waiting?'检查连接':'连接所有者';if(waiting&&owner){el('connection').textContent='本浏览器已获授权，有效期 14 天。';waiting=false}await showDirections()}catch{owner=false;el('mode').textContent='只读';el('send').textContent='连接所有者';await showDirections()}
+}
+let refreshSequence=0
+async function refresh(full=!!data.archive?.full){
+ const seq=++refreshSequence
+ el('archiveToggle').disabled=true
+ try{
+  let next=await api(full?'state?archive=1':'state')
+  if(seq!==refreshSequence)return
+  if(full&&!next.archive?.full)throw new Error('ARCHIVE_UNAVAILABLE')
+  if(!full&&next.archive&&resultId()&&!next.proofs.some(r=>r.id===resultId())){
+   next=await api('state?archive=1')
+   if(seq!==refreshSequence)return
+   if(!next.archive?.full)throw new Error('ARCHIVE_UNAVAILABLE')
+  }
+  if(next.asof<data.asof)return
+  const current=new Set(strategicCards(next).flatMap(d=>d.evidence.map(p=>p.result)))
+  const gone=strategicCards(data).flatMap(d=>d.evidence.filter(p=>!current.has(p.result)).map(p=>p.claim))
+  const notice=el('withdrawals')
+  notice.hidden=!gone.length
+  notice.textContent=gone.length?gone.join('、')+' 的原核销依据在本次战略简报中已停止引用。请查看相关节点的当前状态。':''
+  data=next;render();if(waiting||owner)await me()
+ }catch{
+  if(seq===refreshSequence){
+   el('live').textContent='读取失败 · 保留上次快照'
+   if(resultId()&&!allResults().some(r=>r.id===resultId())){el('node').lastContent='';el('node').innerHTML=empty('暂时无法核对历史记录，请刷新重试。')}
+  }
+ }finally{if(seq===refreshSequence)el('archiveToggle').disabled=false}
+}
+el('refresh').onclick=()=>refresh()
+el('archiveToggle').onclick=()=>{
+ if(data.archive?.full&&resultId()&&!data.proofs.some(r=>r.id===resultId())){
+  history.replaceState(null,'',chosen?'#claim='+chosen:location.pathname)
+ }
+ refresh(!data.archive?.full)
+}
 el('note').oninput=()=>{el('char').textContent=el('note').value.length+' / 280'}
 el('send').onclick=async()=>{
  const m=el('connection'),s=el('note').value.trim();el('send').disabled=true
@@ -107,12 +960,39 @@ el('send').onclick=async()=>{
   m.innerHTML='10 分钟内打开 <a target="_blank" rel="noopener" href="'+repo+'/actions/workflows/owner.yml">GitHub 所有者验证 ↗</a>，选 main 运行并填入本页配对码。<br><code>'+esc(code)+'</code>'
  }else{
   if(!s){m.textContent='请先写下研究方向。';return}
-  await api('direction',{body:s});m.textContent='方向已记录，将用于下一轮排序。';el('note').value='';el('note').oninput()
+  const reply=await api('direction',{body:s});m.textContent='已记录。'+limitsText(reply.limits)+'。';await showDirections();el('note').value='';el('note').oninput()
  }
  }catch{m.textContent='提交未完成，请检查会话和输入。';await me()}finally{el('send').disabled=false}
 }
-document.addEventListener('click',e=>{const p=e.target.closest('[data-tab],[data-pick],[data-flt]');if(!p)return
- if(p.dataset.pick)chosen=p.dataset.pick;if(p.dataset.tab)tab=p.dataset.tab;if(p.dataset.flt)flt=p.dataset.flt;render()})
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.hasAttribute('data-pick')){chosen=e.target.dataset.pick;render()}})
-render();me();setInterval(()=>{if(!document.hidden)refresh()},30000)
+function navigateToSelection(scroll=false){
+ const id=resultId()
+ render()
+ if(id&&data.archive&&!data.archive.full&&!model.outcomes.has(id))refresh(true)
+ if(!scroll)return
+ rover=chosen
+ highlight()
+ showItem(chosen)
+ const panel=el('detailPanel')
+ if(narrow.matches||panel.getBoundingClientRect().top<0||panel.getBoundingClientRect().top>innerHeight-100){
+  panel.scrollIntoView({block:'start'})
+ }
+}
+function choose(id){
+ if(!model.byId.has(id))return
+ const hash='#claim='+id
+ if(location.hash===hash)navigateToSelection(true)
+ else location.hash=hash
+}
+window.addEventListener('hashchange',()=>navigateToSelection(true))
+document.addEventListener('click',e=>{
+ const p=e.target.closest('[data-tab],[data-pick],[data-flt],[data-mode],a[href^="#"]')
+ if(!p)return
+ if(p.dataset.pick){choose(p.dataset.pick);return}
+ if(p.dataset.tab){tab=p.dataset.tab;render();return}
+ if(p.dataset.flt){flt=p.dataset.flt;map('match');return}
+ if(p.dataset.mode){mode=p.dataset.mode;map('chosen');return}
+ if(p.hash===location.hash&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();navigateToSelection(true)}
+})
+navigateToSelection(!!(claimId()||resultId()));me()
+setInterval(()=>{if(!document.hidden&&!el('archiveToggle').disabled)refresh()},30000)
 </script></body></html>

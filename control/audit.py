@@ -10,14 +10,29 @@ def verify():
     spec=load(C/'spec'/f'{i}.json');route=load(C/'routes'/f'{i}.json');dom=load(C/'bindings'/f'{i}.json')
     pol=load(C/'policy.json');roles=load(C/'roles.json');src={w['id']:w for w in load(C/'sources.json')}
     check('claim',spec);check('route',route)
+    if i=='LP-JOINT':
+        require(spec['kind']=='EXISTS' and spec['target']=='LPJoint.joint' and 'def joint : Prop :=\n  ∃ x y : Nat, legal x y ∧' in j['parts']['Model.lean'],'TARGET_QUANTIFIER')
+    else:
+        edition=C/'editions'/f'{i}.json'
+        require(spec['kind']==(load(edition).get('kind','FORALL') if edition.exists() else 'FORALL'),'TARGET_QUANTIFIER')
     require(m['claim']==i and spec['root']==m['root']==a['root'] and h(spec)==route['parent_digest'] and spec['claim']==route['parent'] and route['scope_digest']==h(dom)==spec['domain_digest'],'DOMAIN_DRIFT')
     require(route['mode']=='DIRECT' and not route['edges'] and route['compose'] is None and route['obligation_digest']==h(load(C/'obligations.json')[i]),'COMPOSITION')
     require(h(dom['observations'])==spec['observation_digest'] and spec['quantifier_digest']==h(dom['quantifiers']) and h([dom['roles'],dom['controls']])==spec['visibility_digest'],'VISIBILITY')
     require(len(spec['assumptions'])==len(dom['external'])+len(dom['scope_conditions']) and spec['transfer']=='UNRELATED' and not spec['deployment_attestation'],'PREMISE_DRIFT')
     require(h([src[n] for n in dom['anchors']])==spec['sources_digest']==a['source'],'SOURCE_MISMATCH')
     for n in dom['anchors']:
-        require(h((C/'refs'/(n+'.sol')).read_bytes())==src[n]['raw_sha256'],'SOURCE_BODY')
-    require(dom['entry'] in raw['programs'] and ('0.6.6' if family=='RT' else '0.7.6') in raw['compiler'],'EXECUTABLE_REFERENCE')
+        if family=='BA':
+            lock=load(C/'refs/BA.lock.json');item=next(q for q in lock['sources'] if q['id']==n)
+            require(item['raw_sha256']==src[n]['raw_sha256'] and item['url']==src[n]['url'] and item['excerpts'],'RULE_SOURCE')
+            require(h((C/'refs/BA.sol').read_bytes())==lock['fixture_sha256']==raw['source'] and h((C/'refs/BA.lock.json').read_bytes())==raw['files']['BA.lock.json'],'RULE_PIN')
+        elif family=='LP' and n=='LP03':
+            require(h((C/'refs/LP/lp/SqrtPriceMath.sol').read_bytes())==src[n]['raw_sha256'],'LP_SECONDARY')
+        else:require(h((C/'refs'/(n+'.sol')).read_bytes())==src[n]['raw_sha256'],'SOURCE_BODY')
+    require(dom['entry'] in raw['programs'] and ({'RT':'0.6.6','WQ':'0.8.9'}.get(family,'0.7.6')) in raw['compiler'],'EXECUTABLE_REFERENCE')
+    if family=='WQ':require(raw['files']['WQ03.sol']==src['WQ03']['raw_sha256'] and len(v['rows'])==441,'QUEUE_SOURCE')
+    if family=='LP':
+        require(raw['files']['lp/SwapMath.sol']==src['LP02']['raw_sha256'] and raw['files']['lp/SqrtPriceMath.sol']==src['LP03']['raw_sha256'],'LP_SOURCE')
+        require(len([w for w,z in zip(v['rows'],v['expected']) if z[0]])==10 and len(v['rows'])>=128,'LP_PATHS')
     if family=='ST':
         require(raw['files']['staker/UniswapV3Staker.sol']==src['ST03']['raw_sha256'] and raw['files']['staker/libraries/RewardMath.sol']==src['ST02']['raw_sha256'],'STAKER_PIN')
     if family=='RT':require(raw['files']['RT02.sol']==src['RT02']['raw_sha256'],'ROUTER_PIN')
@@ -45,7 +60,14 @@ def verify():
     require(h([a['source'],spec['model_digest'],dom,load(C/'obligations.json')[i],pol,roles])==a['core'],'CORE_SCOPE')
     for r in m['regressions']:
         require(r['trace_hash']==h(v['mandatory']),'COUNTEREXAMPLE_NOT_REPLAYED')
-    if a['parent']:require(m['parent'] and len(m['regressions'])>0,'NO_VALID_PARENT')
+    if a['parent']:
+        require(m['parent'] and (a['requires']!='REFUTED' or any(r['claim']==a['parent'] for r in m['regressions'])),'NO_VALID_PARENT')
+        base=metadata(a['parent'])
+        if base['family']==family:
+            original=(C/'models'/(base.get('model',family)+'.lean')).read_bytes()
+            require(j['parts']['Model.lean'].encode().startswith(original),'PARENT_MODEL_DRIFT')
+    if i in ('LQ-EDGE','PF-BOUND','RT-FEES','ST-CASH'):
+        require('Task.negation' in k['targets'] and len(m['regressions'])>0,'PREMISE_OR_REGRESSION_LOST')
     if m['phase'] in ('PROVE','REFUTE'):require(m['phase']==a['goal'],'DIRECTION')
     require(m['phase']=='ADMIT' or m['prior'],'NO_ADMIT')
     require(m['reservation']>0 and now_s()<m['expires'],'LEASE_EXPIRY')
@@ -59,9 +81,11 @@ def build():
     ref={'mode':'BYTECODE','source_digest':source,'artifact_digest':h(raw['programs']),'build_lock':pins['control/refs/package-lock.json'],'fixture_digest':h(raw['setup']),'evm_fork':raw['fork'],'reference_entry':dom['entry'],'vector_provenance':None}
     strata=[dict(id=name,min_in_scope=32,obligations=[name,'JOINT'] if name!='REVERT' or j['family'] in ['ST','LQ'] else ['CONTROL','JOINT']) for name in pol['mandatory']]
     mutations=[dict(id=z[0],field=dom['observations'][z[2]],trigger_vector=z[3],expected='STATE') for z in v['mutations']]
-    d=dict(schema='diff/2',id='D-'+i,claim_digest=h(spec),reference=ref,step=spec['step'],model_digest=spec['model_digest'],generator_digest=pins['control/diff.py'],seed_commit=m['commit'],
-           observation_digest=spec['observation_digest'],domain_digest=h(dom),runner_digest=pins['control/refs/run.cjs'],codec_reference=pins['control/refs/run.cjs'],
-           codec_model=pins['control/diff.py'],codec_vectors=pins['control/kernel.py'],trace_format='trace/2',max_steps=64,required_fields=pol['fields'],field_universe_digest=h([dom['observations'],pol['fields']]),
+    harness=[(path,val) for path,val in sorted(pins.items()) if path.startswith('control/refs/') or path in {'control/diff.py','control/diff_extra.py','control/LP_diff.py','control/wq_decode.py'}]
+    reference_lock=h(harness)
+    d=dict(schema='diff/2',id='D-'+i,claim_digest=h(spec),reference=ref,step=spec['step'],model_digest=spec['model_digest'],generator_digest=reference_lock,seed_commit=m['commit'],
+           observation_digest=spec['observation_digest'],domain_digest=h(dom),runner_digest=reference_lock,codec_reference=reference_lock,
+           codec_model=reference_lock,codec_vectors=pins['control/kernel.py'],trace_format='trace/2',max_steps=64,required_fields=pol['fields'],field_universe_digest=h([dom['observations'],pol['fields']]),
            compared_field_digest=h([dom['observations'],spec['economic_endpoint']]),behavior_partition_digest=h(dom['controls']),projection_bijection='Task.trace0',exclusions=[],
            strata=strata,mutants=mutations,max_mismatch=0,regression_set_digest=h(m['regressions']),retained_set_digest=h(m['priorSeeds']),agreement='Task.trace0')
     check('diff',d)

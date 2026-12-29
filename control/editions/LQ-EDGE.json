@@ -1,0 +1,118 @@
+{
+  "id": "LQ-EDGE",
+  "title": "清算跳降的唯一极值",
+  "question": "在指定整美元网格中，最少恢复额的跳点及所有本金对的最大罚金降幅是多少？",
+  "headline": "3112 允许保留最低余债",
+  "summary": "偶数本金低于 3112 必须在第二笔清债，达到 3112 后最少再付本金的 5/28 向上取整。3110 到 3112 的罚金从 248.80 降至 168.96，降幅 79.84 为唯一全域最大值。",
+  "next": "把余额指数和逐步取整引入恢复判定。",
+  "goal": "PROVE",
+  "target": "edgeLaw",
+  "priority": 99,
+  "keywords": [
+    "清算",
+    "跳点",
+    "余额"
+  ],
+  "family": "LQ",
+  "model": "LQ-EDGE",
+  "domain": {
+    "name": "Liquidation",
+    "versions": "Aave V3 origin 5431379",
+    "anchors": [
+      "LQ02",
+      "LQ03"
+    ],
+    "entry": "Liquid",
+    "scope": "Aave 清算守卫摘录 · 精确指数折算 · 801 个偶数本金",
+    "quantifiers": [
+      "forall even principals in 2000..3600",
+      "forall actual whole second repayments",
+      "all ordered principal pairs and sharp equality"
+    ],
+    "units": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+    "external": [
+      "single debt and collateral",
+      "eligible liquidation",
+      "constant unit prices after shock",
+      "no fee split, fixed indices",
+      "LTV=85%,LT=90%,bonus=8%",
+      "exact scaled token conversions; no incidental indexed rounding"
+    ],
+    "scope_conditions": [
+      "even 2000..3600",
+      "initial collateral=1.09d, price moves 1.10 to 1",
+      "first maximal",
+      "second least whole-dollar legal recovery",
+      "both residuals at least 1000 unless fully closed"
+    ],
+    "roles": [
+      "borrower",
+      "liquidator"
+    ],
+    "endpoint": [
+      "Borrower",
+      "Quote",
+      "SeizurePenalty",
+      "secondCall",
+      "InitialDebt",
+      "cents"
+    ],
+    "observations": [
+      "guard",
+      "first",
+      "remainingDebt",
+      "collateralCents",
+      "healthy",
+      "penaltyCents"
+    ],
+    "controls": [
+      "dust",
+      "residual exactly 1000",
+      "cap",
+      "exit",
+      "below recovery",
+      "3110 full",
+      "3112 partial",
+      "any increasing pair including nonadjacent",
+      "CAP only restricts actual payment"
+    ],
+    "witness": [
+      [
+        2800,
+        1400
+      ],
+      [
+        3360,
+        600
+      ],
+      [
+        2800,
+        500
+      ],
+      [
+        3360,
+        680
+      ],
+      [
+        3360,
+        681
+      ],
+      [
+        3360,
+        599
+      ],
+      [
+        2800,
+        1401
+      ]
+    ],
+    "risk": "仅比较给定代偿规则下的借款人损失，不假设清算人选择概率。"
+  },
+  "anchor_kind": "CODE",
+  "entry": "Liquidation.admissible",
+  "negation": "Liquidation.edgeLawFailure",
+  "engine": "evm",
+  "parent": "LQ",
+  "relation": "REVISION",
+  "requires": "REFUTED"
+}

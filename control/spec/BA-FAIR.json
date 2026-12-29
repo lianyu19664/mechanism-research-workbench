@@ -1,0 +1,160 @@
+{
+  "schema": "claim/2",
+  "claim": "BA-FAIR@1",
+  "root": "ROOT-BA",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "合并报价通过逐方向筛选且中选，原订单的收款是否总能维持？",
+  "economic_endpoint": {
+    "actor": "Seller-A",
+    "asset": "Y",
+    "event": "WinningBidShortfall",
+    "usability": "LEDGER_ONLY",
+    "horizon": "AuctionSelection",
+    "comparator": "SingleDirectionA",
+    "minimum_effect": "1",
+    "unit": "ThirdOfY"
+  },
+  "primary_anchor": {
+    "source_id": "BA03",
+    "uri": "https://docs.cow.fi/cow-protocol/reference/core/auctions/competition-rules",
+    "version": "CoW BA03/BA04 · services a43632e1551cd53767703e62285b6ca9f235fdae",
+    "locator": "UDCP、按方向筛选",
+    "raw_sha256": "37128b1e3c7ef11b24fb6224bdfc3ae6e6f8baa5b9050eabd691e9aa50c79d74",
+    "kind": "RULE"
+  },
+  "sources_digest": "877b639cfaac24db3fffc0db3f2591502bd65090da856f68147075b1f6085c2c",
+  "model_digest": "4f0a4c2dcc6f3b2d64904b04b36c8eb5b7aa2866e2d9f1fe64dd9d0751dd8eaa",
+  "domain_digest": "3e5fc657b021d723647c6b9ad1e787c84d45db2e2c3d1d97928e3d0b1e485cf1",
+  "typed_ir_digest": "b2d27e8dc0fea67718c4fa1d48c3c3fa7d542b399b0c1fe3cb4d1138dd96157f",
+  "quantifier_digest": "5e8441d2681176ab8401e8c4a4b134682affe9432492686610111417b8850bdd",
+  "visibility_digest": "96d1715da6add99bcde807081ce16909a1e6d8d85efa81ce7c8bcca3a755e1c7",
+  "unit_clock_digest": "5861e53ac49d074f2443d6d0c769c69d07f678eb62f7516642f82506684f3ae5",
+  "step": "BatchFair.step",
+  "entry": "BatchFair.admissible",
+  "target": "BatchFair.noHarm",
+  "negation": "BatchFair.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "BatchFair.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "BatchFair.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "BatchFair.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "BatchFair.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "BatchFair.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "predicate": "BatchFair.SCOPE6",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "BatchFair.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "BatchFair.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "BatchFair.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "BatchFair.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E5",
+      "predicate": "BatchFair.EXTERNAL5",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E6",
+      "predicate": "BatchFair.EXTERNAL6",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "T and ref in whole Y. Each integer payment and score field is in thirds of Y. Flags are 0 or 1.",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "02d47f2bffd74ce0c20c4e65bf810e9d729261f8e80ad4094464c6314ce2137d",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "446d7ddb8e71c1450af8ae9a5489f175fca4c2b6451521e8bcf34d31c92e4d34",
+  "payoff_bridge_digest": "0a401a638568fe97dd794647c014c39423a40a2d25ddb9da86ef93f85e886037",
+  "budget": {
+    "root": "ROOT-BA",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

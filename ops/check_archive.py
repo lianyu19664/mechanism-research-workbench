@@ -1,0 +1,193 @@
+"""Check a public /api/state?archive=1 snapshot on stdin or in a JSON file.
+
+Only public metadata is checked. This does not fetch GitHub files, replay a
+workflow, authenticate private signatures or establish a Lean conclusion.
+Exit 0 means a consistent complete public projection, 2 a preview, 1 an error.
+"""
+import argparse
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+REPO = "https://github.com/lianyu19664/mechanism-research-workbench"
+ROLES = {"R_MAP", "R_TRACE", "R_LOGIC", "D_CLOSE", "D_GAIN", "VALUE", "JUDGE"}
+GOALS = {"ADMIT": "ADMITTED", "PROVE": "PROVED", "REFUTE": "REFUTED", "REPLAY": "REPLAYED"}
+SETS = ("nodes", "links", "runs", "budgets", "queue", "digests", "proofs", "withdrawn",
+        "controls", "counterexamples", "withdrawnCases", "replays")
+HASHES = ("subject_hash", "report_hash", "spec_digest", "core_hash", "run_hash", "reference",
+          "trace_hash", "source", "inputs", "kernel_hash", "comparator_hash", "check_hash")
+
+
+def unique_object(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError("duplicate JSON key")
+        obj[key] = value
+    return obj
+
+
+def matches(pattern, value):
+    return isinstance(value, str) and re.fullmatch(pattern, value) is not None
+
+
+def expected_links(r):
+    candidate = REPO + "/blob/" + r["head"] + "/submission/"
+    base = REPO + "/blob/" + r["baseline"] + "/control/"
+    links = {
+        "result": "/#result=" + r["id"], "evidence": "/api/evidence/" + r["id"],
+        "run": REPO + "/actions/runs/" + r["run"], "candidate": REPO + "/commit/" + r["head"],
+        "baseline": REPO + "/commit/" + r["baseline"], "spec": base + "spec/" + r["claim"] + ".json",
+        "bindings": base + "bindings/" + r["claim"] + ".json", "sources": base + "sources.json",
+        "obligations": base + "obligations.json", "admission": candidate + "Admission.lean",
+        "model": candidate + "Model.lean", "vectors": candidate + "vectors.json",
+    }
+    if r["phase"] != "ADMIT":
+        links["proof"] = candidate + "Proof.lean"
+    return links
+
+
+def check(doc):
+    errors = []
+    partial = []
+    counts = doc["counts"]
+    archive = doc.get("archive")
+    summary = {
+        "asof": doc.get("asof"), "visibleRuns": len(doc["runs"]),
+        "visibleCertifiedRuns": sum(r["state"] == "CERTIFIED" for r in doc["runs"]),
+        "activeByPolarity": dict(sorted(Counter(p["polarity"] for p in doc["proofs"]).items())),
+        "historicalCertified": counts.get("certified"),
+    }
+
+    def require(test, message):
+        if not test:
+            errors.append(message)
+
+    def keyed(values, key):
+        table = {value[key]: value for value in values}
+        require(len(table) == len(values), "DUPLICATE_" + key)
+        return table
+
+    def result_check(r):
+        rid = r["id"]
+        require(matches(r"R[0-9a-f]{32}", rid) and matches(r"[A-Z][A-Z0-9_-]{1,40}", r["claim"])
+                and matches(r"[0-9]+", r["run"]), "IDENTITY " + rid)
+        require(all(matches(r"[0-9a-f]{40}", r[k]) for k in ("baseline", "head")), "COMMIT " + rid)
+        require(all(matches(r"[0-9a-f]{64}", r[k]) for k in HASHES), "DIGEST " + rid)
+        require(r["links"] == expected_links(r), "PERMALINK " + rid)
+        require(r["phase"] in GOALS and GOALS[r["phase"]] == r["polarity"] and
+                r["variant"] == "NORMAL" and r["job_state"] == "ALL_GREEN" and
+                (r["state"] == "CERTIFIED" or (r["state"] == "CONFLICT" and r["active"] == 0)),
+                "CERTIFICATION " + rid)
+        require(r["issues"] == [] and r["mismatch"] == 0 and r["cases"] >= 128 and
+                r["mutants"] >= 6 and len(r["coverage"]) >= 4 and
+                all(type(v) is int and v >= 32 for v in r["coverage"]), "DIFF " + rid)
+        reviews = r["reviews"]
+        require(len(reviews) == r["roles"] == len(ROLES) and {w["role"] for w in reviews} == ROLES
+                and all(w["bound"] == w["verified"] == 1 and 0 < w["consumed"] <= doc["asof"]
+                        and w["evidence"] == r["run_hash"] for w in reviews), "REVIEWS " + rid)
+        run = by_run.get(r["run"])
+        require(run and run["result_id"] == rid and run["code"] == r["polarity"] and
+                run["finished"] and all(run[k] == r[k] for k in
+                ("claim", "phase", "state", "variant", "active", "attempt")), "RUN " + rid)
+        if r["phase"] != "ADMIT":
+            prior = subjects.get(r["prior"])
+            require(prior and prior["polarity"] == "ADMITTED" and prior["claim"] == r["claim"] and
+                    prior["baseline"] == r["baseline"] and prior["core_hash"] == r["core_hash"]
+                    and (not r["active"] or prior["active"]), "PRIOR " + rid)
+        else:
+            require(r["prior"] is None, "UNEXPECTED_PRIOR " + rid)
+        if r["parent_result"]:
+            parent = results.get(r["parent_result"])
+            require(parent and (parent["claim"], r["claim"]) in routes and
+                    (not r["active"] or parent["active"]), "PARENT " + rid)
+
+    if not archive:
+        partial.append("LEGACY_STATE_NO_TOTALS_OR_COMMIT_LINKS")
+    elif not archive.get("full"):
+        partial.append("PREVIEW_REQUEST_ARCHIVE_1")
+        partial.extend(archive["truncated"])
+        require(not archive["complete"] and not archive["issues"], "PREVIEW_STATUS")
+    else:
+        require(archive["schema"] == "archive/1" and archive["full"] is True and
+                archive["complete"] is True and archive["truncated"] == [] and
+                archive["issues"] == [], "ARCHIVE_STATUS")
+        require(doc["phase"] in (1, 2) and matches(r"[a-f0-9]{40}", doc["baseline"]) and
+                counts["paths"] > 27, "BASELINE")
+        for key in SETS:
+            require(isinstance(doc[key], list) and type(counts[key]) is int and
+                    len(doc[key]) == counts[key], "COUNT_" + key)
+        for kind in GOALS.values():
+            require(counts[kind.lower()] == summary["activeByPolarity"].get(kind, 0), "COUNT_" + kind)
+        require(sum(counts[k.lower()] for k in GOALS.values()) == counts["proofs"], "ACTIVE_TOTAL")
+        require(summary["visibleCertifiedRuns"] == counts["certified"], "CERTIFIED_TOTAL")
+        states = Counter(v["state"] for v in doc["runs"])
+        require(states["PENDING"] == counts["pending"] and
+                sum(states[x] for x in ("RUNNING", "PENDING", "QUEUED")) == counts["busy"], "BUSY_TOTAL")
+        require(all(r["active"] == 1 for r in doc["proofs"]) and
+                all(r["active"] == 0 for r in doc["withdrawn"]), "ACTIVE_FLAG")
+        all_rows = doc["proofs"] + doc["withdrawn"]
+        results = keyed(all_rows, "id")
+        subjects = keyed(all_rows, "subject_hash")
+        by_run = keyed([r for r in doc["runs"] if r["run"] is not None], "run")
+        nodes = keyed(doc["nodes"], "id")
+        routes = {(v["parent"], v["child"]) for v in doc["links"]}
+        require(len(routes) == len(doc["links"]) and all(a in nodes and b in nodes and a != b
+                for a, b in routes), "ROUTE_LINK")
+        require(set(keyed(doc["queue"], "claim")) == set(nodes), "QUEUE_COVERAGE")
+        roots = keyed(doc["budgets"], "root")
+        require(all(n["root"] in roots for n in doc["nodes"]), "BUDGET_COVERAGE")
+        require(len(results) == counts["results"] and counts["receipts"] == len(ROLES)*len(results)
+                and counts["activeReceipts"] == len(ROLES)*counts["proofs"], "RECEIPT_TOTAL")
+        require(all(r["claim"] in nodes for r in all_rows), "UNBOUND_RESULT")
+        for row in all_rows:
+            result_check(row)
+        for run in doc["runs"]:
+            rid = run["result_id"]
+            require((rid is not None) == (run["state"] in ("CERTIFIED", "CONFLICT")) and
+                    (not rid or results.get(rid, {}).get("run") == run["run"]), "RESULT_OF_RUN")
+        for n in doc["nodes"]:
+            if n["stage"] in ("PROVED", "REFUTED", "ADMITTED"):
+                r = results.get(n["admitted"] if n["stage"] == "ADMITTED" else n["result_id"])
+                require(r and r["active"] == 1 and r["claim"] == n["id"] and
+                        r["polarity"] == n["stage"], "NODE " + n["id"])
+        for d in doc["digests"]:
+            r = results.get(d["id"])
+            require(r and r["active"] == 1 and d["kind"] == r["polarity"] and
+                    d["claim"] == r["claim"], "DIGEST_ORIGIN")
+        cases = keyed(doc["counterexamples"] + doc["withdrawnCases"], "id")
+        require(Counter(g["origin"] for g in doc["counterexamples"]) ==
+                Counter(r["id"] for r in doc["proofs"] if r["polarity"] == "REFUTED"), "REFUTATION_COVERAGE")
+        for key, active in (("counterexamples", 1), ("withdrawnCases", 0)):
+            for g in doc[key]:
+                r = results.get(g["origin"])
+                require(r and r["active"] == active and r["claim"] == g["claim"] and
+                        r["polarity"] == "REFUTED" and r["trace_hash"] == g["trace_hash"], "REGRESSION_ORIGIN")
+        require(len({(x["result"], x["regression"]) for x in doc["replays"]}) == counts["replays"],
+                "DUPLICATE_REPLAY")
+        for x in doc["replays"]:
+            g, r = cases.get(x["regression"]), results.get(x["result"])
+            require(g and r and g["trace_hash"] == x["evidence"] == r["trace_hash"] and
+                    x["disposition"] == ("STILL_BAD" if g["claim"] == r["claim"] else "SOURCE_REPLAYED"),
+                    "REPLAY_ORIGIN")
+    return {"status": "INVALID" if errors else "INCOMPLETE" if partial else "COMPLETE",
+            **summary, "missing": partial, "errors": errors}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("snapshot", nargs="?", type=Path, help="Public archive JSON. Defaults to stdin.")
+    path = parser.parse_args().snapshot
+    try:
+        raw = path.read_bytes() if path else sys.stdin.buffer.read()
+        report = check(json.loads(raw, object_pairs_hook=unique_object))
+    except (ValueError, KeyError, TypeError, OSError, AttributeError, OverflowError, RecursionError) as exc:
+        report = {"status": "INVALID", "errors": ["INPUT_" + type(exc).__name__]}
+    print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+    return {"INVALID": 1, "INCOMPLETE": 2, "COMPLETE": 0}[report["status"]]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

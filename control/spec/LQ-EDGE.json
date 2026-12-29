@@ -1,0 +1,152 @@
+{
+  "schema": "claim/2",
+  "claim": "LQ-EDGE@1",
+  "root": "ROOT-LQ",
+  "previous": "LQ@1",
+  "origin": "REVISION",
+  "decision": "在指定整美元网格中，最少恢复额的跳点及所有本金对的最大罚金降幅是多少？",
+  "economic_endpoint": {
+    "actor": "Borrower",
+    "asset": "Quote",
+    "event": "SeizurePenalty",
+    "usability": "LEDGER_ONLY",
+    "horizon": "secondCall",
+    "comparator": "InitialDebt",
+    "minimum_effect": "1",
+    "unit": "cents"
+  },
+  "primary_anchor": {
+    "source_id": "LQ02",
+    "uri": "https://raw.githubusercontent.com/aave-dao/aave-v3-origin/5431379f8beb4d7128c84a81ced3917d856efa84/src/contracts/protocol/libraries/logic/LiquidationLogic.sol",
+    "version": "Aave V3 origin 5431379",
+    "locator": "executeLiquidationCall、_calculateAvailableCollateralToLiquidate",
+    "raw_sha256": "e194607388cf1e29c6cfac441d81d7e5396548960572ec2a4bdbf026de09455f",
+    "kind": "CODE"
+  },
+  "sources_digest": "d141c6f7239b6054aa436062f7193059eb644115c8b4f5f4991f646251e22b74",
+  "model_digest": "77b4293d337181443d8a0853b0d1ee69e5c765c1b93c32dbfa2be941c9932d4f",
+  "domain_digest": "7fd2a2fa9ca7d883799270c5781ac80f85155ff4588ad4b600fd8a70153a0c34",
+  "typed_ir_digest": "85688a94a34e79e47602f5a1c28e331f245938b4bb0f47a9d0427b40b3e6b4b7",
+  "quantifier_digest": "108fdfd97eef7de2907fad5234dcb17a53b2fa635e050639a7c830c17310f81a",
+  "visibility_digest": "85ca24e14ebf643ad8c241c43010731cf6f545e6e830b7dae422e9b348f56b4c",
+  "unit_clock_digest": "3d322ca7f5f431aa4d1a7b25621c56d90d5db3d8951acedf50470ac3807cd2f8",
+  "step": "Liquidation.step",
+  "entry": "Liquidation.admissible",
+  "target": "Liquidation.edgeLaw",
+  "negation": "Liquidation.edgeLawFailure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Liquidation.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Liquidation.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Liquidation.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Liquidation.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Liquidation.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Liquidation.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Liquidation.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Liquidation.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Liquidation.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E5",
+      "predicate": "Liquidation.EXTERNAL5",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E6",
+      "predicate": "Liquidation.EXTERNAL6",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "REVERT"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "41504c0ebf9aeec26d619513723195bd6cba7480a5ebb516508108217d8b9af7",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "a64411b72e60cbaa392368a4671b005be358e7c39881148b69ad5a112f73415f",
+  "payoff_bridge_digest": "3cfdd5965323a2bf4d63870abd575284871e0b4e74d7d9a58298ed92d7cbe6b8",
+  "budget": {
+    "root": "ROOT-LQ",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

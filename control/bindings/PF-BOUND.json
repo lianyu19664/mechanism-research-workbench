@@ -1,0 +1,74 @@
+{
+  "name": "Funding",
+  "versions": "Synthetix 2.102.1",
+  "anchors": [
+    "PF02",
+    "PF03"
+  ],
+  "entry": "Funding",
+  "scope": "Synthetix 资金费摘录 · 两个整日 · 固定十单位空头及偏斜额度",
+  "quantifiers": [
+    "forall p in 1000..3000 and nonnegative absolute skew allowance",
+    "exists path meeting target with specified net cost",
+    "forall paths for worst case reserve",
+    "signed amount in half-micro sUSD"
+  ],
+  "units": "1e-6 daily rates, 1/2000000 sUSD",
+  "external": [
+    "absolute skew<=1000",
+    "skewScale=1000000, V=3",
+    "short 10 units, enough margin",
+    "price 2000,p,2000",
+    "reserve and cost denominated in same units and supplied externally",
+    "absolute skew limit is a path restriction, not a choice by one short"
+  ],
+  "scope_conditions": [
+    "two one-day intervals",
+    "entry rate=0",
+    "constant skew then opposite",
+    "independent funding component only"
+  ],
+  "roles": [
+    "short",
+    "debt-pool"
+  ],
+  "endpoint": [
+    "Short",
+    "sUSD",
+    "NetFunding",
+    "TwoDays",
+    "OpeningCapital",
+    "HalfMicro"
+  ],
+  "observations": [
+    "midRate",
+    "terminalRate",
+    "firstFunding",
+    "totalFunding"
+  ],
+  "controls": [
+    "zero skew",
+    "positive and negative skew",
+    "different p",
+    "same endpoints"
+  ],
+  "witness": [
+    [
+      100,
+      2200
+    ],
+    [
+      -100,
+      2200
+    ],
+    [
+      0,
+      2200
+    ],
+    [
+      100,
+      2000
+    ]
+  ],
+  "risk": "不同的中间路径可使净资金费反号，不包括价格浮亏或保证金。"
+}
