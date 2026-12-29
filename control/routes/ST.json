@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-ST",
+  "parent": "ST@1",
+  "parent_digest": "a0191790778bbd80da3cb43aa14cb22bd54416f6f42abd8c6e6a93a55ca73498",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "bb9cbff63b10d13c61ad0b8395d74587e8a234f2c1fdce6cd9bf28ef7feea4d2",
+  "rank_before": [
+    4,
+    2,
+    5,
+    18
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "8cdd368d15777799f860b700658ca661388477d583412e058027e9560d9c46e5"
+}

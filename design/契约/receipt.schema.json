@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fmw:2:receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "aud",
+    "jti",
+    "subject_digest",
+    "gate",
+    "role",
+    "principal",
+    "model_family",
+    "isolated_context",
+    "source_lineage",
+    "commitment",
+    "run_evidence",
+    "checks",
+    "blocking",
+    "scope",
+    "decision",
+    "issued_at",
+    "expires_at",
+    "evidence_valid_until"
+  ],
+  "properties": {
+    "schema": {
+      "const": "receipt/2"
+    },
+    "aud": {
+      "const": "fmw.registry"
+    },
+    "jti": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "maxLength": 160
+    },
+    "subject_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "gate": {
+      "type": "string",
+      "enum": [
+        "R",
+        "D",
+        "Y",
+        "FINAL"
+      ]
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "R_MAP",
+        "R_TRACE",
+        "R_LOGIC",
+        "D_CLOSE",
+        "D_GAIN",
+        "VALUE",
+        "JUDGE"
+      ]
+    },
+    "principal": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+      "maxLength": 160
+    },
+    "model_family": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+      "maxLength": 160
+    },
+    "isolated_context": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+      "maxLength": 160
+    },
+    "source_lineage": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "commitment": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "run_evidence": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160,
+      "description": "当次 run/2 事后清单的规范摘要，不能用差分静态规则或旧 subject 的清单代替。"
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+            "maxLength": 160
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL",
+              "UNKNOWN"
+            ]
+          },
+          "evidence": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "maxLength": 160
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 128,
+      "uniqueItems": true
+    },
+    "blocking": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$",
+        "maxLength": 160
+      },
+      "minItems": 0,
+      "maxItems": 64,
+      "uniqueItems": true
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "MODEL",
+        "VECTORS",
+        "REFERENCE",
+        "REFINEMENT"
+      ]
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "FAIL",
+        "UNKNOWN",
+        "CONFLICT"
+      ]
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "evidence_valid_until": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "const": "PASS"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "properties": {
+          "blocking": {
+            "maxItems": 0
+          },
+          "checks": {
+            "items": {
+              "properties": {
+                "status": {
+                  "const": "PASS"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "const": "R"
+          }
+        },
+        "required": [
+          "gate"
+        ]
+      },
+      "then": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "R_MAP",
+              "R_TRACE",
+              "R_LOGIC"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "const": "D"
+          }
+        },
+        "required": [
+          "gate"
+        ]
+      },
+      "then": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "D_CLOSE",
+              "D_GAIN"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "const": "Y"
+          }
+        },
+        "required": [
+          "gate"
+        ]
+      },
+      "then": {
+        "properties": {
+          "role": {
+            "const": "VALUE"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate": {
+            "const": "FINAL"
+          }
+        },
+        "required": [
+          "gate"
+        ]
+      },
+      "then": {
+        "properties": {
+          "role": {
+            "const": "JUDGE"
+          }
+        }
+      }
+    }
+  ]
+}

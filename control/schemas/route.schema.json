@@ -1,0 +1,348 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fmw:2:route",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "parent",
+    "parent_digest",
+    "mode",
+    "edges",
+    "compose",
+    "coverage",
+    "obligation_digest",
+    "rank_before",
+    "rank_worst_after",
+    "gain_artifact",
+    "scope_digest"
+  ],
+  "properties": {
+    "schema": {
+      "const": "route/2"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+      "maxLength": 160
+    },
+    "parent": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_-]{1,47}@[1-9][0-9]{0,5}$",
+      "maxLength": 160
+    },
+    "parent_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "DIRECT",
+        "AND",
+        "CASES",
+        "COMPOSE",
+        "BRIDGE"
+      ]
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "child",
+          "child_digest",
+          "back",
+          "certificate",
+          "uses",
+          "branch"
+        ],
+        "properties": {
+          "child": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_-]{1,47}@[1-9][0-9]{0,5}$",
+            "maxLength": 160
+          },
+          "child_digest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "maxLength": 160
+          },
+          "back": {
+            "type": "string",
+            "enum": [
+              "NECESSARY",
+              "LIFT",
+              "ROUTE_ONLY"
+            ]
+          },
+          "certificate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+                "maxLength": 160
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_-]{1,47}@[1-9][0-9]{0,5}$",
+              "maxLength": 160
+            },
+            "minItems": 0,
+            "maxItems": 16,
+            "uniqueItems": true
+          },
+          "branch": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+            "maxLength": 160
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "back": {
+                  "const": "ROUTE_ONLY"
+                }
+              },
+              "required": [
+                "back"
+              ]
+            },
+            "then": {
+              "properties": {
+                "certificate": {
+                  "const": null
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "back": {
+                  "const": "NECESSARY"
+                }
+              },
+              "required": [
+                "back"
+              ]
+            },
+            "then": {
+              "properties": {
+                "certificate": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+                  "maxLength": 160
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "back": {
+                  "const": "LIFT"
+                }
+              },
+              "required": [
+                "back"
+              ]
+            },
+            "then": {
+              "properties": {
+                "certificate": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+                  "maxLength": 160
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 4,
+      "uniqueItems": true
+    },
+    "compose": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "coverage": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "obligation_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "rank_before": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "rank_worst_after": {
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "gain_artifact": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "scope_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "DIRECT"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "edges": {
+            "maxItems": 0
+          },
+          "compose": {
+            "const": null
+          },
+          "coverage": {
+            "const": null
+          },
+          "rank_worst_after": {
+            "const": null
+          },
+          "gain_artifact": {
+            "const": null
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "not": {
+              "const": "DIRECT"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "edges": {
+            "minItems": 1
+          },
+          "compose": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+            "maxLength": 160
+          },
+          "rank_worst_after": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "gain_artifact": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "CASES"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "coverage": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+            "maxLength": 160
+          },
+          "edges": {
+            "minItems": 2
+          }
+        }
+      }
+    }
+  ]
+}

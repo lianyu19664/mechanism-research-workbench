@@ -1,0 +1,180 @@
+name: Verify frozen financial mechanism
+run-name: verify/${{ inputs.ticket }}
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: "D1 one-time task"
+        required: true
+        type: string
+permissions: {}
+defaults:
+  run:
+    shell: bash
+jobs:
+  prepare:
+    name: PREPARE
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.run_attempt == '1'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      pack: ${{ steps.art.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Acquire bound task
+        env:
+          TICKET: ${{ inputs.ticket }}
+        run: python3 -B control/wb claim
+      - name: Check immutable tree
+        env:
+          FETCH_TOKEN: ${{ github.token }}
+        run: python3 -B control/wb inspect
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: art
+        with:
+          name: pack-${{ github.run_id }}
+          path: ${{ runner.temp }}/stage/job.json
+          if-no-files-found: error
+          retention-days: 30
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: prepare-diagnostic-${{ github.run_id }}
+          path: ${{ runner.temp }}/stage/*-error.json
+          retention-days: 7
+  diff:
+    name: DIFF
+    needs: prepare
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      report: ${{ steps.art.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.pack }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: ${{ runner.temp }}/stage
+      - name: Install locked reference dependencies
+        working-directory: control/refs
+        run: npm ci --no-fund --no-audit --ignore-scripts --fetch-retries=1
+      - name: Replay independent references
+        run: |
+          set -euo pipefail
+          ulimit -t 1020
+          env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 RUNNER_TEMP="$RUNNER_TEMP" GITHUB_ACTIONS=true GITHUB_REPOSITORY_ID="$GITHUB_REPOSITORY_ID" GITHUB_REF="$GITHUB_REF" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" python3 -B control/wb diff
+      - if: always() && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: art
+        with:
+          name: diff-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/stage/evidence.json
+            ${{ runner.temp }}/stage/reference.json
+            ${{ runner.temp }}/stage/inputs.json
+            ${{ runner.temp }}/stage/diff-*.json
+          if-no-files-found: error
+          retention-days: 30
+  kernel:
+    name: KERNEL
+    needs: [prepare, diff]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    outputs:
+      report: ${{ steps.art.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.pack }},${{ needs.diff.outputs.report }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: ${{ runner.temp }}/stage
+      - name: Check candidate grammar
+        run: python3 -B control/wb grammar
+      - name: Retrieve compressed toolchain
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          key: lean-4.37.0-linux-x64-7b808df6098591a7
+          path: ${{ runner.temp }}/lean-cache/lean-4.37.0-linux.tar.zst
+      - name: Check pinned release and sandbox
+        run: bash control/toolchain/setup.sh
+      - name: Lake comparator paranoid and lake check
+        run: |
+          set -euo pipefail
+          ulimit -t 1950
+          python3 -B control/wb kernel
+      - if: always() && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: art
+        with:
+          name: kernel-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/stage/cert/
+            ${{ runner.temp }}/stage/*.out
+            ${{ runner.temp }}/stage/*.err
+            ${{ runner.temp }}/stage/kernel*.json
+            ${{ runner.temp }}/stage/grammar*.json
+          if-no-files-found: error
+          retention-days: 90
+  seal:
+    name: SEAL
+    needs: [prepare, diff, kernel]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.pack }},${{ needs.diff.outputs.report }},${{ needs.kernel.outputs.report }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: ${{ runner.temp }}/stage
+      - name: Locked schema dependencies
+        run: |
+          python3 -m pip install --no-deps --only-binary=:all: --disable-pip-version-check --target "$RUNNER_TEMP/schema" --require-hashes -r control/toolchain/requirements.txt
+      - name: Check all independent obligations
+        env:
+          TICKET: ${{ inputs.ticket }}
+        run: PYTHONPATH="$RUNNER_TEMP/schema" python3 -B control/wb audit
+      - name: Request one-time promotion
+        env:
+          TICKET: ${{ inputs.ticket }}
+        run: python3 -B control/wb seal
+      - if: always() && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: receipt-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/stage/subject.json
+            ${{ runner.temp }}/stage/diff.json
+            ${{ runner.temp }}/stage/execution.json
+            ${{ runner.temp }}/stage/bundle.json
+            ${{ runner.temp }}/stage/regression.json
+            ${{ runner.temp }}/stage/*-error.json
+          if-no-files-found: error
+          retention-days: 90

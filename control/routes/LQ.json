@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-LQ",
+  "parent": "LQ@1",
+  "parent_digest": "6c89a4963987c4fe6b1adcf8db78f35403c263912ed9d8615143d66766204a05",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "f7d78b326ad3a243406b5d14f54ecce9756bbac8d8173d0f567d3051c6bf8bc0",
+  "rank_before": [
+    3,
+    2,
+    5,
+    6
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "b2d3bdf259f5679d0c2f193ad05678be47bef4856a3d865e110bebc335c33108"
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "route/2",
+  "id": "CASE-ST",
+  "parent": "ST-INCENTIVE@1",
+  "parent_digest": "51dcd95221c6bab4207ea492abcb8750f3e6099047bdef711125d45e1ed70d89",
+  "mode": "CASES",
+  "edges": [
+    {
+      "child": "ST-FIRSTNEGSECONDNEG@1",
+      "child_digest": "af94baf5d1b85f2af96f247c2fec9eea480d73949324e1ab839bf5ff8c9c77b4",
+      "back": "NECESSARY",
+      "certificate": "Staker.parentToFIRSTNEGSECONDNEG",
+      "uses": [],
+      "branch": "FIRSTNEGSECONDNEG"
+    },
+    {
+      "child": "ST-FIRSTNEGSECONDOTHER@1",
+      "child_digest": "557d5d6d65daa40820229b48e90f005b723ea64fac525c631b76ae6c2222a84a",
+      "back": "NECESSARY",
+      "certificate": "Staker.parentToFIRSTNEGSECONDOTHER",
+      "uses": [],
+      "branch": "FIRSTNEGSECONDOTHER"
+    },
+    {
+      "child": "ST-FIRSTOTHERSECONDNEG@1",
+      "child_digest": "776d212d1a04517ea4352003510fe41d26eef2e33d64d3498614b77181fbda39",
+      "back": "NECESSARY",
+      "certificate": "Staker.parentToFIRSTOTHERSECONDNEG",
+      "uses": [],
+      "branch": "FIRSTOTHERSECONDNEG"
+    },
+    {
+      "child": "ST-FIRSTOTHERSECONDOTHER@1",
+      "child_digest": "5fa8b2bbfb9a3a554b1a7367b97912b3062ab980d613cccf7f07698b3dd2702c",
+      "back": "NECESSARY",
+      "certificate": "Staker.parentToFIRSTOTHERSECONDOTHER",
+      "uses": [],
+      "branch": "FIRSTOTHERSECONDOTHER"
+    }
+  ],
+  "compose": "Staker.joinCases",
+  "coverage": "Staker.totalSplit",
+  "obligation_digest": "d2a5969c4b1eca09d4e741b71d38d4d43e56376c9849c08f5554c192a5797e56",
+  "rank_before": [
+    1,
+    2,
+    5,
+    12
+  ],
+  "rank_worst_after": [
+    1,
+    2,
+    4,
+    10
+  ],
+  "gain_artifact": "c86b5fd6e42784454b299f9d26dcdfe6c342080119e23deddc3fd01dd2faf137",
+  "scope_digest": "213820ff078fd5e65ac38fcabaf3d8531daa31a73a38b056c75ccaac8a6b3e68"
+}

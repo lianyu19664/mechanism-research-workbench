@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+from common import *
+import prepare,diff,kernel,audit,time,traceback
+def main():
+    remote()
+    stage=sys.argv[1]
+    steps={'claim':prepare.claim,'inspect':prepare.inspect,'diff':diff.run,'grammar':kernel.check_grammar,'kernel':kernel.kernel,'audit':audit.build,'seal':audit.submit,'owner':prepare.owner}
+    start=time.monotonic()
+    try:
+        steps[stage]()
+    except Exception as err:
+        why=str(err)
+        why=re.sub(r'(gh[pousr]_|github_pat_|cfat_|Bearer )\S+','[REDACTED]',why).replace('::','∶∶')[:2500]
+        detail={'stage':stage,'reason':why,'type':type(err).__name__,'frames':[[Path(v.filename).name,v.lineno,v.name] for v in traceback.extract_tb(err.__traceback__)[-6:]]}
+        save(OUT/(stage+'-error.json'),detail)
+        print('FMW_ERROR',json.dumps(detail,ensure_ascii=False),file=sys.stderr)
+        sys.exit(1)
+    finally:
+        ru=resource.getrusage(resource.RUSAGE_CHILDREN)
+        save(OUT/(stage+'-cost.json'),{'seconds':round(time.monotonic()-start,3),'child_cpu':round(ru.ru_utime+ru.ru_stime,3)})
+if __name__=='__main__':main()

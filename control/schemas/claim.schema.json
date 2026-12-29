@@ -1,0 +1,466 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fmw:2:claim",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "claim",
+    "root",
+    "previous",
+    "origin",
+    "decision",
+    "economic_endpoint",
+    "primary_anchor",
+    "sources_digest",
+    "model_digest",
+    "domain_digest",
+    "typed_ir_digest",
+    "quantifier_digest",
+    "visibility_digest",
+    "unit_clock_digest",
+    "step",
+    "entry",
+    "target",
+    "negation",
+    "kind",
+    "assumptions",
+    "critical_branches",
+    "joint_witnesses",
+    "observation_digest",
+    "transfer",
+    "transfer_cert",
+    "deployment_attestation",
+    "cost_ledger_digest",
+    "payoff_bridge_digest",
+    "budget"
+  ],
+  "properties": {
+    "schema": {
+      "const": "claim/2"
+    },
+    "claim": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_-]{1,47}@[1-9][0-9]{0,5}$",
+      "maxLength": 160
+    },
+    "root": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+      "maxLength": 160
+    },
+    "previous": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_-]{1,47}@[1-9][0-9]{0,5}$",
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "SOURCE",
+        "STRUCTURE",
+        "SPARK",
+        "REVISION",
+        "DERIVED"
+      ]
+    },
+    "decision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "economic_endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor",
+        "asset",
+        "event",
+        "usability",
+        "horizon",
+        "comparator",
+        "minimum_effect",
+        "unit"
+      ],
+      "properties": {
+        "actor": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "maxLength": 160
+        },
+        "asset": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "maxLength": 160
+        },
+        "event": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "maxLength": 160
+        },
+        "usability": {
+          "type": "string",
+          "enum": [
+            "CLAIMABLE",
+            "DISPOSABLE",
+            "LEDGER_ONLY"
+          ]
+        },
+        "horizon": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "maxLength": 160
+        },
+        "comparator": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "maxLength": 160
+        },
+        "minimum_effect": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "unit": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "maxLength": 160
+        }
+      }
+    },
+    "primary_anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "uri",
+        "version",
+        "locator",
+        "raw_sha256",
+        "kind"
+      ],
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "maxLength": 160
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "raw_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 160
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "CODE",
+            "RULE",
+            "VECTOR"
+          ]
+        }
+      }
+    },
+    "sources_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "model_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "domain_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "typed_ir_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "quantifier_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "visibility_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "unit_clock_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "step": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+      "maxLength": 160
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+      "maxLength": 160
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+      "maxLength": 160
+    },
+    "negation": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+      "maxLength": 160
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "FORALL",
+        "EXISTS",
+        "POLICY",
+        "INEQUALITY",
+        "UNREACHABLE",
+        "COUNTEREXAMPLE"
+      ]
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "predicate",
+          "class_id",
+          "known_by",
+          "unit",
+          "joint_branch"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+            "maxLength": 160
+          },
+          "predicate": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+            "maxLength": 160
+          },
+          "class_id": {
+            "type": "string",
+            "enum": [
+              "SCOPE",
+              "EXTERNAL",
+              "CONTROL"
+            ]
+          },
+          "known_by": {
+            "type": "string",
+            "enum": [
+              "INIT",
+              "BEFORE_ACTION",
+              "AFTER_ACTION",
+              "EXOGENOUS"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96
+          },
+          "joint_branch": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+            "maxLength": 160
+          }
+        }
+      },
+      "minItems": 0,
+      "maxItems": 128,
+      "uniqueItems": true
+    },
+    "critical_branches": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+        "maxLength": 160
+      },
+      "minItems": 1,
+      "maxItems": 128,
+      "uniqueItems": true
+    },
+    "joint_witnesses": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+        "maxLength": 160
+      },
+      "minItems": 1,
+      "maxItems": 128,
+      "uniqueItems": true
+    },
+    "observation_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "transfer": {
+      "type": "string",
+      "enum": [
+        "EXACT",
+        "OVER",
+        "UNDER",
+        "UNRELATED"
+      ]
+    },
+    "transfer_cert": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deployment_attestation": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cost_ledger_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "payoff_bridge_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "cap_tokens",
+        "cap_cpu_s",
+        "wall_s",
+        "deadline",
+        "policy_digest"
+      ],
+      "properties": {
+        "root": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+          "maxLength": 160
+        },
+        "cap_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "cap_cpu_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "wall_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "deadline": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "policy_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 160
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "origin": {
+            "const": "REVISION"
+          }
+        },
+        "required": [
+          "origin"
+        ]
+      },
+      "then": {
+        "properties": {
+          "previous": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_-]{1,47}@[1-9][0-9]{0,5}$",
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "transfer": {
+            "const": "UNRELATED"
+          }
+        },
+        "required": [
+          "transfer"
+        ]
+      },
+      "then": {
+        "properties": {
+          "transfer_cert": {
+            "const": null
+          }
+        }
+      }
+    }
+  ]
+}

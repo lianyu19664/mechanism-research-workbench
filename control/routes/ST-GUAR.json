@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-ST-GUAR",
+  "parent": "ST-GUAR@1",
+  "parent_digest": "d89243e227227cc4b319d0e9761ee2214497c21fb4edb2be5d2b2f7ff0168cf9",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "fc128048019aac94f161ca122ec5f4c8eb2715718ce23153a7ad185bdb1e1f20",
+  "rank_before": [
+    4,
+    2,
+    5,
+    18
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "88e84826e6fecd4eee46ccd4a6f972424c23b43c49dd62e770c5bc52b47056d0"
+}

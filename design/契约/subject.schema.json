@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fmw:2:subject",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "claim",
+    "root",
+    "epoch",
+    "attempt",
+    "phase",
+    "control_repo_id",
+    "base_sha",
+    "run_id",
+    "run_attempt",
+    "claim_digest",
+    "route_digest",
+    "diff_digest",
+    "diff_core_digest",
+    "submitted_code_digest",
+    "source_lock",
+    "model_digest",
+    "environment_digest",
+    "policy_digest",
+    "workflow_digest",
+    "roles_digest",
+    "graph_digest",
+    "budget_lease",
+    "assigned_checks_digest",
+    "prior_admit",
+    "targets",
+    "deadline"
+  ],
+  "properties": {
+    "schema": {
+      "const": "subject/2"
+    },
+    "task": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+      "maxLength": 160
+    },
+    "claim": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_-]{1,47}@[1-9][0-9]{0,5}$",
+      "maxLength": 160
+    },
+    "root": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+      "maxLength": 160
+    },
+    "epoch": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+      "maxLength": 160
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "ADMIT",
+        "PROVE",
+        "REFUTE",
+        "REPLAY"
+      ]
+    },
+    "control_repo_id": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,17}$",
+      "maxLength": 160
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "maxLength": 160
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "maxLength": 160
+    },
+    "run_attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    },
+    "claim_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "route_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "diff_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "diff_core_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "submitted_code_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "source_lock": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "model_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "environment_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "policy_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "workflow_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "roles_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "graph_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "budget_lease": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
+      "maxLength": 160
+    },
+    "assigned_checks_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "maxLength": 160
+    },
+    "prior_admit": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "maxLength": 160
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+        "maxLength": 160
+      },
+      "minItems": 1,
+      "maxItems": 128,
+      "uniqueItems": true
+    },
+    "deadline": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "ADMIT"
+          }
+        },
+        "required": [
+          "phase"
+        ]
+      },
+      "then": {
+        "properties": {
+          "prior_admit": {
+            "const": null
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "PROVE"
+          }
+        },
+        "required": [
+          "phase"
+        ]
+      },
+      "then": {
+        "properties": {
+          "prior_admit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "REFUTE"
+          }
+        },
+        "required": [
+          "phase"
+        ]
+      },
+      "then": {
+        "properties": {
+          "prior_admit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "maxLength": 160
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "phase": {
+            "const": "REPLAY"
+          }
+        },
+        "required": [
+          "phase"
+        ]
+      },
+      "then": {
+        "properties": {
+          "prior_admit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "maxLength": 160
+          }
+        }
+      }
+    }
+  ]
+}

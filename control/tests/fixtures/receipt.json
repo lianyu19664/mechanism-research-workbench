@@ -1,0 +1,42 @@
+{
+  "schema": "receipt/2",
+  "aud": "fmw.registry",
+  "jti": "daf6f5a230e9e7881906ccf30d569fde",
+  "subject_digest": "796eb30d4fba6d76d2b5c72ff712a8c35e8c1e8c9ce327f47df2ddc5751180ed",
+  "gate": "R",
+  "role": "R_TRACE",
+  "principal": "fixture-only",
+  "model_family": "fixture-B",
+  "isolated_context": "context-04",
+  "source_lineage": "e03ebb5a67a13be5e7720d2fc36f9d36d3021fa32cf5f7d7f6662fe1402fa59a",
+  "commitment": "34e26e44657e1a0ca7fe7ec543131b7bc8ad987fff456946b5a2d1f09efbfb2d",
+  "run_evidence": "4cd4926f88255ee19806aaf74edb8208d94e1208cd5bb082564c3900075dcac0",
+  "checks": [
+    {
+      "id": "JOINT",
+      "status": "PASS",
+      "evidence": "d674d2eaa180551c2567e41054c336371538f1f810ce3206a1423f693e78043b"
+    },
+    {
+      "id": "COVER",
+      "status": "PASS",
+      "evidence": "dd4dea53a101fd1b4439e9380f7f984bcb0cf2137a2b0882d2374b92ef4b00bd"
+    },
+    {
+      "id": "DIFF",
+      "status": "PASS",
+      "evidence": "8b7309af498a442f88d72f09a834ddb571c95d029b0ca2f06e84a4bb9a6ac0b1"
+    },
+    {
+      "id": "MUTATE",
+      "status": "PASS",
+      "evidence": "06dd3e26c85d25b7efc7116c29519469ddf7f38c4720425fc8377c705278af71"
+    }
+  ],
+  "blocking": [],
+  "scope": "REFERENCE",
+  "decision": "PASS",
+  "issued_at": "2027-01-04T16:10:00Z",
+  "expires_at": "2027-01-04T16:20:00Z",
+  "evidence_valid_until": null
+}

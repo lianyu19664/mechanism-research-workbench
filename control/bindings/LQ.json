@@ -1,0 +1,88 @@
+{
+  "name": "Liquidation",
+  "versions": "Aave V3 origin 5431379",
+  "anchors": [
+    "LQ02",
+    "LQ03"
+  ],
+  "entry": "Liquid",
+  "scope": "Aave 清算守卫摘录 · 整美元偿还网格",
+  "quantifiers": [
+    "forall d e",
+    "forall z w",
+    "forall smaller second repayment"
+  ],
+  "units": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
+  "external": [
+    "single debt and collateral",
+    "eligible liquidation",
+    "constant unit prices after shock",
+    "no fee split, fixed indices",
+    "LTV=85%,LT=90%,bonus=8%"
+  ],
+  "scope_conditions": [
+    "even 2000..3600",
+    "initial collateral=1.09d, price moves 1.10 to 1",
+    "first maximal",
+    "second least whole-dollar legal recovery",
+    "both residuals at least 1000 unless fully closed"
+  ],
+  "roles": [
+    "borrower",
+    "liquidator"
+  ],
+  "endpoint": [
+    "Borrower",
+    "Quote",
+    "SeizurePenalty",
+    "secondCall",
+    "InitialDebt",
+    "cents"
+  ],
+  "observations": [
+    "guard",
+    "first",
+    "remainingDebt",
+    "collateralCents",
+    "healthy",
+    "penaltyCents"
+  ],
+  "controls": [
+    "dust",
+    "residual exactly 1000",
+    "cap",
+    "exit",
+    "below recovery"
+  ],
+  "witness": [
+    [
+      2800,
+      1400
+    ],
+    [
+      3360,
+      600
+    ],
+    [
+      2800,
+      500
+    ],
+    [
+      3360,
+      680
+    ],
+    [
+      3360,
+      681
+    ],
+    [
+      3360,
+      599
+    ],
+    [
+      2800,
+      1401
+    ]
+  ],
+  "risk": "仅比较给定代偿规则下的借款人损失，不假设清算人选择概率。"
+}

@@ -1,0 +1,26 @@
+{
+  "ST":{
+    "admit":{"Task.admit":"Staker.admissible","Task.legal":"Staker.legal 1 2880 2880 ∧ Staker.legal 2 2880 4320 ∧ Staker.legal 2 4320 4320","Task.failureIff":"Staker.failure ↔ ¬ Staker.noFlip"},
+    "final":{"Task.bad":"Staker.ontime = 24 ∧ Staker.late 2880 = 21 ∧ Staker.late 4320 = 28","Task.witness":"Staker.failure","Task.refute":"¬ Staker.noFlip"}
+  },
+  "ST-GUAR":{
+    "admit":{"Task.admit":"Staker.admissible","Task.legal":"Staker.legal 2 2880 4320 ∧ Staker.legal 2 4320 4320","Task.cases":"∀ i x y, Staker.legal i x y → i = 1 ∨ i = 2"},
+    "final":{"Task.first":"∀ x y, Staker.legal 1 x y → 21 ≤ Staker.credit 1 x y ∧ Staker.credit 1 x y ≤ 28","Task.second":"∀ x y, Staker.legal 2 x y → 21 ≤ Staker.credit 2 x y ∧ Staker.credit 2 x y ≤ 28","Task.prove":"Staker.bounds"}
+  },
+  "ST-MULT":{
+    "admit":{"Task.admit":"Staker.admissible","Task.legal":"Staker.legal 2 4320 4320 ∧ 28 ≤ Staker.credit 2 4320 4320 ∧ (900+2)*10000 ≤ 28*322143"},
+    "final":{"Task.prove":"Staker.tenfold"}
+  },
+  "LQ":{
+    "admit":{"Task.admit":"Liquidation.admissible","Task.failureIff":"Liquidation.failure ↔ ¬ Liquidation.monotoneLoss"},
+    "final":{"Task.small":"Liquidation.least 2800 1400","Task.large":"Liquidation.least 3360 600","Task.bad":"Liquidation.penalty 2800 1400 = 22400 ∧ Liquidation.penalty 3360 600 = 18240","Task.witness":"Liquidation.failure","Task.refute":"¬ Liquidation.monotoneLoss"}
+  },
+  "PF":{
+    "admit":{"Task.admit":"Funding.admissible","Task.failureIff":"Funding.failure ↔ ¬ Funding.endpoints"},
+    "final":{"Task.bad":"Funding.amount 100 2200 = 12600000 ∧ Funding.amount (-100) 2200 = -12600000","Task.witness":"Funding.failure","Task.refute":"¬ Funding.endpoints"}
+  },
+  "RT":{
+    "admit":{"Task.admit":"Routing.admissible","Task.failureIff":"Routing.failure ↔ ¬ Routing.monotone"},
+    "final":{"Task.bad":"Routing.maxFill 350 = 340 ∧ Routing.maxFill 351 = 336","Task.witness":"Routing.failure","Task.refute":"¬ Routing.monotone"}
+  }
+}

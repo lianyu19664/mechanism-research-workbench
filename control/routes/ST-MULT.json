@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-ST-MULT",
+  "parent": "ST-MULT@1",
+  "parent_digest": "a4770cf364f56d3a08fafe43c827a8e7d31e5267a4efb51efcff5e63b0d80f96",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "5ad09feb617eb0fab19ae10b8a673f653c6fdaa4fab3cf398beef6506831120c",
+  "rank_before": [
+    3,
+    2,
+    5,
+    18
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "21c161cf495087bba0e897a808e885887d09d9bd2e717dd1e2a1a69b2d9c1f9f"
+}

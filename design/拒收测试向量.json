@@ -1,0 +1,373 @@
+{
+  "note": "仅用于契约校验，不能签发。对样例顶层字段按 replace 替换。rebind 为真时，若修改 diff 则刷新 subject.diff_digest，再同时重算 receipt.subject_digest 和 regression.origin_subject。consumed_jti 表示已核销。",
+  "structural": [
+    {
+      "file": "receipt",
+      "replace": {
+        "blocking": [
+          "7b53c8de543ee27989a39f4b6db16f0153e932ab57c1d6b1910aac5f44461f03"
+        ]
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "receipt",
+      "replace": {
+        "role": "D_GAIN"
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "receipt",
+      "replace": {
+        "checks": [
+          {
+            "id": "DIFF",
+            "status": "UNKNOWN",
+            "evidence": "8c1dd79c6287fff7c1ab06b3bb35d2ad2e1393b4f778d0801880644ef85f0130"
+          }
+        ]
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "claim",
+      "replace": {
+        "origin": "REVISION"
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "subject",
+      "replace": {
+        "prior_admit": null
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "route",
+      "replace": {
+        "edges": [
+          {
+            "child": "ST-FIRSTNEGSECONDNEG@1",
+            "child_digest": "af94baf5d1b85f2af96f247c2fec9eea480d73949324e1ab839bf5ff8c9c77b4",
+            "back": "NECESSARY",
+            "certificate": "Staker.parentToFIRSTNEGSECONDNEG",
+            "uses": [],
+            "branch": "FIRSTNEGSECONDNEG"
+          },
+          {
+            "child": "ST-FIRSTNEGSECONDOTHER@1",
+            "child_digest": "557d5d6d65daa40820229b48e90f005b723ea64fac525c631b76ae6c2222a84a",
+            "back": "NECESSARY",
+            "certificate": "Staker.parentToFIRSTNEGSECONDOTHER",
+            "uses": [],
+            "branch": "FIRSTNEGSECONDOTHER"
+          },
+          {
+            "child": "ST-FIRSTOTHERSECONDNEG@1",
+            "child_digest": "776d212d1a04517ea4352003510fe41d26eef2e33d64d3498614b77181fbda39",
+            "back": "NECESSARY",
+            "certificate": "Staker.parentToFIRSTOTHERSECONDNEG",
+            "uses": [],
+            "branch": "FIRSTOTHERSECONDNEG"
+          },
+          {
+            "child": "ST-FIRSTOTHERSECONDOTHER@1",
+            "child_digest": "5fa8b2bbfb9a3a554b1a7367b97912b3062ab980d613cccf7f07698b3dd2702c",
+            "back": "NECESSARY",
+            "certificate": "Staker.parentToFIRSTOTHERSECONDOTHER",
+            "uses": [],
+            "branch": "FIRSTOTHERSECONDOTHER"
+          }
+        ]
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "diff",
+      "replace": {
+        "required_fields": [
+          "status",
+          "returnBytes",
+          "revertBytes",
+          "caller",
+          "balances",
+          "storage",
+          "events",
+          "clock",
+          "amount",
+          "cost"
+        ]
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "diff",
+      "replace": {
+        "max_mismatch": 1
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "diff",
+      "replace": {
+        "mutants": []
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "receipt",
+      "replace": {
+        "issued_at": "invalid"
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "regression",
+      "replace": {
+        "expected": "BLOCKED"
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "regression",
+      "replace": {
+        "reachable_proof": null
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "subject",
+      "replace": {
+        "privileged": true
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "claim",
+      "replace": {
+        "critical_branches": []
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "subject",
+      "replace": {
+        "targets": []
+      },
+      "expect": "DENY"
+    },
+    {
+      "file": "diff",
+      "replace": {
+        "reference": {
+          "mode": "BYTECODE",
+          "source_digest": "385e1754094040438734bd80a85f3aa38a988d70cb622bcad1a609f150dbe328",
+          "artifact_digest": "9178bc4eebe25b7b32223bb54a2cfc2459a883d2a3e6a91f5531f018a50771c1",
+          "build_lock": "fc236033fdcc1993be735dcfa09902f2f01a01be8ed9df1c450577acc4b00ffd",
+          "fixture_digest": "2fd89dc2babf5f18b745e02119e4c50b1bf4ed9e442fcccb1203b18c24aa79f0",
+          "evm_fork": null,
+          "reference_entry": "UniswapV3Staker",
+          "vector_provenance": null
+        }
+      },
+      "expect": "DENY"
+    }
+  ],
+  "relational": [
+    {
+      "file": "receipt",
+      "replace": {
+        "subject_digest": "2f653e2594131ca37554d42ca62eb7bf95f2d62cb435fec93b09f3fc15490034"
+      },
+      "rebind": false,
+      "expect": "DENY"
+    },
+    {
+      "file": "subject",
+      "replace": {
+        "model_digest": "2f653e2594131ca37554d42ca62eb7bf95f2d62cb435fec93b09f3fc15490034"
+      },
+      "rebind": true,
+      "expect": "DENY"
+    },
+    {
+      "file": "subject",
+      "replace": {
+        "source_lock": "2f653e2594131ca37554d42ca62eb7bf95f2d62cb435fec93b09f3fc15490034"
+      },
+      "rebind": true,
+      "expect": "DENY"
+    },
+    {
+      "file": "subject",
+      "replace": {
+        "claim_digest": "2f653e2594131ca37554d42ca62eb7bf95f2d62cb435fec93b09f3fc15490034"
+      },
+      "rebind": true,
+      "expect": "DENY"
+    },
+    {
+      "file": "subject",
+      "replace": {
+        "policy_digest": "2f653e2594131ca37554d42ca62eb7bf95f2d62cb435fec93b09f3fc15490034"
+      },
+      "rebind": true,
+      "expect": "DENY"
+    },
+    {
+      "file": "subject",
+      "replace": {
+        "diff_digest": "2f653e2594131ca37554d42ca62eb7bf95f2d62cb435fec93b09f3fc15490034"
+      },
+      "rebind": true,
+      "expect": "DENY"
+    },
+    {
+      "file": "subject",
+      "replace": {
+        "route_digest": "2f653e2594131ca37554d42ca62eb7bf95f2d62cb435fec93b09f3fc15490034"
+      },
+      "rebind": true,
+      "expect": "DENY"
+    },
+    {
+      "file": "regression",
+      "replace": {
+        "target_digest": "2f653e2594131ca37554d42ca62eb7bf95f2d62cb435fec93b09f3fc15490034"
+      },
+      "rebind": false,
+      "expect": "DENY"
+    },
+    {
+      "file": "regression",
+      "replace": {
+        "origin_subject": "2f653e2594131ca37554d42ca62eb7bf95f2d62cb435fec93b09f3fc15490034"
+      },
+      "rebind": false,
+      "expect": "DENY"
+    },
+    {
+      "file": "receipt",
+      "replace": {
+        "checks": [
+          {
+            "id": "JOINT",
+            "status": "PASS",
+            "evidence": "d674d2eaa180551c2567e41054c336371538f1f810ce3206a1423f693e78043b"
+          },
+          {
+            "id": "COVER",
+            "status": "PASS",
+            "evidence": "dd4dea53a101fd1b4439e9380f7f984bcb0cf2137a2b0882d2374b92ef4b00bd"
+          },
+          {
+            "id": "DIFF",
+            "status": "PASS",
+            "evidence": "8b7309af498a442f88d72f09a834ddb571c95d029b0ca2f06e84a4bb9a6ac0b1"
+          }
+        ]
+      },
+      "rebind": false,
+      "expect": "DENY"
+    },
+    {
+      "file": "receipt",
+      "replace": {
+        "expires_at": "2026-12-29T17:09:59Z"
+      },
+      "rebind": false,
+      "expect": "DENY"
+    },
+    {
+      "file": "receipt",
+      "replace": {
+        "decision": "FAIL"
+      },
+      "rebind": false,
+      "expect": "DENY"
+    },
+    {
+      "file": "receipt",
+      "replace": {
+        "checks": [
+          {
+            "id": "JOINT",
+            "status": "PASS",
+            "evidence": "d674d2eaa180551c2567e41054c336371538f1f810ce3206a1423f693e78043b"
+          },
+          {
+            "id": "COVER",
+            "status": "PASS",
+            "evidence": "dd4dea53a101fd1b4439e9380f7f984bcb0cf2137a2b0882d2374b92ef4b00bd"
+          },
+          {
+            "id": "DIFF",
+            "status": "PASS",
+            "evidence": "8b7309af498a442f88d72f09a834ddb571c95d029b0ca2f06e84a4bb9a6ac0b1"
+          },
+          {
+            "id": "MUTATE",
+            "status": "PASS",
+            "evidence": "06dd3e26c85d25b7efc7116c29519469ddf7f38c4720425fc8377c705278af71"
+          },
+          {
+            "id": "NEW",
+            "status": "PASS",
+            "evidence": "7499c53b80350db62e05439f0f86a5c1b9eae4c23d649cc6e0822c990d866384"
+          }
+        ]
+      },
+      "rebind": false,
+      "expect": "DENY"
+    },
+    {
+      "file": "diff",
+      "replace": {
+        "codec_reference": "17d1e221db29f34fb1a61419c0fbd6e0863363bf214c9b0288f29aa302edddcf"
+      },
+      "rebind": true,
+      "expect": "DENY"
+    },
+    {
+      "file": "subject",
+      "replace": {
+        "targets": [
+          "Task.refute"
+        ]
+      },
+      "rebind": true,
+      "expect": "DENY"
+    },
+    {
+      "file": "regression",
+      "replace": {
+        "expected": "CONTROL_PASS"
+      },
+      "rebind": false,
+      "expect": "DENY"
+    },
+    {
+      "file": "regression",
+      "replace": {
+        "root": "ROOT-UNRELATED"
+      },
+      "rebind": false,
+      "expect": "DENY"
+    },
+    {
+      "file": "diff",
+      "replace": {
+        "step": "Other.step"
+      },
+      "rebind": true,
+      "expect": "DENY"
+    },
+    {
+      "file": "receipt",
+      "consumed_jti": "daf6f5a230e9e7881906ccf30d569fde",
+      "expect": "DENY"
+    }
+  ]
+}

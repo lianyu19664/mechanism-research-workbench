@@ -1,0 +1,128 @@
+{
+  "schema": "claim/2",
+  "claim": "RT@1",
+  "root": "ROOT-RT",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "两条腿都有成本，整笔强制成交多卖一个单位，最大净收款一定不下降吗？",
+  "economic_endpoint": {
+    "actor": "Seller",
+    "asset": "Quote",
+    "event": "FullFillNet",
+    "usability": "LEDGER_ONLY",
+    "horizon": "oneWindow",
+    "comparator": "OneLess",
+    "minimum_effect": "1",
+    "unit": "atoms"
+  },
+  "primary_anchor": {
+    "source_id": "RT02",
+    "uri": "https://raw.githubusercontent.com/Uniswap/v2-periphery/69617118cda519dab608898d62aaa79877a61004/contracts/libraries/UniswapV2Library.sol",
+    "version": "Uniswap V2 6961711",
+    "locator": "getAmountOut",
+    "raw_sha256": "4f83e9334f833568fa47b36e9ceca435f6c2962760a0596b043c4e538d0fd9f2",
+    "kind": "CODE"
+  },
+  "sources_digest": "34912465bda264436d2407ef34305d8db27c9353d752eda18c6db98830287967",
+  "model_digest": "153e554896a83ee148a0706dc071a3a0457360c05adc07b18282ceb18ad137a8",
+  "domain_digest": "fac7d325477f82941b42ad7903ff80125862bad7e50b41f31be1969c50d5eaf9",
+  "typed_ir_digest": "9674eba2e9344074338ad442357f2cffcbbc83db6e5a60b0b1edb31a63a47b7d",
+  "quantifier_digest": "82eca9ec4014a8ac29ba5add3f5869389cfe41a8642edb58bc8712ceb6ecef50",
+  "visibility_digest": "796f5d6a04a5ef83ff523cdbfac01e1f68584acb0146fcdd6d9a2ad76ee67dec",
+  "unit_clock_digest": "01ce255169ddee205135ffbd31ac8cb60c78a74a32180280d46654eca98ec93e",
+  "step": "Routing.step",
+  "entry": "Routing.admissible",
+  "target": "Routing.monotone",
+  "negation": "Routing.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Routing.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "integer input, quote atoms, fixed costs",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Routing.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "integer input, quote atoms, fixed costs",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Routing.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "integer input, quote atoms, fixed costs",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Routing.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "integer input, quote atoms, fixed costs",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Routing.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "integer input, quote atoms, fixed costs",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Routing.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "integer input, quote atoms, fixed costs",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Routing.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "integer input, quote atoms, fixed costs",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Routing.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "integer input, quote atoms, fixed costs",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "d186a9a0d4639bf534f76f0e1cfa2d21016a1a645b7e929f5b12f23a13f8ceaa",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "6612adca19d26afc7b4afb70f0ba9a8fd72eb4f76bd3b6a0edec8d812addea98",
+  "payoff_bridge_digest": "c64eee9a311f86ec639e0ab5a50a3373b84420b3a63c3f376712eb99911e1a01",
+  "budget": {
+    "root": "ROOT-RT",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

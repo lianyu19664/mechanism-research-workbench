@@ -1,0 +1,149 @@
+name: fmw-verify-v2
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: "只接受登记服务签发的一次性任务号"
+        required: true
+        type: string
+permissions: {}
+defaults:
+  run:
+    shell: bash
+jobs:
+  prepare:
+    environment: fmw-prepare
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      input_id: ${{ steps.pack.outputs.artifact-id }}
+      input_digest: ${{ steps.pack.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: 取得不可变任务并核对授权
+        env:
+          TICKET: ${{ inputs.ticket }}
+        run: |
+          set -euo pipefail
+          [[ "$TICKET" =~ ^[A-Za-z][A-Za-z0-9_.-]{0,95}$ ]]
+          ./control/wb prepare --ticket "$TICKET" --output "$RUNNER_TEMP/pack/input.bin"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: pack
+        with:
+          name: input-${{ github.run_id }}
+          path: ${{ runner.temp }}/pack/input.bin
+          if-no-files-found: error
+          retention-days: 2
+  diff:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      report_id: ${{ steps.rep.outputs.artifact-id }}
+      report_digest: ${{ steps.rep.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.input_id }}
+          path: ${{ runner.temp }}/input
+          merge-multiple: true
+          digest-mismatch: error
+      - name: 隔离执行参考端和形式端
+        run: |
+          set -euo pipefail
+          ./control/wb runtime --purpose diff
+          ./control/wb diff --input "$RUNNER_TEMP/input/input.bin" --output "$RUNNER_TEMP/diff/report.bin"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: rep
+        if: ${{ always() && !cancelled() }}
+        with:
+          name: diff-${{ github.run_id }}
+          path: ${{ runner.temp }}/diff/report.bin
+          if-no-files-found: error
+          retention-days: 2
+  kernel:
+    needs: [prepare, diff]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    outputs:
+      report_id: ${{ steps.rep.outputs.artifact-id }}
+      report_digest: ${{ steps.rep.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.input_id }}
+          path: ${{ runner.temp }}/input
+          merge-multiple: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.diff.outputs.report_id }}
+          path: ${{ runner.temp }}/diff
+          merge-multiple: true
+          digest-mismatch: error
+      - name: 两个全新副本中比较题面和重放证明
+        run: |
+          set -euo pipefail
+          ./control/wb runtime --purpose lean
+          mkdir -p "$RUNNER_TEMP/lean"
+          ./control/wb materialize --input "$RUNNER_TEMP/input/input.bin" --diff "$RUNNER_TEMP/diff/report.bin" --directory "$RUNNER_TEMP/lean"
+          WB="$GITHUB_WORKSPACE/control/wb"
+          cd "$RUNNER_TEMP/lean"
+          test ! -e a/.lake && test ! -e b/.lake
+          set +e
+          "$WB" isolated-lake --profile compare --work "$RUNNER_TEMP/lean/a" --limit-s 1100 >cmp.json 2>cmp.err
+          cmp_rc=$?
+          "$WB" isolated-lake --profile check --work "$RUNNER_TEMP/lean/b" --limit-s 650 >chk.json 2>chk.err
+          chk_rc=$?
+          set -e
+          "$GITHUB_WORKSPACE/control/wb" collect --compare-rc "$cmp_rc" --check-rc "$chk_rc" --directory "$RUNNER_TEMP/lean" --output "$RUNNER_TEMP/kernel/report.bin"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: rep
+        if: ${{ always() && !cancelled() }}
+        with:
+          name: kernel-${{ github.run_id }}
+          path: ${{ runner.temp }}/kernel/report.bin
+          if-no-files-found: error
+          retention-days: 2
+  seal:
+    environment: fmw-seal
+    needs: [prepare, diff, kernel]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: 登记待核销请求，运行终止后由外部服务重验
+        env:
+          TICKET: ${{ inputs.ticket }}
+          JOB_INDEX: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          [[ "$TICKET" =~ ^[A-Za-z][A-Za-z0-9_.-]{0,95}$ ]]
+          ./control/wb seal --ticket "$TICKET" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+

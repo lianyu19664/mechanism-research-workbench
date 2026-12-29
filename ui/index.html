@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>机制研究台 · 形式验证</title>
+<style nonce="@@NONCE@@">
+:root{color-scheme:dark;--bg:#0b1018;--paper:#111923;--line:#24303d;--fg:#e8eef4;--muted:#9cabbf;--cyan:#67dccb;--blue:#99befa;--gold:#f4bd7a;--red:#ed9099}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.65 "Inter","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif}
+main,header>div{width:min(1440px,94%);margin:auto}header{border-bottom:1px solid var(--line);background:#0e151f}header>div,.h,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:14px}header>div{height:72px}
+h1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:.08em}h2{font-size:16px;font-weight:620}h3{font-size:16px;font-weight:600}p{color:var(--muted)}.logo{display:grid;place-items:center;width:35px;height:35px;border:1px solid #2d655f;background:#102b2c;border-radius:11px}
+a{color:var(--blue);text-decoration:none}a:hover{color:white;text-decoration:underline}small,.sub{color:var(--muted);font-size:12px}.mono,code,.num,time,b{font:13px ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}.mono{color:var(--muted)}button,textarea,input{font:inherit;color:inherit}button{border:1px solid var(--line);background:#182333;border-radius:7px;padding:6px 13px;cursor:pointer;font-size:13px}button:hover{border-color:var(--cyan)}button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--cyan)}button[aria-current=true]{background:#213d40;color:var(--cyan);border-color:#295955}button:disabled{opacity:.45;cursor:default}
+.live{display:flex;align-items:center;gap:8px;color:var(--cyan);font-size:12px}.live:before{content:"";height:7px;width:7px;background:currentColor;border-radius:50%;box-shadow:0 0 0 4px #133532}
+main{padding:26px 0 55px}.summary{display:grid;grid-template-columns:repeat(5,1fr);margin:0 0 18px;gap:14px}
+.tile,.panel{border:1px solid var(--line);border-radius:13px;background:var(--paper);min-width:0;overflow:hidden}.tile{padding:16px 20px}.tile>div{font-size:13px;color:var(--muted)}.tile strong{font:500 31px/1.6 ui-monospace,monospace;letter-spacing:-.05em}.tile small{display:block}.c{color:var(--cyan)}.g{color:var(--gold)}.r{color:var(--red)}.b{color:var(--blue)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,31%);gap:18px}.stack{display:flex;flex-direction:column;gap:18px}.panel>.h{padding:15px 18px;border-bottom:1px solid var(--line)}.pad{padding:18px}.map{min-height:370px;position:relative;overflow:auto;background:radial-gradient(#22303b 1px,transparent 1px) 0px 0/21px 21px,#0e1620}
+.map svg{display:block;width:100%;min-width:650px}.map rect{fill:#152332;stroke:#34455a;stroke-width:1}.map text{pointer-events:none;font-size:13px;fill:var(--fg)}.map .tag{font:12px monospace;letter-spacing:.04em}.map .chosen rect{stroke-width:1.7;stroke:var(--cyan);fill:#132e34}.map g:hover rect{stroke:#eef}.map g{cursor:pointer}.map path{fill:none;stroke:#548084;stroke-width:1.7}.map .secondary{fill:#1a2533;stroke-dasharray:5 3}.map .lab{font-size:11px;fill:var(--muted)}.leg{display:flex;flex-wrap:wrap;gap:17px;color:var(--muted);padding:11px 18px;font-size:12px;border-top:1px solid var(--line)}
+.label{font:12px ui-monospace,monospace;padding:4px 8px;background:#1c2937;border-radius:6px;white-space:nowrap}.details h3,.digest h3{margin:10px 0 6px}.details p,.digest p{font-size:13px;line-height:1.8}.sep{height:1px;background:var(--line);margin:15px 0}.fact{background:#1d282d;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;padding:13px 14px;margin:12px 0;font-size:14px}.details code{overflow-wrap:anywhere}.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.row small{max-width:70%;overflow-wrap:anywhere;text-align:right}.digest article{padding:15px 18px;border-bottom:1px solid var(--line)}.digest article:last-child{border:none}.digest article>div{margin-top:10px;font-size:13px;color:var(--cyan)}.scroller{overflow:auto;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{text-align:left;padding:12px 16px;border-bottom:1px solid #202c39}th{font-size:12px;font-weight:500;color:var(--muted);position:sticky;top:0;background:var(--paper)}td button{font-family:monospace;padding:3px 8px}
+.navtabs{display:flex;gap:3px;overflow:auto}nav button{white-space:nowrap;background:none;border-color:transparent}progress{width:100%;height:6px;vertical-align:middle;appearance:none}progress::-webkit-progress-bar{border-radius:5px;background:#253343}progress::-webkit-progress-value{border-radius:5px;background:var(--cyan)}.money{padding:12px 0}.money+.money{border-top:1px solid var(--line)}.empty{padding:30px 18px;color:var(--muted);font-size:13px}textarea{border:1px solid #34465b;color:#e8eef4;min-height:80px;resize:vertical;width:100%;border-radius:8px;background:#0c141e;padding:10px 12px;outline:none;margin:10px 0}textarea::placeholder{color:#8496ac}.primary{color:#0c2726;background:var(--cyan);font-weight:600;border:0}.wrap{flex-wrap:wrap}#connection{overflow-wrap:anywhere;font-size:13px;margin-top:10px}footer{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:20px;color:var(--muted);font-size:12px}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.summary{grid-template-columns:repeat(3,1fr)}.hide{display:none}}
+@media(max-width:560px){main{width:94%;padding-top:14px}.summary{grid-template-columns:1fr 1fr;gap:9px}.tile{padding:11px 14px}.tile:last-child{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}.tile strong{font-size:24px}.layout,.stack{gap:12px}h1{font-size:16px}header>div{height:62px}.h{gap:9px}.panel>.h{padding:12px 14px}.map svg{min-width:610px}.map{min-height:0}.live{font-size:11px}.navtabs button{padding:5px 9px}}
+</style></head>
+<body><header><div><div class="h"><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14m0-7h8l6-7m-6 7 6 7" fill="none" stroke="#62d4c2" stroke-width="2"/><g fill="#a4f8e6"><circle cx="5" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/></g></svg></div><h1>机制研究台</h1><span class="mono hide">/ &nbsp; LEAN 4.37.0</span></div><div class="h"><span class="mono hide" id="sha"></span><span class="live" id="live">正在读取</span><button id="refresh">刷新</button></div></div></header>
+<main>
+<div class="summary" id="metrics"></div>
+<div class="layout"><div class="stack">
+<section class="panel"><div class="h wrap"><h2>命题依赖图</h2><nav class="navtabs" id="filters"></nav></div>
+<div class="map" id="map"></div><div class="leg"><span class="c">● 已证明</span><span class="g">● 已证伪</span><span class="b">● 验证中 / 已准入</span><span>○ 待研究</span><span>虚线框为修订分支</span></div></section>
+<section class="panel"><div class="h wrap"><h2>证据与队列</h2><nav class="navtabs" id="tabs"></nav></div><div id="records" class="scroller"></div></section>
+<section class="panel"><div class="h"><h2>资源账本</h2><small>同一问题族共享额度</small></div><div id="budget" class="scroller"></div></section>
+</div><aside class="stack">
+<section class="panel"><div class="h"><h2>节点详情</h2><span id="nodebadge"></span></div><div class="details pad" id="node"></div></section>
+<section class="panel"><div class="h"><h2>战略简报</h2><small>仅显示已核销的结论</small></div><div class="digest scroller" id="digests"></div></section>
+<section class="panel"><div class="h"><h2>研究方向</h2><span class="sub" id="mode">只读</span></div>
+<div class="pad"><p class="sub">只调整下一轮的研究优先级。已冻结的条件和结果保持原样。</p><textarea id="note" maxlength="280" placeholder="例如，优先研究第三方提前退出对奖励下限的影响。" aria-label="战略方向"></textarea>
+<div class="h"><small id="char">0 / 280</small><button id="send" class="primary">连接所有者</button></div><div id="connection" aria-live="polite"></div></div></section>
+</aside></div>
+<footer><span id="integrity"></span><span>合成机制研究 · 仅在列明的模型与执行条件内有效</span></footer>
+</main>
+<script nonce="@@NONCE@@">
+'use strict'
+let data=@@DATA@@,chosen='ST',tab='远程运行',flt='全部',owner=false,waiting=false
+const repo='https://github.com/lianyu19664/mechanism-research-workbench',el=x=>document.getElementById(x),fmt=n=>Number(n).toLocaleString('zh-CN')
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const color={PROVED:'c',REFUTED:'g',ADMITTED:'b',READY:'',OPEN:'r',CONFLICT:'r',RUNNING:'b',PENDING:'b',QUEUED:'b',CERTIFIED:'c',FAILED:'r',EXPIRED:'r'}
+const status={PROVED:'已证明',REFUTED:'已证伪',ADMITTED:'已准入',READY:'待研究',OPEN:'未决',CONFLICT:'冲突',RUNNING:'验证中',PENDING:'待核销',QUEUED:'排队中',CERTIFIED:'已核销',FAILED:'已拒收',EXPIRED:'已超时',REPLAYED:'重放通过',DONE:'完成',DEPENDENCY:'待上游',REPAIR:'待修复',LEASED:'已派发'}
+const tag=x=>'<span class="label '+(color[x]||'')+'">'+esc(status[x]||x)+'</span>',empty=s=>'<div class="empty">'+esc(s)+'</div>'
+const active=r=>!r.finished&&!['FAILED','CERTIFIED','EXPIRED','CONFLICT'].includes(r.state)
+const time=x=>new Date(x*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
+const run=id=>id?'<a target="_blank" rel="noopener" href="'+repo+'/actions/runs/'+esc(id)+'">#'+esc(id)+'</a>':'—'
+const pick=id=>'<button data-pick="'+esc(id)+'">'+esc(id)+'</button>'
+function table(keys,rows){return rows.length?'<table><thead><tr>'+keys.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>':empty('尚无对应记录')}
+function tabs(names,mode,attr){return names.map(n=>'<button data-'+attr+'="'+n+'" aria-current="'+(n===mode)+'">'+n+'</button>').join('')}
+function map(){
+ const nodes=data.nodes.filter(n=>flt==='全部'||(flt==='已验证'?['PROVED','REFUTED'].includes(n.stage):!['PROVED','REFUTED'].includes(n.stage)))
+ el('filters').innerHTML=tabs(['全部','已验证','待研究'],flt,'flt')
+ if(!nodes.length){el('map').innerHTML=empty(data.phase?'此筛选尚无结果':'等待基线登记');return}
+ const chain=nodes.filter(n=>n.root==='ST'||n.root==='ROOT-ST').sort((a,b)=>['ST','ST-GUAR','ST-MULT'].indexOf(a.id)-['ST','ST-GUAR','ST-MULT'].indexOf(b.id))
+ const rest=nodes.filter(n=>!chain.includes(n)),pts={},coords=(n,i,r)=>{pts[n.id]=[21+(i%3)*254,40+112*(r+Math.floor(i/3))]}
+ chain.forEach((n,i)=>coords(n,i,0));rest.forEach((n,i)=>coords(n,i,Math.ceil(chain.length/3)))
+ let s='<svg role="group" aria-label="可交互命题图" viewBox="0 0 766 '+Math.max(350,45+112*(Math.ceil(chain.length/3)+Math.ceil(rest.length/3)))+'"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><polygon points="0,0 10,5 0,10" fill="#77ccbb"/></marker></defs>'
+ for(const l of data.links){const a=pts[l.parent],b=pts[l.child];if(a&&b)s+='<path marker-end="url(#arr)" d="M'+(a[0]+219)+' '+(a[1]+37)+' L'+(b[0]-4)+' '+(b[1]+37)+'"/>'}
+ for(const n of nodes){
+  const [x,y]=pts[n.id],state=data.runs.some(r=>r.claim===n.id&&active(r))?'RUNNING':n.stage
+  const dot={c:'#67dccb',g:'#f4bd7a',r:'#ed9099',b:'#99befa'}[color[state]]||'#899cb3'
+  const child=data.links.some(l=>l.child===n.id)
+  s+='<g role="button" tabindex="0" aria-label="'+esc(n.title)+'" data-pick="'+esc(n.id)+'" class="'+(chosen===n.id?'chosen':'')+'" transform="translate('+x+' '+y+')"><rect width="219" height="76" rx="10" class="'+(child?'secondary':'')+'"/><circle cx="16" cy="19" r="4" fill="'+dot+'"/><text class="tag" x="28" y="23">'+esc(n.id)+'</text><text class="lab" text-anchor="end" x="204" y="23">'+esc(status[state]||state)+'</text><text x="14" y="53">'+esc(n.title.slice(0,14))+'</text></g>'
+ }
+ el('map').innerHTML=s+'</svg>'
+}
+
+function render(){
+ const n=data.nodes.find(v=>v.id===chosen)||data.nodes[0],res=data.proofs.find(v=>v.id===n?.result_id)
+ const busy=data.runs.filter(active).length,done=data.nodes.filter(v=>v.stage==='PROVED').length,bad=data.nodes.filter(v=>v.stage==='REFUTED').length
+ el('metrics').innerHTML=[['研究命题',data.nodes.length,'依赖关系 '+data.links.length,''],['已证明',done,'形式化命题','c'],['已证伪',bad,'完整反例','g'],['在途运行',busy,'并发上限 '+(data.phase===2?8:1),'b'],['待研究',data.queue.filter(v=>!['DONE','OPEN'].includes(v.state)).length,'待核销 '+data.runs.filter(r=>r.state==='PENDING').length,'']].map(([k,v,s,c])=>'<div class="tile"><div>'+k+'</div><strong class="'+c+'">'+v+'</strong><small>'+s+'</small></div>').join('')
+ el('sha').textContent=data.baseline?'main / '+data.baseline.slice(0,10):'基线待登记'
+ el('live').textContent=['部署中','单线程验收','研究队列'][data.phase]+' · '+(data.asof?time(data.asof).slice(-8):'连接正常')
+ el('integrity').textContent='固定文件 '+(data.counts.paths||0)+'　核销收据 '+(data.counts.receipts||0)+'　回归 '+(data.counts.replays||0)+'　冲突 '+(data.counts.conflicts||0)
+ map()
+ const counter=data.counterexamples.find(v=>v.claim===n?.id)
+ el('nodebadge').innerHTML=n?tag(n.stage):''
+ el('node').innerHTML=n?'<code class="b">'+esc(n.id)+'</code><h3>'+esc(n.title)+'</h3><p>'+esc(n.question)+'</p>'+(counter?'<div class="fact">'+esc(counter.summary)+'</div>':'')+'<div class="sep"></div><div class="row">机制依据<small>'+esc(n.anchor)+'</small></div><div class="row">适用范围<small>'+esc(n.scope)+'</small></div>'+(res?'<div class="row">远程记录 '+run(res.run)+'</div><div class="row">差分与变异<small>'+res.cases+' 轨迹 · '+res.mutants+' 变异 · '+res.mismatch+' 差异</small></div><div class="row">已核销审核<small>'+res.roles+' / 7</small></div>':'')+(counter?'<div class="row">反例摘要<code class="mono">'+esc(counter.trace_hash.slice(0,14))+'</code></div>':'')+(n.reason?'<p>'+esc(n.reason)+'</p>':''):empty('尚无节点')
+ el('digests').innerHTML=data.digests.map(d=>'<article><span class="mono">'+esc(d.claim)+' · '+time(d.created)+'</span><h3>'+esc(d.name)+'</h3><p>'+esc(d.body)+'</p><div>下一步 · '+esc(d.next_move)+'</div></article>').join('')||empty('暂无已核销的战略发现')
+ el('tabs').innerHTML=tabs(['远程运行','定理','反例','队列'],tab,'tab')
+ let title,rows
+ if(tab==='远程运行'){title=['命题','任务','状态','诊断','Actions','时间'];rows=data.runs.map(v=>[pick(v.claim),esc(v.variant==='NORMAL'?v.phase:v.variant),tag(v.state),'<code>'+esc(v.code||'—')+'</code>',run(v.run),time(v.created)])}
+ if(tab==='定理'){title=['命题','结论','差分轨迹','审核','Actions'];rows=data.proofs.filter(x=>x.polarity==='PROVED').map(v=>[pick(v.claim),tag(v.polarity),v.cases,v.roles,run(v.run)])}
+ if(tab==='反例'){title=['命题','已重放反例','时间'];rows=data.counterexamples.map(v=>[pick(v.claim),esc(v.summary),time(v.created)])}
+ if(tab==='队列'){title=['命题','优先级','阶段','状态'];rows=data.queue.map(v=>[pick(v.claim),v.rank,esc(v.phase),tag(v.state)])}
+ el('records').innerHTML=table(title,rows)
+ const meter=(v,t)=>'<progress value="'+Number(v)+'" max="'+Number(t)+'"></progress>'
+ el('budget').innerHTML=table(['问题族','已核销 token 额度','在途保留','已核销计算秒','在途保留'],data.budgets.map(b=>['<code>'+esc(b.root)+'</code>',fmt(b.tokens_spent)+' / '+fmt(b.token_limit)+'<br>'+meter(b.tokens_spent,b.token_limit),fmt(b.token_hold),fmt(b.cpu_spent)+' / '+fmt(b.cpu_limit)+'<br>'+meter(b.cpu_spent,b.cpu_limit),fmt(b.cpu_hold)]))
+}
+async function api(path,body){
+ const r=await fetch('/api/'+path,{cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})})
+ const j=await r.json();if(!r.ok)throw new Error(j.error);return j
+}
+async function me(){
+ try{const r=await api('me');owner=r.owner;el('mode').textContent=owner?'所有者':'只读';el('send').textContent=owner?'记录方向':waiting?'检查连接':'连接所有者';if(waiting&&owner){el('connection').textContent='本浏览器已获授权，有效期 14 天。';waiting=false}}catch{}
+}
+async function refresh(){try{data=await api('state');render();if(waiting)await me()}catch{el('live').textContent='连接中断 · 显示上次快照'}}
+el('refresh').onclick=refresh
+el('note').oninput=()=>{el('char').textContent=el('note').value.length+' / 280'}
+el('send').onclick=async()=>{
+ const m=el('connection'),s=el('note').value.trim();el('send').disabled=true
+ try{
+ if(!owner){
+  if(waiting){await me();return}
+  const {code}=await api('pair',{});waiting=true;el('send').textContent='检查连接'
+  m.innerHTML='10 分钟内打开 <a target="_blank" rel="noopener" href="'+repo+'/actions/workflows/owner.yml">GitHub 所有者验证 ↗</a>，选 main 运行并填入本页配对码。<br><code>'+esc(code)+'</code>'
+ }else{
+  if(!s){m.textContent='请先写下研究方向。';return}
+  await api('direction',{body:s});m.textContent='方向已记录，将用于下一轮排序。';el('note').value='';el('note').oninput()
+ }
+ }catch{m.textContent='提交未完成，请检查会话和输入。';await me()}finally{el('send').disabled=false}
+}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-tab],[data-pick],[data-flt]');if(!p)return
+ if(p.dataset.pick)chosen=p.dataset.pick;if(p.dataset.tab)tab=p.dataset.tab;if(p.dataset.flt)flt=p.dataset.flt;render()})
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.hasAttribute('data-pick')){chosen=e.target.dataset.pick;render()}})
+render();me();setInterval(()=>{if(!document.hidden)refresh()},30000)
+</script></body></html>
