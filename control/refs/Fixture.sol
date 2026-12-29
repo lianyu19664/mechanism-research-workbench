@@ -16,8 +16,15 @@ contract Fixture {
     function transfer(address to,uint256 n) external returns(bool){
         require(n<=balanceOf[msg.sender]);balanceOf[msg.sender]-=n;balanceOf[to]+=n;return true;
     }
-    function positions(uint256 id) external pure returns(uint96,address,address,address,uint24,int24,int24,uint128,uint256,uint256,uint128,uint128){
-        return (0,address(0),address(11),address(22),3000,-60,60,id==1?3:4,0,0,0,0);
+    // One static tuple ABI-encodes to the same twelve words as the manager.
+    struct Position {
+        uint96 nonce; address operator; address token0; address token1; uint24 fee;
+        int24 lower; int24 upper; uint128 liquidity;
+        uint256 growth0; uint256 growth1; uint128 owed0; uint128 owed1;
+    }
+    function positions(uint256 id) external pure returns(Position memory p){
+        p.token0=address(11);p.token1=address(22);p.fee=3000;
+        p.lower=-60;p.upper=60;p.liquidity=id==1?3:4;
     }
     function pool() external view returns(address){
         return PoolAddress.computeAddress(address(this),PoolAddress.PoolKey(address(11),address(22),3000));
