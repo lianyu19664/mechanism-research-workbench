@@ -47,17 +47,21 @@ def project(job,evidence):
     domain=load(C/'bindings'/f"{job['id']}.json")
     rows=evidence['rows'];values=evidence['expected']
     seen=0
-    for idx in range(0,len(rows),16):
-        n='Task.trace'+str(idx//16)
+    # OIF reduces nested signed account minima. Bound the size of each equality,
+    # retaining order, output precision and all rows in both kernel checks.
+    width=4 if job['family']=='OIF' else 16
+    proof='decide' if job['family']=='OIF' else 'rfl'
+    for idx in range(0,len(rows),width):
+        n='Task.trace'+str(idx//width)
         mapped=[];expected=[]
-        for r,obs in zip(rows[idx:idx+16],values[idx:idx+16],strict=True):
+        for r,obs in zip(rows[idx:idx+width],values[idx:idx+width],strict=True):
             mapped.append(domain['name']+'.step '+' '.join(map(lnat,r)))
             expected.append(tols(list(map(lnat,obs))))
             seen+=1
         statement=tols(mapped)+' = '+tols(expected)
         names[n]=statement
         head='theorem '+n+' : '+statement+' := by '
-        challenge+=head+'sorry\n';solution+=head+'rfl\n'
+        challenge+=head+'sorry\n';solution+=head+proof+'\n'
     require(seen==len(rows)==len(values)>0,'PROJECTION_BIJECTION')
     cmp=dict(challenge_module='Challenge',solution_module='Solution',theorem_names=list(names),permitted_axioms=load(C/'policy.json')['axioms'])
     return {'Challenge.lean':challenge,'Solution.lean':solution,'Frozen.lean':job['parts']['Model.lean'],'comparator.json':canon(cmp).decode(),'lakefile.toml':(C/'toolchain/lakefile.toml').read_text(),'lean-toolchain':(ROOT/'lean-toolchain').read_text()},cmp

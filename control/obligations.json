@@ -925,5 +925,55 @@
       "Task.gapFloor": "∀ x y : Nat, IsoPath.covered true x y → 249301 ≤ x",
       "Task.prove": "IsoPath.frontier"
     }
+  },
+  "UMB-TRIGGER": {
+    "admit": {
+      "Task.admit": "Umb.admissible",
+      "Task.negation": "Umb.failure ↔ ¬ Umb.frontier"
+    },
+    "final": {
+      "Task.prefixCost": "∀ (a : Umb.Leg) (t : Umb.Tape) (x : Nat), Umb.timely a t x ↔ Umb.need a t ≤ x",
+      "Task.compress": "∀ (p : Bool) (n : Nat) (f : Umb.Family) (x : Nat), 0 < n → (Umb.assign p n f x Umb.covers ↔ Umb.menu p f x)",
+      "Task.budget": "∀ (p : Bool) (f : Umb.Family) (x : Nat), Umb.menu p f x ↔ Umb.cost p f ≤ x",
+      "Task.prove": "Umb.frontier"
+    }
+  },
+  "DRC-CLOSE": {
+    "admit": {
+      "Task.admit": "Drc.admissible",
+      "Task.negation": "Drc.failure ↔ ¬ Drc.frontier"
+    },
+    "final": {
+      "Task.endpoint": "∀ (ok : Nat → Nat → Nat → Prop) (u v c : Nat), Drc.Walk ok u v c → ok u v c",
+      "Task.necessary": "∀ m r b t : Nat, r ≤ 1 → Drc.route m r b t → Drc.menu m r b t",
+      "Task.canonical": "∀ m r b t v c : Nat, v ≤ r → v+c ≤ 10 → (0 < m → 583*c+2200*(10-c) ≤ 20000+b+447*v) → 4030+180*c ≤ t+97*v → 3930+190*c+163*v ≤ t → Drc.route m r b t",
+      "Task.offer": "∀ m r b t : Nat, Drc.menu m r b t → Drc.route m r b t",
+      "Task.cash": "∀ b t : Nat, (Drc.route 1 0 b 4300 ↔ 383 ≤ b) ∧ Drc.route 1 1 b 4300 ∧ (Drc.route 1 0 0 t ↔ 4390 ≤ t) ∧ (Drc.route 1 1 0 t ↔ 4283 ≤ t) ∧ (Drc.route 0 0 0 t ↔ 4030 ≤ t)",
+      "Task.score": "∀ n d b t q p : Nat, q ≤ b → p ≤ t → d*p+n*q ≤ d*t+n*b",
+      "Task.worth": "Drc.policy",
+      "Task.prove": "Drc.frontier"
+    }
+  },
+  "LFO-EXIT": {
+    "admit": {
+      "Task.admit": "Lfo.admissible",
+      "Task.replayExit": "Lfo.step 16 6 = [0,0,1067458560,4461128,4430370,0,0,12596,4186113,4169760,262420,263612,3] ∧ Lfo.step 0 6 = [0,0,0,262420,260610,0,0,0,1,0,262420,263612,3]",
+      "Task.negation": "Lfo.failure ↔ ¬ Lfo.frontier"
+    },
+    "final": {
+      "Task.grid": "∀ i : Nat, i ≤ 2 → 0 < Lfo.den i ∧ Lfo.x i * Lfo.den i = Lfo.L * Lfo.b i ∧ Lfo.w i ≤ Lfo.v ∧ Lfo.y i * Lfo.Q = Lfo.L * Lfo.w i",
+      "Task.ceil": "∀ r i : Nat, i ≤ 2 → r * Lfo.b i ≤ Lfo.selfIn r i * Lfo.den i",
+      "Task.inputShare": "∀ r i : Nat, i ≤ 2 → (Lfo.L + r) * Lfo.x i ≤ Lfo.L * (Lfo.x i + Lfo.selfIn r i)",
+      "Task.share": "∀ r z : Nat, (Lfo.L + r) * Lfo.share r z ≤ r * z",
+      "Task.fee": "∀ r i : Nat, i ≤ 2 → Lfo.fee (Lfo.x i) + Lfo.earned r i ≤ Lfo.fee (Lfo.x i + Lfo.selfIn r i)",
+      "Task.token0": "∀ r i : Nat, r ≤ Lfo.N → i ≤ 2 → Lfo.principal0 r i ≤ Lfo.old0 i + Lfo.selfIn r i",
+      "Task.token1": "∀ r i : Nat, r ≤ Lfo.N → i ≤ 2 → Lfo.principal1 r i + Lfo.selfOut r i ≤ Lfo.old1",
+      "Task.base": "∀ i j : Nat, Lfo.use0 0 i j = Lfo.x i + Lfo.fee (Lfo.x i) + Lfo.side0 j ∧ Lfo.gross1 0 i j = Lfo.y i + Lfo.y j + Lfo.old1 ∧ Lfo.charge 0 i j = Lfo.cost i + Lfo.cost j",
+      "Task.trim": "∀ r i j : Nat, r ≤ Lfo.N → i ≤ 2 → j ≤ 2 → Lfo.dominates r i j",
+      "Task.pair": "∀ i j : Nat, i ≤ 2 → j ≤ 2 → Lfo.band (Lfo.x i + Lfo.fee (Lfo.x i) + Lfo.side0 j) (Lfo.y i + Lfo.y j - (Lfo.cost i + Lfo.cost j))",
+      "Task.upper": "∀ i j d t : Nat, i ≤ 2 → j ≤ 2 → Lfo.meets 0 i j d t → Lfo.band d t",
+      "Task.choose": "∀ d t : Nat, Lfo.band d t → Lfo.feasible d t",
+      "Task.prove": "Lfo.frontier"
+    }
   }
 }

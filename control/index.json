@@ -575,6 +575,86 @@
       "engine": "vectors"
     },
     {
+      "id": "DRC-CLOSE",
+      "root": "ROOT-S08B",
+      "family": "DRC",
+      "live": true,
+      "title": "反向看涨价差平仓的最低预存与保护代价",
+      "question": "同一费后支出上限下，空低多高各一张的 BTC 价差，逐笔完整保护或临时允许少 0.1 张，各要预存多少？计入资金成本和临时风险代价后，哪种委托更省？",
+      "anchor": "Deribit BTC S:SM rules checked 2026-12-29 · DRC-CLOSE.1",
+      "scope": "LEDGER_ONLY。官方规则转写，分币种标准保证金，合成双窗成交。起始为同到期反向看涨，空低多高各一张。仅该账户，不含强平撮合和交割。",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 95,
+      "keywords": [
+        "Deribit",
+        "标准保证金",
+        "反向期权",
+        "价差平仓",
+        "备用金"
+      ],
+      "spec_digest": "0933b8e313f27b30ad38f03fd7a9a05cd43216454c4801d9f0e1a2a275235fa5",
+      "semantic": "78cf27d704c698c46bb6bd10df66770a8fdf5bd87d5bc25f5a3572af8f477f42",
+      "premises": "0b491b8880b7bc6df740e7f15d9ad56d40ef26633457aae54cfef42116259f40",
+      "core": "2ad3f345e545a4ae29471e25d7b4cdd83369d9e84582224b5998a9ade72c17fc",
+      "source": "4176fa7086628745a18924ccf1effc25bc73bf65d1eefde0664dd634987044da",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "上限 0.043 BTC 时，先平一档组合可把预存从纯等待的 0.02000 降到 0.00383，最坏支出 0.04210。首轮再卖一档保护可免预存，最坏支出升至 0.04283。只有预存 0.00383 的资金成本超过 0.00073 加固定风险代价，选宽松委托才严格节省。上限升至 0.04390 时完整保护也能免预存。",
+      "digest": {
+        "name": "条件账本下，完整保护最低预存 0.00383 BTC，放宽一档可免预存",
+        "next": "允许跨窗报价和深度共同变化，以真实可核验的成交条件重新求两种委托的资金边界。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "DRC-CLOSE",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "DRC-CLOSE-G1@1",
+            "label": "将第一阶段所有合法成交顺序压缩为备款与最坏支出的必要条件。",
+            "lemmas": [
+              "Task.necessary"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "DRC-CLOSE-G2@1",
+            "label": "对满足条件的每个预算构造可执行的首轮选择和有条件的收尾动作。",
+            "lemmas": [
+              "Task.offer"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "DRC-CLOSE-G3@1",
+            "label": "在同一支出上限下比较两种保护要求，分开计价资金占用和临时风险。",
+            "lemmas": [
+              "Task.worth"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "Mathlib · 有限集上的上确界",
+            "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Data/Finset/Lattice/Fold.lean#L545-L546",
+            "usage": "用逐分支上界与取等构造比较最坏成本，候选直接在 Init 上证明。"
+          }
+        ]
+      },
+      "route_digest": "5598a31e7a30b70a7ae85d5d24b240c22903c92d987ab847b6b150f1036de00e",
+      "model": "DRC",
+      "formalizes": "S08B",
+      "lead_digest": "1506b3f407d253f2e4442e6fa183b87f2b0d9a30c00152be98b9d301c7b09106",
+      "engine": "vectors"
+    },
+    {
       "id": "DVS-PAY",
       "root": "ROOT-DVS",
       "family": "DVS",
@@ -690,6 +770,86 @@
       "certificate": "Task.prove",
       "model": "ECP-RESERVE",
       "engine": "vectors"
+    },
+    {
+      "id": "LFO-EXIT",
+      "root": "ROOT-LFO",
+      "family": "LFO",
+      "live": true,
+      "title": "卖出时保留自己的流动性，返费能否抵消本金变化",
+      "question": "已持有主池仓位。限两档成交止价，每池可不卖或卖一次。甲可先撤任意整数流动性，卖出币0后再撤净。先全撤会不会少收？相对只撤不卖，最多消耗 d 个币0时，能多付多少币1？",
+      "anchor": "Uniswap v3-core e3589b192d0be27e100cd0daaf6c97204fdb1899, solc 0.7.6",
+      "scope": "两池单段，主池任意整数留仓量，两档止价，每池至多一次。仓位已结清旧费。只比较退出。",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 97,
+      "keywords": [
+        "流动性",
+        "返费",
+        "撤仓",
+        "库存",
+        "变现"
+      ],
+      "spec_digest": "fddfe0dc32001ceb9640bc745c4d0324c411765440c4ec10a7620208aa515855",
+      "semantic": "d4afc978c703232b40fd5e6ff2191f448101ee49ec849e79cecdf1e3a4e4e76e",
+      "premises": "5812e96ce09387309316c8b2a4a2d5c1172620f00f5c0aa12cbfa2d7aac6100b",
+      "core": "e1d03d4e103e84fb3304a6eafe87e76867650b43bc4f023ea907e84f30a7bfd0",
+      "source": "b5081a86a3cc89154c55a0ea9ed00bf73138b25a8cb1dd0c725281ffce1c3f77",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "以先全撤不卖为基准。任意整数留仓量均可改为先全撤、两池止价不变，余币0不少，币1至少多留节省的调用费。币0预算261579时双池各卖浅档最多多收258610币1。预算升至261763时，改为只卖低费池深档，多收259610。",
+      "digest": {
+        "name": "自己留仓时主池转出4430370，扣掉仓位交出的币1，实际仅多260610",
+        "next": "取消整除价档，允许留仓跨出下界，求同库存约束下最坏变现差额。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "LFO-EXIT",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "LFO-EXIT-G1@1",
+            "label": "控制同一档交易的投入和到账，消去任意留仓量。",
+            "lemmas": [
+              "Task.trim"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "LFO-EXIT-G2@1",
+            "label": "对两池各档位的所有选择建立共同的兑付上界。",
+            "lemmas": [
+              "Task.upper"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "LFO-EXIT-G3@1",
+            "label": "按可多支出的币数构造达到上界的单池或双池组合。",
+            "lemmas": [
+              "Task.choose"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "Lean 4 · 自然数整除",
+            "url": "https://github.com/leanprover/lean4/blob/v4.37.0/src/Init/Data/Nat/Div/Basic.lean",
+            "usage": "保留链上整数金额。用整除界比较留仓和撤仓的实际回款。"
+          }
+        ]
+      },
+      "route_digest": "76d74b14e9e4299a72d12c1896bc08e65827b2b5fd7a4062395617e9b74eb904",
+      "model": "LFO",
+      "formalizes": "LFO",
+      "lead_digest": "670a26361d155417c49c4c3bbf70cb1a020225b9b37fdbf342493f95c4e5beaa",
+      "engine": "evm"
     },
     {
       "id": "LP-FRONT",
@@ -1486,6 +1646,91 @@
       "engine": "evm"
     },
     {
+      "id": "UMB-TRIGGER",
+      "root": "ROOT-UM-BUFFER",
+      "family": "UMB",
+      "live": true,
+      "title": "逐仓止损提前一轮达标的最低追加额",
+      "question": "逐仓多头在两种单边偏离时都不能误触。对任意有限压力路径族，在首次触及维持额前一轮全仓都须具备止损触发资格。事前可拆单、选工作价或只加钱。何时允许价差保护能严格少占保证金？",
+      "anchor": "Binance USDⓈ-M public rule notes 2026-12-29 · synthetic UMB v1",
+      "scope": "BTCUSDT永续单向逐仓多头的合成规则模型。持仓1 BTC，固定两条正常路径，任意有限压力路径族。目标为首次触及维持额前严格一轮的全仓触发资格。",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 96,
+      "keywords": [
+        "币安合约",
+        "逐仓",
+        "价差保护",
+        "触发条件",
+        "最低追加额"
+      ],
+      "spec_digest": "98e861151bdbf5e6ac703833c9f962fbba9cdb1d85dd29f243f27ce54f9cb6c9",
+      "semantic": "9fd9f14925c90cbf694ad078b2a2d2f040dfbcf1a157f2a0bb99dd8882e416ee",
+      "premises": "3bfed76a2558a7a47cf005c2d53ce8bd21c7d4d2f7b6e6cfcc35b458d45f2fd6",
+      "core": "ea67d288c24b06ae2a8c06d955bc11b599ebaa10b5cbeb749a1c88ef947929c2",
+      "source": "97f3f4f5c5efc50132b9e4d24bf5772af5c8bfc18e7fffd46512b56f9075e097",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "固定工作价和保护状态后，取不会误触的最高触发价。逐条压力路径只须补足至首次合格当轮的最大缺口，再取所有路径的最大值。每个拆分单位都要跨过全部路径，故混拆不能优于最佳整仓单。两价先同至9640再同至9500时，保护可省95。若先单边偏离至9620且超差，直到危险轮才收敛，仍需95。这是触发资格的押金差，允许零成交。",
+      "digest": {
+        "name": "四种整仓方案给出紧门槛。同步下跌例中，最低追加额从95降到0 USDT",
+        "next": "把止损转送后拒绝与部分成交作为独立观测，求实际剩余敞口的稳健上限。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "UMB-TRIGGER",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "UMB-TRIGGER-G1@1",
+            "label": "单种订单按时间追溯到首次满足触发条件，求此前每轮都能守住的追加额。",
+            "lemmas": [
+              "Task.prefixCost"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "UMB-TRIGGER-G2@1",
+            "label": "在相同防误触条件下，任意事前拆仓可以用一张整仓单替代。",
+            "lemmas": [
+              "Task.compress"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "UMB-TRIGGER-G3@1",
+            "label": "比较整仓候选的最坏路径资本要求，给出两类菜单的紧界。",
+            "lemmas": [
+              "Task.budget"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "Mathlib · 向下取整与整除",
+            "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Algebra/Order/Floor/Div.lean#L153-L183",
+            "usage": "借鉴把整档追加金额转换为乘法上下界的做法，用 Init 保持风险线上的严格不等号。"
+          },
+          {
+            "title": "Mathlib · 完备格",
+            "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Order/CompleteLattice/Basic.lean#L248-L253",
+            "usage": "先选订单再面对行情。以有限菜单和有限路径的显式最大最小值保留这一顺序。"
+          }
+        ]
+      },
+      "route_digest": "922e14ec334b04314a4d26d8ab1381b268c4784edd1529297065ad2e214eb529",
+      "model": "UMB",
+      "formalizes": "UM-BUFFER",
+      "lead_digest": "cbafc001e3ab8e8983fdd3db11a3fc04c9583b3ffe946990c6d82672b08bc738",
+      "engine": "vectors"
+    },
+    {
       "id": "VE-CLAIM",
       "root": "ROOT-VEEXP",
       "family": "VE",
@@ -2164,6 +2409,30 @@
       "group": "锁仓再投入",
       "question": "增加一次合法补存能释放多少配对资产？",
       "reason": "允许重复领取、补存和主动退出，考察有限次正额存入的真实机会成本。预充款转回不等于净利润。"
+    },
+    {
+      "claim": "UMB-TRIGGER",
+      "spec_digest": "98e861151bdbf5e6ac703833c9f962fbba9cdb1d85dd29f243f27ce54f9cb6c9",
+      "grade": "KEEP",
+      "group": "委托触发",
+      "question": "多给一个价差保护选项，能少锁多少逐仓保证金？",
+      "reason": "固定不允许误触的两种行情，求任意有限路径族上的最低追加额。触发符合条件仍可能无法成交。"
+    },
+    {
+      "claim": "DRC-CLOSE",
+      "spec_digest": "0933b8e313f27b30ad38f03fd7a9a05cd43216454c4801d9f0e1a2a275235fa5",
+      "grade": "KEEP",
+      "group": "价差退出",
+      "question": "允许短时少一档保护，可以释放多少备用金？",
+      "reason": "计算同一期权组合两段退出的最坏支出与备款前沿。资金占用成本须覆盖多付的钱和临时敞口风险。"
+    },
+    {
+      "claim": "LFO-EXIT",
+      "spec_digest": "fddfe0dc32001ceb9640bc745c4d0324c411765440c4ec10a7620208aa515855",
+      "grade": "KEEP",
+      "group": "流动性退出",
+      "question": "先撤自己的流动性再换币，会少收多少？",
+      "reason": "在两池与两档止价的单次交易模型内，把自己的手续费与撤回资产合并，再决定是否拆池。任意多次换币仍另列问题。"
     }
   ]
 }

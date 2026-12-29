@@ -1,0 +1,128 @@
+{
+  "schema": "claim/2",
+  "claim": "UMB-TRIGGER@1",
+  "root": "ROOT-UM-BUFFER",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "逐仓多头在两种单边偏离时都不能误触。对任意有限压力路径族，在首次触及维持额前一轮全仓都须具备止损触发资格。事前可拆单、选工作价或只加钱。何时允许价差保护能严格少占保证金？",
+  "economic_endpoint": {
+    "actor": "IsolatedLong",
+    "asset": "USDT",
+    "event": "RequiredTopUp",
+    "usability": "LEDGER_ONLY",
+    "horizon": "FirstDanger",
+    "comparator": "ProtectionDisabled",
+    "minimum_effect": "1",
+    "unit": "WholeUSDT"
+  },
+  "primary_anchor": {
+    "source_id": "UMB01",
+    "uri": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/trade",
+    "version": "Binance USDⓈ-M public rule notes 2026-12-29 · synthetic UMB v1",
+    "locator": "New Algo Order (TRADE) / Modify Isolated Position Margin (TRADE)",
+    "raw_sha256": "c0b21586b77c0b2a77144a1da821033ed650dab8d70d01066fd3587e64172aae",
+    "kind": "RULE"
+  },
+  "sources_digest": "97f3f4f5c5efc50132b9e4d24bf5772af5c8bfc18e7fffd46512b56f9075e097",
+  "model_digest": "eb4eea87eeb2a1785cde1e4e0f589d664963853f8b830c2431be6363546ba096",
+  "domain_digest": "9d67813286ac414c321a1a5bac7dbbd27f1a7e4976d4d5a1f7427bde525f9757",
+  "typed_ir_digest": "5c1a68e51cd276c3608ea91e5846a7a8adcf7c4c4a672ffed554b3bdde82e149",
+  "quantifier_digest": "0f8f4518c14ca2a5f9f325df5b8a17886d0c2f2ddadc204173c59387fc014471",
+  "visibility_digest": "7f92cb650d0f49bc87e6117446986ea69f90b410a90190c9bd9a68995c2d46ff",
+  "unit_clock_digest": "6a8b02e3066839ee913f0f02968931682c3a2660a355acb30197d93c88f4b924",
+  "step": "Umb.step",
+  "entry": "Umb.admissible",
+  "target": "Umb.frontier",
+  "negation": "Umb.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Umb.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Umb.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Umb.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Umb.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Umb.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Umb.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Umb.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Umb.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "81b7a820e274cbe3e76075ea6f4f0ba30a92a88086eedf8d29763364ad2f9319",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "b45f97e8ef6208e1643beddfbb1dcc9b774e51c882d0ae0b04527c15bffc05b3",
+  "payoff_bridge_digest": "4e904094ebf38bf562f16f28201279b4cb91317da536f6b8fafa6043c2822f21",
+  "budget": {
+    "root": "ROOT-UM-BUFFER",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

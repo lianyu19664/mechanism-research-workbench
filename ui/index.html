@@ -183,6 +183,8 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
 #decisionList .decisionMeta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;margin:0}
 .decisionMeta .label{margin-left:auto}
 #decisionList h3{font-size:15px}
+#decisionList .choice,#node .choice{font-size:13px;line-height:1.75;color:var(--fg);margin:6px 0}
+.choice strong{color:var(--cyan);font-weight:600}
 #decisionList p{color:var(--fg);margin-bottom:5px}
 #assessment{border-left:3px solid #677e97;background:#162231;border-radius:0 8px 8px 0;margin:14px 0;padding:12px}
 #assessment h4{font-size:12px;font-weight:500;color:var(--muted);margin:0 0 4px}
@@ -276,7 +278,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
 <section id="ledgerPanel" class="panel"><div class="h"><h2>资源账本</h2><small>同一问题族共享额度</small></div><div id="budget" class="scroller"></div></section>
 </div><aside class="stack">
 <section id="decisionPanel" class="panel" hidden aria-labelledby="decisionTitle">
- <div class="h wrap"><h2 id="decisionTitle">有独立决策价值的核销结果</h2><small id="decisionCount" role="status"></small></div>
+ <div class="h wrap"><h2 id="decisionTitle">已核销 · 谁多了什么选择？</h2><small id="decisionCount" role="status"></small></div>
  <div class="digest scroller" id="decisionList"></div>
 </section>
 <section id="detailPanel" class="panel"><div class="h wrap"><h2>节点详情</h2><span id="nodebadge"></span><button id="returnMap">返回图谱</button></div><div class="details pad" id="node"></div></section>
@@ -882,24 +884,25 @@ function evidenceRows(items,key){
  return rows
 }
 const detail=(k,v)=>'<div class="row"><span>'+esc(k)+'</span><small>'+v+'</small></div>'
-// The Worker publishes only routes in scope for this snapshot. Never attach a
-// current route to a result from another baseline, a replay or a withdrawn ID.
+// A historical result can only use the plan pinned by its own archived admission.
 function decomposition(n,r){
- if(!Array.isArray(data.decompositions))return ''
- const rows=data.decompositions.filter(x=>x?.claim===n.id),d=rows[0]
- const c=data.catalog?.find(x=>x.id===n.id),base=data.baseline
+ const base=r?.baseline??data.baseline,historical=base!==data.baseline
+ const plans=historical?data.historicalDecompositions:data.decompositions
+ if(!Array.isArray(plans))return ''
+ const rows=plans.filter(x=>x?.claim===n.id&&x.baseline===base),d=rows[0]
+ const c=historical?d:data.catalog?.find(x=>x.id===n.id)
  const text=x=>typeof x==='string'&&x.trim().length>0
  const target={PROVE:'Task.prove',REFUTE:'Task.refute'}[c?.goal]
  if(rows.length!==1||!c?.live||!target||n.root!==c.root||n.spec_digest!==c.spec_digest||
     !/^[a-f0-9]{40}$/.test(base)||d.mode!=='COMPOSE'||d.compose!=='Task.compose'||d.target!==target||
-    !/^[a-f0-9]{64}$/.test(d.route_digest)||d.baseline!=null&&d.baseline!==base||
-    [c,n].some(v=>v.route_digest!=null&&v.route_digest!==d.route_digest))return ''
+    !/^[a-f0-9]{64}$/.test(d.route_digest)||
+    !historical&&[c,n].some(v=>v.route_digest!=null&&v.route_digest!==d.route_digest))return ''
  const bound=v=>v?.active===1&&v.claim===n.id&&v.baseline===base&&v.spec_digest===c.spec_digest&&
   v.scope===n.scope&&v.state==='CERTIFIED'&&v.roles===7&&v.mismatch===0&&!v.issues?.length&&
-  (v.route_digest==null||v.route_digest===d.route_digest)
- const a=model.outcomes.get(n.admitted)
+  (!historical||/^[a-f0-9]{40}$/.test(v.archive_commit))&&(v.route_digest==null||v.route_digest===d.route_digest)
+ const a=model.outcomes.get(historical?d.admission:n.admitted)
  if(r){
-  if(!bound(r)||!bound(a)||a.polarity!=='ADMITTED'||a.phase!=='ADMIT'||n.admission_current!==1)return ''
+  if(!bound(r)||!bound(a)||a.polarity!=='ADMITTED'||a.phase!=='ADMIT'||!historical&&n.admission_current!==1)return ''
   if(r.id!==a.id&&(r.id!==n.result_id||r.polarity!==n.stage||r.phase!==c.goal||
      r.polarity!==(c.goal==='PROVE'?'PROVED':'REFUTED')||!r.prior||r.prior!==a.subject_hash||r.core_hash!==a.core_hash))return ''
  }else if(n.stage!=='READY'||n.result_id||n.admitted)return ''
@@ -917,6 +920,8 @@ function decomposition(n,r){
  const groups=d.branches.map(b=>'<li data-branch="'+esc(b.id)+'"><strong>'+esc(b.label)+'</strong><div>'+
   b.lemmas.map(k=>'<code>'+esc(k)+'</code>').join(' ')+'</div></li>').join('')
  return '<section id="composition" aria-labelledby="compositionTitle" data-stage="'+stage+'"><h4 id="compositionTitle">命题分解</h4>'+
+  (historical?'<p>历史拆分 · 原基线 <code>'+linkFile(repo+'/blob/'+base+'/control/plans/'+n.id+'.json',base)+
+   '</code>。该准入仅适用于原基线。</p>':'')+
   '<p class="verdict '+(color[stage]||'')+'">'+wording[stage]+'</p><ol>'+groups+'</ol>'+
   '<p class="bridge">合成步骤　<code>Task.compose</code> → <code>'+target+'</code></p>'+
   '<p class="limit">分支反例只适用于该分支，不能据此判定本题或上游命题为假。</p>'+
@@ -957,6 +962,34 @@ function archiveBar(){
  el('certifiedTotals').textContent='历史核销 '+fmt(c.certified)+' · 当前有效 '+fmt(c.proofs)+'（准入 '+fmt(c.admitted)+'、证明 '+fmt(c.proved)+'、证伪 '+fmt(c.refuted)+'、重放 '+fmt(c.replayed)+'） · 撤回 '+fmt(c.withdrawn)
 }
 const assessmentLabels={KEEP:'有独立决策价值',MERGE:'合并为引理',REDESIGN:'需补机制',DROP:'停止扩展'}
+// Show an interpretation only for the named edition and its certified final verdict.
+const choices={
+ 'CJX-CLOCK':{
+  spec:'66a18ce5a55b6e9eae28979419ae35c649a67ea1b4bc88bc4f13fb90a9436e01',verdict:'REFUTED',
+  action:'别人也能触发计息。',
+  test:'借款人预算 110 万。若借款后第 40 万块多计一次息，按百块取点，最迟还款时间就从第 100 万块提前到第 688400 块。',
+  example:'查借款后第 40 万块的计息记录。若已计息，第 688400 块用 110 万仍能还清，再等 100 块差 8，等到第 100 万块差 64800。'},
+ 'OPO-EDGE':{
+  spec:'a31d3fc19e596e12ee9e2ec9cdc25a3474cb127571fe31c7647fa7038ce60345',verdict:'PROVED',
+  action:'有权重报，卖方就能利用零成交这个信号。',
+  test:'要留 1 枚又收回 98.8 Y，两档买盘须保持不变，余额须及时解冻，让卖方按期完成重报，重报费至多 0.0519491 Y。',
+  example:'先以 0.09905 Y 报 999 枚，要求全部成交或撤销。只有到期零成交才降至 0.09900 Y 报 1000 枚，允许部分成交。此时两档买量只有 998 和 1 枚，恰好留 1 枚。'},
+ 'OIF-PATH':{
+  spec:'35c28c8fbae57d4811733725baa645c151a022522c62bd8e12ff3ee9787c239a',verdict:'PROVED',
+  action:'只备最低追加款，平分会让空仓差 63 USDT。',
+  test:'要覆盖两次核算之间的标记价波动，5112.02 USDT 须在事前分给多仓 2493.01、空仓 2619.01。',
+  example:'若多仓连付两笔资金费后，标记价跌至 98600，按账单备的钱可能不够。全程覆盖多需 56 USDT，全部给多仓，空仓最低追加额仍为 2619.01。'},
+ 'DRB-HEDGE':{
+  spec:'be3be3abf3486e15fe9c0e12956a934f5f911be53df18152898b3708fd0574c0',verdict:'PROVED',
+  action:'多一个行权价，季约有机会省钱，周约不变。',
+  test:'交割价在 7.5 万美元上下 1% 内，只有启用 15 万美元行权价的增量净成本低于 15000 聪，才会压低季约的最坏费用预算。',
+  example:'看整组可成交报价，计入权利金、手续费和占资。季约比较 60000 聪与 45000 聪加增量成本，成本到 15000 聪就打平。周约最低仍为 30000 聪。'},
+ 'VPR-FREE':{
+  spec:'322e82d9d344cb7a6cbb5ee20cae2e3823a56a6b5bd1cd7e78fd32ee45096e95',verdict:'PROVED',
+  action:'首季末起最多锁 250 P，第四次补存才够。',
+  test:'要在到期前一秒收回预充款中的 49 C，三次补存至少要锁 252 P，能按时补第四次就只需 243 P。',
+  example:'从一次补存增至四次，每多一次可把最低锁量依次降低 51、18、9 P。第四次值不值得，取决于少锁 9 P 的价值和新增调用费。'}
+}
 function indexAssessments(){
  const assessments=model.assessments=new Map()
  const fields=['grade','group','reason','question']
@@ -973,7 +1006,7 @@ function indexAssessments(){
  const proofs=new Map(),gone=new Set((data.withdrawn||[]).map(r=>r.id))
  for(const r of data.proofs)proofs.set(r.id,proofs.has(r.id)?null:r)
  const cases=new Map(data.counterexamples.map(g=>[g.origin,g]))
- const keep=[]
+ const keep=[],notes=model.choices=new Map()
  for(const [id,q] of assessments){
   if(q?.grade!=='KEEP')continue
   const n=model.byId.get(id),r=proofs.get(n.result_id),a=proofs.get(n.admitted)
@@ -983,16 +1016,23 @@ function indexAssessments(){
      r.prior!==a.subject_hash||r.baseline!==a.baseline||r.core_hash!==a.core_hash)continue
   const g=cases.get(r.id)
   if(r.polarity==='REFUTED'&&(g?.claim!==id||g.trace_hash!==r.trace_hash))continue
-  keep.push({n,q,r})
+  const note=choices[id]
+  if(note?.spec===n.spec_digest&&note.verdict===r.polarity&&r.phase===(r.polarity==='PROVED'?'PROVE':'REFUTE')&&
+     a.phase==='ADMIT'&&r.prior&&r.core_hash&&r.baseline&&r.scope===n.scope&&a.scope===n.scope&&
+     /^R[a-f0-9]{32}$/.test(r.id))notes.set(r.id,note)
+  keep.push({n,q,r,choice:notes.get(r.id)})
  }
- keep.sort((a,b)=>b.r.verified_at-a.r.verified_at||a.n.id.localeCompare(b.n.id))
+ keep.sort((a,b)=>Number(!!b.choice)-Number(!!a.choice)||b.r.verified_at-a.r.verified_at||a.n.id.localeCompare(b.n.id))
  const panel=el('decisionPanel'),list=el('decisionList')
  panel.hidden=![...assessments.values()].some(Boolean)
  const count=fmt(keep.length)+' 项'
  if(el('decisionCount').textContent!==count)el('decisionCount').textContent=count
- const body=keep.map(({n,q,r})=>'<article data-claim="'+esc(n.id)+'"><div class="decisionMeta"><code>'+esc(n.id)+
-  '</code><small>'+esc(q.group)+'</small>'+tag(r.polarity)+'</div><h3>'+linkResult(r.id,q.question||n.title)+'</h3>'+
-  '<p>'+esc(q.reason)+'</p><small>适用范围　'+esc(r.scope)+'</small></article>').join('')||
+ const body=keep.map(({n,q,r,choice})=>{
+  const context='<p>'+esc(q.reason)+'</p><small>适用范围　'+esc(r.scope)+'</small>'
+  return '<article data-claim="'+esc(n.id)+'"><div class="decisionMeta"><code>'+esc(n.id)+
+   '</code><small>'+esc(q.group)+'</small>'+tag(r.polarity)+'</div><h3>'+linkResult(r.id,q.question||n.title)+'</h3>'+
+   (choice?'<details><summary class="choice"><strong>'+esc(choice.action)+'</strong> '+esc(choice.test)+'</summary>'+context+'</details>':context)+'</article>'
+ }).join('')||
   (panel.hidden?'':empty('暂无符合条件的有效证明或反例。'))
  if(list.lastContent!==body){list.innerHTML=body;list.lastContent=body}
 }
@@ -1084,8 +1124,10 @@ function render(){
  node.dataset.selected=chosen+'|'+(res?.id||'')
  el('nodebadge').innerHTML=n&&!missing?tag(n.stage==='READY'&&n.scope==='线索待独立准入'&&!n.result_id?'线索待独立准入':n.display):''
  const other=matches.filter(v=>v.id!==res?.id).map(v=>linkResult(v.id,status[v.polarity]+' · #'+v.run))
+ const choice=model.choices.get(res?.id)
  const content=missing?empty(id&&data.archive&&!data.archive.full?'当前快照未列出此结果，正在核对档案。':'档案中没有此记录。'):
-  n?'<a href="#claim='+esc(n.id)+'"><code>'+esc(n.id)+'</code></a><h3>'+esc(n.title)+'</h3><p>'+esc(n.question)+'</p>'+
+  n?'<a href="#claim='+esc(n.id)+'"><code>'+esc(n.id)+'</code></a><h3>'+esc(n.title)+'</h3>'+
+  (choice?'<div class="choice"><strong>'+esc(choice.action)+'</strong> '+esc(choice.example)+'</div>':'')+'<p>'+esc(n.question)+'</p>'+
   lineage(n)+detail('机制依据',esc(n.anchor))+detail('适用范围',esc(n.scope))+(n.reason?'<p>'+esc(n.reason)+'</p>':'')+
   assessment(n,res)+(staleAdmission(n)?'<p class="g">原准入属于旧基线，继续研究前须在当前基线重新准入。</p>':'')+
   (!res?.summary&&counter?'<div class="fact">'+esc(counter.summary)+'</div>':'')+

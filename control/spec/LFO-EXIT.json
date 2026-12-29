@@ -1,0 +1,144 @@
+{
+  "schema": "claim/2",
+  "claim": "LFO-EXIT@1",
+  "root": "ROOT-LFO",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "已持有主池仓位。限两档成交止价，每池可不卖或卖一次。甲可先撤任意整数流动性，卖出币0后再撤净。先全撤会不会少收？相对只撤不卖，最多消耗 d 个币0时，能多付多少币1？",
+  "economic_endpoint": {
+    "actor": "PositionOwner",
+    "asset": "Token1",
+    "event": "IncrementalWallet",
+    "usability": "LEDGER_ONLY",
+    "horizon": "FinalExit",
+    "comparator": "BurnFirst",
+    "minimum_effect": "1",
+    "unit": "Atoms"
+  },
+  "primary_anchor": {
+    "source_id": "LFO01",
+    "uri": "https://raw.githubusercontent.com/Uniswap/v3-core/e3589b192d0be27e100cd0daaf6c97204fdb1899/contracts/UniswapV3Pool.sol",
+    "version": "Uniswap v3-core e3589b192d0be27e100cd0daaf6c97204fdb1899, solc 0.7.6",
+    "locator": "UniswapV3Pool.sol",
+    "raw_sha256": "d515775b7f3ffe921dd70aca86b8bad16280fa4c122425d82b4dbea4dc564a7a",
+    "kind": "CODE"
+  },
+  "sources_digest": "b5081a86a3cc89154c55a0ea9ed00bf73138b25a8cb1dd0c725281ffce1c3f77",
+  "model_digest": "99dc62e8c027a952080d97da09b7918407cd8e15e583cb5f6ddc9c10d59d032c",
+  "domain_digest": "4b11c0139c631f980739fdeb921a0e5dabc480444618f5036f70f87db119743a",
+  "typed_ir_digest": "e7af0b42ab7fd6ea068679f250eb06dabfe58b4d63228f0e930b05c2f87c8da3",
+  "quantifier_digest": "0c533222e8cd2d2809a00e37e66c0bcd81611097f0b4830e5cf1d9924796feca",
+  "visibility_digest": "d4a2de412be29d3699a85ecb856d37fdbc548c2da31269802e925ef829cf5c36",
+  "unit_clock_digest": "f32984c3477101d9d75b85ffb58dcf0cd8655a228ef71581e9b126ee6e631f81",
+  "step": "Lfo.step",
+  "entry": "Lfo.admissible",
+  "target": "Lfo.frontier",
+  "negation": "Lfo.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Lfo.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "代币按原子。价格用Q96平方根价，手续费增长用Q128。本金0增量加1，币1净增量观测加4002后编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Lfo.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "代币按原子。价格用Q96平方根价，手续费增长用Q128。本金0增量加1，币1净增量观测加4002后编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Lfo.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "代币按原子。价格用Q96平方根价，手续费增长用Q128。本金0增量加1，币1净增量观测加4002后编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Lfo.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "代币按原子。价格用Q96平方根价，手续费增长用Q128。本金0增量加1，币1净增量观测加4002后编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Lfo.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "代币按原子。价格用Q96平方根价，手续费增长用Q128。本金0增量加1，币1净增量观测加4002后编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "predicate": "Lfo.SCOPE6",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "代币按原子。价格用Q96平方根价，手续费增长用Q128。本金0增量加1，币1净增量观测加4002后编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S7",
+      "predicate": "Lfo.SCOPE7",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "代币按原子。价格用Q96平方根价，手续费增长用Q128。本金0增量加1，币1净增量观测加4002后编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Lfo.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "代币按原子。价格用Q96平方根价，手续费增长用Q128。本金0增量加1，币1净增量观测加4002后编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Lfo.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "代币按原子。价格用Q96平方根价，手续费增长用Q128。本金0增量加1，币1净增量观测加4002后编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Lfo.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "代币按原子。价格用Q96平方根价，手续费增长用Q128。本金0增量加1，币1净增量观测加4002后编码。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "ffcb92dca41d46362b7fff0b757c16b79ca670885a99d015d2ad65f33d68755e",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "c8f86b0d4bf580a17b4064fe7940e5630bbed447815a34e1ac6cdd3c2d91cc53",
+  "payoff_bridge_digest": "c16beac3639be2ebec40e3022c45ffce5eb9c112fc5903a58934659788318a8b",
+  "budget": {
+    "root": "ROOT-LFO",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

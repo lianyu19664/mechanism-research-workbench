@@ -374,14 +374,17 @@ async function inspectDOM(d,detailIds){
  const routes=Array.isArray(d.decompositions)?d.decompositions:[]
  const checkedRoutes=new Set()
  function checkRoute(n,r){
-  const row=routes.find(x=>x.claim===n.id),box=one('#composition')
-  if(!row||r&&(r.active!==1||r.baseline!==d.baseline||r.polarity==='REPLAYED')){
+  const base=r?.baseline??d.baseline,historical=base!==d.baseline
+  const row=(historical?d.historicalDecompositions||[]:routes).find(x=>x.claim===n.id&&x.baseline===base),box=one('#composition')
+  if(!row||r&&(r.active!==1||r.polarity==='REPLAYED'||historical&&!r.archive_commit)){
    check(!box,'out-of-scope decomposition '+n.id)
    return
   }
   const stage=r?.polarity||'READY',expected={READY:'待核销',ADMITTED:'已准入',PROVED:'已证明',REFUTED:'已证伪'}
   check(box?.dataset.stage===stage&&text(one('.verdict',box)).startsWith(expected[stage]),'route status '+n.id)
   if(stage==='ADMITTED')check(text(one('.verdict',box)).includes('未核销目标结论'),'admission scope '+n.id)
+  if(historical)check(text(box).includes('历史拆分')&&text(box).includes(base)&&
+   all('a',box).some(a=>a.pathname.endsWith('/blob/'+base+'/control/plans/'+n.id+'.json')),'historical baseline '+r.id)
   const groups=all('[data-branch]',box)
   check(groups.length===row.branches.length&&groups.every((e,i)=>{
    const b=row.branches[i]
@@ -569,6 +572,12 @@ async function accept(allEvidence=false,preview=false){
   for(const polarity of new Set(d.proofs.map(p=>p.polarity))){
    const group=d.proofs.filter(r=>r.polarity===polarity)
    samples.add((group.find(r=>r.parent_result)||group[0]).id)
+  }
+  const past=d.historicalDecompositions?.[0]
+  if(past){
+   samples.add(past.admission)
+   const final=d.proofs.find(r=>r.claim===past.claim&&r.baseline===past.baseline&&['PROVED','REFUTED'].includes(r.polarity))
+   if(final)samples.add(final.id)
   }
   if(d.withdrawn.length)samples.add(d.withdrawn[0].id)
   if(initial){

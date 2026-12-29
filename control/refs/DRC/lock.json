@@ -1,0 +1,17 @@
+{
+  "version": "Deribit BTC S:SM rules checked 2026-12-29 \u00b7 DRC-CLOSE.1",
+  "anchors": "4176fa7086628745a18924ccf1effc25bc73bf65d1eefde0664dd634987044da",
+  "files": {
+    "DRC01.json": "ccb833bfd965730d38d135f006abc2b78a2f1924b3d77d244eb21e41372dfdbb",
+    "DRC02.json": "2d7c714cfac8003f491fc62baed93eed4228b22f0ce1fc289e6265544ce56022",
+    "DRC03.json": "4fc2681b470f8260a5cad2940d49611e9d6b46b4587e32bb82f732ac1626ca00",
+    "DRC04.json": "9881a25966a64b4171e53baf90c9bd6dfb5759350041212ae85d8f42edcc6089",
+    "DRC05.json": "2f32c54ef748b53a103d65b1463a6dfecdbc2ac0c00c0921af32cc05e93742c6",
+    "DRC06.json": "521aa5e130e11c8b1e5216f6ccb1bebac1474fa29f41dcdee3414da195d5b48a",
+    "DRC07.json": "3ccac838f28d5b6bcf5b0690fe1e3c1b47f299863258a25e224bbf33ae1d811b",
+    "known.json": "f0c6c69fbf4c6e09f4b1c50b7775e4cbfa5a6eee7754159e95284c2abe101e5e",
+    "projection.py": "e30daf0649cc81fd8da33b2945b310425c53ca7cf2e32644f030b8a25cf4fee8",
+    "run.cjs": "70c0c72fdf8b49c04fc4243415d2bd8a6e5ecc00906020ce5ce6f70ab80c153d",
+    "scenario.json": "1978434791bd393e8699208a0aa9d9e7fa147139a7fea06753fb4af72c426c65"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "schema": "route/2",
+  "id": "COMPOSE-UMB-TRIGGER",
+  "parent": "UMB-TRIGGER@1",
+  "parent_digest": "47288493af7e1dc401a8964329d7e36bc9cb094e8038257938b89132c808f7f5",
+  "mode": "COMPOSE",
+  "edges": [
+    {
+      "child": "UMB-TRIGGER-G1@1",
+      "child_digest": "1ab229398fc1c5e5abeb44675a3d8e4f7b8afa6d1762a49a7304964ced4cd466",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g1"
+    },
+    {
+      "child": "UMB-TRIGGER-G2@1",
+      "child_digest": "8e5bc37246f2e4f6fe938f99a5008781cde7f28e983e6202ec87b421cf57d853",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g2"
+    },
+    {
+      "child": "UMB-TRIGGER-G3@1",
+      "child_digest": "b066dabf80b48ee10afc4d880ac326d180dd04bc70285a7d6c09bf7502dd2194",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g3"
+    }
+  ],
+  "compose": "Task.compose",
+  "coverage": null,
+  "obligation_digest": "bc3cffb68e294df2a39b68566714fdbad2096dc3d975c0d8556e5de0ea30f886",
+  "rank_before": [
+    3,
+    3,
+    0,
+    0
+  ],
+  "rank_worst_after": [
+    1,
+    1,
+    0,
+    0
+  ],
+  "gain_artifact": "eec9653a1464c47a924ca07dfb6fe42f4071a0861d0de23e9f917f9f8c4f3c79",
+  "scope_digest": "9d67813286ac414c321a1a5bac7dbbd27f1a7e4976d4d5a1f7427bde525f9757"
+}

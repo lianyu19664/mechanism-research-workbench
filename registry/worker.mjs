@@ -733,6 +733,19 @@ async function view(e,c,full=false){
    FROM subjects s JOIN control c ON c.id=1
    WHERE (s.baseline=c.current_sha AND s.variant='NORMAL') OR s.state IN ${RUNNING}
    ORDER BY s.created DESC,s.id DESC`,
+  // Read each archived policy once, regardless of how many admissions it pinned.
+  historicalDecompositions:`WITH pins AS (
+    SELECT r.id AS admission,r.claim,s.baseline
+    FROM evidence_archives ev JOIN results r ON r.id=ev.result AND r.task=ev.task
+    JOIN subjects s ON s.id=r.task AND s.claim=r.claim
+    WHERE r.active=1 AND r.polarity='ADMITTED' AND s.baseline<>(SELECT current_sha FROM control WHERE id=1))
+   SELECT p.admission,p.baseline,
+    json_extract(i.value,'$.decomposition') AS plan,json_extract(i.value,'$.route_digest') AS route_digest,
+    json_extract(i.value,'$.root') AS root,json_extract(i.value,'$.spec_digest') AS spec_digest,
+    json_extract(i.value,'$.goal') AS goal,json_extract(i.value,'$.live') AS live
+   FROM baselines b CROSS JOIN json_each(b.policy,'$.claims') i
+   CROSS JOIN pins p ON p.baseline=b.sha AND p.claim=json_extract(i.value,'$.id')
+   WHERE b.sha IN (SELECT baseline FROM pins) AND json_type(i.value,'$.decomposition')='object'`,
   provenance:STRATEGY_PROVENANCE_SQL,
   links:'SELECT parent,child,relation,back FROM routes ORDER BY parent,child',
   runs:`SELECT s.claim,s.phase,s.variant,s.run,s.baseline,s.state,s.code,s.created,s.finished,s.attempt,r.id AS result_id,r.active
@@ -765,6 +778,7 @@ async function view(e,c,full=false){
  state.decompositions=JSON.parse(c.policy).claims.filter(a=>a.decomposition).map(a=>({
    ...a.decomposition,route_digest:a.route_digest,baseline:c.current_sha
  }))
+ state.historicalDecompositions=state.historicalDecompositions.map(({plan,...pin})=>({...JSON.parse(plan),...pin}))
  state.archive=publicArchive(state,full)
  const {cards,choices,leads}=synthesizeStrategy({...state,provenance},JSON.parse(c.policy),{baseline:c.current_sha})
  const eligible=new Set(gate.ranking.claims.map(i=>i.id))

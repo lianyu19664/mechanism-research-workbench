@@ -1,0 +1,17 @@
+{
+  "id": "UMB05",
+  "url": "https://www.binance.com/en/support/faq/detail/360033525271",
+  "section": "How to calculate the liquidation price?",
+  "rule": "标记价触及强平价触发强平。显示的临界价格不代表实际成交价格。",
+  "parameters": {
+    "touchUnsafe": true
+  },
+  "fingerprints": [
+    {
+      "locator": "该节首段",
+      "words": 35,
+      "sha256": "5b009bf6b8ddc441a2836cedb453df8b917d6890ce4806fd9f3d4a389cc1d8b1"
+    }
+  ],
+  "fingerprint_method": "Each indicated complete English rule line or paragraph, NFKC lowercase, non-[a-z0-9] runs to spaces, trim, UTF-8 SHA256"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "UMB03",
+  "url": "https://www.binance.com/en/support/faq/detail/360033525071",
+  "section": "How to calculate the Mark Price for USDⓈ-M Perpetual Futures contracts?",
+  "rule": "普通加密永续的标记价取三项中位数。第一项以资金费修正指数，第二项取指数加30秒平均基差，第三项为合约成交价。异常机制另计。",
+  "parameters": {
+    "window": 30,
+    "interval": 1
+  },
+  "fingerprints": [
+    {
+      "locator": "标记价公式",
+      "words": 9,
+      "sha256": "c55cc7a77104dae798933fa6d3510435fabf078b3219cb5365c8ab5bc25e6809"
+    },
+    {
+      "locator": "Price 1 公式",
+      "words": 14,
+      "sha256": "8352143af91259f70f2cc1358aa22c002407408075c95dfcd84e5d956c96ba14"
+    },
+    {
+      "locator": "Price 2 公式",
+      "words": 9,
+      "sha256": "66b410822cc36b6c61eef3b62cfbacb894658a57e61ca3cbd5f27ac91e114fa5"
+    },
+    {
+      "locator": "30秒均值公式",
+      "words": 15,
+      "sha256": "4da2c95f20449c9e9ed123c11c8efde06b5720313c0588151ba9162bc472f012"
+    }
+  ],
+  "fingerprint_method": "Each indicated complete English rule line or paragraph, NFKC lowercase, non-[a-z0-9] runs to spaces, trim, UTF-8 SHA256"
+}

@@ -1,0 +1,44 @@
+{
+  "id": "UMB01",
+  "url": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/trade",
+  "section": "New Algo Order (TRADE) / Modify Isolated Position Margin (TRADE)",
+  "rule": "止损卖单在所选价不高于触发价时满足价格条件。止损市价单可显式开启价差保护，超出品种阈值时被挡。全平模式与数量、只减字段互斥。逐仓可单独追加。",
+  "parameters": {
+    "sellTest": "LE",
+    "protectTest": "LE",
+    "addType": 1
+  },
+  "fingerprints": [
+    {
+      "locator": "STOP / STOP_MARKET 的 SELL 行",
+      "words": 9,
+      "sha256": "81385a07b9113931b7fec22daefce6d4ce8c1b933171fa98a063021cc00376a4"
+    },
+    {
+      "locator": "priceProtect 为真时第一条条件",
+      "words": 23,
+      "sha256": "37dabe65416a69c1bf22545bd4c9f70db5ee0a5fe2a06895e5e7ca1c8dd4bd11"
+    },
+    {
+      "locator": "priceProtect 参数说明",
+      "words": 34,
+      "sha256": "7348842bb0cd5a96dafa3678abd7e881623cca60d0d3ad5d2e7733d764be15b9"
+    },
+    {
+      "locator": "closePosition=true 下互斥 reduceOnly 行",
+      "words": 6,
+      "sha256": "a30a1ed5e91e1fa1268179b1a61801c4b58597510d0dc68bffefcf066a063df2"
+    },
+    {
+      "locator": "逐仓 type 枚举",
+      "words": 8,
+      "sha256": "baddda486f41e88f0e5ef11b13f81b9c5a8ac2d389c03ebd09b6eac0d4cad8f6"
+    },
+    {
+      "locator": "逐仓适用限制",
+      "words": 4,
+      "sha256": "23f3a643b69132a443e9c35e13943ceb01fd92ac1457a48e2f171b4a23b6bacc"
+    }
+  ],
+  "fingerprint_method": "Each indicated complete English rule line or paragraph, NFKC lowercase, non-[a-z0-9] runs to spaces, trim, UTF-8 SHA256"
+}

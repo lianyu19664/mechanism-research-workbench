@@ -1,0 +1,20 @@
+{
+  "scope":"LEDGER_ONLY",
+  "transmitted":false,
+  "currency":"BTC",
+  "atomsPerUnit":1000,
+  "openingCash":20000,
+  "initialShort":10,
+  "initialLong":10,
+  "otmBps":500,
+  "markedPerLot":[1000,1450,750,1000],
+  "stressIndex":1,
+  "grossQuotesPerLot":[[1050,450,580],[750,330,400],[1000,600,390]],
+  "depthsPerWindow":[10,10,10],
+  "bothComboLegsAboveCapBreakpoint":true,
+  "equalFeesOneSideOnly":true,
+  "caps":[4300,4390,4300],
+  "stress":[true,true,false],
+  "assumeApprovedReductions":true,
+  "counterfactualOnFailure":true
+}

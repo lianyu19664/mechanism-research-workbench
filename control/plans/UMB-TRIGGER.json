@@ -1,0 +1,37 @@
+{
+  "claim": "UMB-TRIGGER",
+  "target": "Task.prove",
+  "branches": [
+    {
+      "lemmas": [
+        "Task.prefixCost"
+      ],
+      "label": "单种订单按时间追溯到首次满足触发条件，求此前每轮都能守住的追加额。"
+    },
+    {
+      "lemmas": [
+        "Task.compress"
+      ],
+      "label": "在相同防误触条件下，任意事前拆仓可以用一张整仓单替代。"
+    },
+    {
+      "lemmas": [
+        "Task.budget"
+      ],
+      "label": "比较整仓候选的最坏路径资本要求，给出两类菜单的紧界。"
+    }
+  ],
+  "body": "  intro n f hn\n  have eq : ∀ (p : Bool) (x : Nat), Umb.can p n f x ↔ Umb.cost p f ≤ x := by\n    intro p x\n    rw [← Task.budget p f x,← Task.compress p n f x hn]\n    have same : Umb.timely = Umb.covers := by\n      funext a t y\n      exact propext (Task.prefixCost a t y)\n    unfold Umb.can\n    rw [same]\n  refine ⟨eq,?_⟩\n  constructor\n  · rintro ⟨x,h,miss⟩\n    have lo : min (Umb.best false f) (Umb.best true f) ≤ x := (eq true x).mp h\n    have hi : ¬Umb.best false f ≤ x := fun t => miss ((eq false x).mpr t)\n    omega\n  · intro h\n    refine ⟨Umb.best true f,(eq true _).mpr (Nat.min_le_right _ _),?_⟩\n    exact fun bad => Nat.not_le_of_gt h ((eq false _).mp bad)",
+  "basis": [
+    {
+      "title": "Mathlib · 向下取整与整除",
+      "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Algebra/Order/Floor/Div.lean#L153-L183",
+      "usage": "借鉴把整档追加金额转换为乘法上下界的做法，用 Init 保持风险线上的严格不等号。"
+    },
+    {
+      "title": "Mathlib · 完备格",
+      "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Order/CompleteLattice/Basic.lean#L248-L253",
+      "usage": "先选订单再面对行情。以有限菜单和有限路径的显式最大最小值保留这一顺序。"
+    }
+  ]
+}

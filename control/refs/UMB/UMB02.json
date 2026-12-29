@@ -1,0 +1,37 @@
+{
+  "id": "UMB02",
+  "url": "https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/user-data-streams",
+  "section": "Event: Algo Order Update / Event: Order Update",
+  "rule": "条件达成且已转送、引擎已接单、拒单和结束属于不同状态。结束也可能是撤单，市价余量可被取消。",
+  "parameters": {
+    "executionAssured": false
+  },
+  "fingerprints": [
+    {
+      "locator": "Algo Status 的 TRIGGERING 行",
+      "words": 16,
+      "sha256": "71666b23455140ba9f0fa16dbe127f6e4426696419adb8e0e8eda3d34a9276ac"
+    },
+    {
+      "locator": "Algo Status 的 TRIGGERED 行",
+      "words": 11,
+      "sha256": "134ca646ac3850265c3be1c2c3994b9bbf8bbb8cdbd53ff35d75004cd0342f65"
+    },
+    {
+      "locator": "Algo Status 的 FINISHED 行",
+      "words": 14,
+      "sha256": "bf7673ad267cebb1bc03f3e46210f5e9dd323a4cf237ed0fb8573f6728f5c508"
+    },
+    {
+      "locator": "Algo Status 的 REJECTED 行",
+      "words": 19,
+      "sha256": "2f2ca7d6b8ac29d9e08290c98978f7fc2bd9a371bae3ade9b5d52288f476d7e3"
+    },
+    {
+      "locator": "到期原因第9项",
+      "words": 12,
+      "sha256": "56d63c5987956040a271ba55f9e7c826c84039aa3593839b894a5558e4fd714b"
+    }
+  ],
+  "fingerprint_method": "Each indicated complete English rule line or paragraph, NFKC lowercase, non-[a-z0-9] runs to spaces, trim, UTF-8 SHA256"
+}

@@ -1,0 +1,128 @@
+{
+  "schema": "claim/2",
+  "claim": "DRC-CLOSE@1",
+  "root": "ROOT-S08B",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "同一费后支出上限下，空低多高各一张的 BTC 价差，逐笔完整保护或临时允许少 0.1 张，各要预存多少？计入资金成本和临时风险代价后，哪种委托更省？",
+  "economic_endpoint": {
+    "actor": "SpreadHolder",
+    "asset": "BTC",
+    "event": "PrepaidMargin",
+    "usability": "LEDGER_ONLY",
+    "horizon": "AfterTwoWindows",
+    "comparator": "WaitOrReduce",
+    "minimum_effect": "1",
+    "unit": "ThousandSatoshi"
+  },
+  "primary_anchor": {
+    "source_id": "DRC01",
+    "uri": "https://support.deribit.com/hc/en-us/articles/31424939096093-Inverse-Options",
+    "version": "Deribit BTC S:SM rules checked 2026-12-29 · DRC-CLOSE.1",
+    "locator": "Inverse Option Contract specifications / Initial Margin, Maintenance Margin, Minimum order size",
+    "raw_sha256": "ccb833bfd965730d38d135f006abc2b78a2f1924b3d77d244eb21e41372dfdbb",
+    "kind": "RULE"
+  },
+  "sources_digest": "4176fa7086628745a18924ccf1effc25bc73bf65d1eefde0664dd634987044da",
+  "model_digest": "f61ef83774db996827be8d1e5d3767cce351bf065d180e4c4b889a104f6b50f2",
+  "domain_digest": "45e3d0c842ae45e7bd1d9d19d700b448f32952377ba4f540942fae71acbce503",
+  "typed_ir_digest": "e09144ad669bad36e516fba78d8c6a679dd18f0a4422b1ea548b2e5571479ef3",
+  "quantifier_digest": "4ca86ef0cdc612d3e32f7666ae69b1303bdac6b048aca657d60c7e1214da7cf0",
+  "visibility_digest": "717d259e878256c889d6a7572429ef6492e5104a3a352bf4cda6c9756dccf52d",
+  "unit_clock_digest": "55b36418ff983d52f5abde413e99858ebafea537f6281e9be43057ec5f0d6c0e",
+  "step": "Drc.step",
+  "entry": "Drc.admissible",
+  "target": "Drc.frontier",
+  "negation": "Drc.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Drc.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "每档 0.1 张，每格 0.00001 BTC 即 1000 聪。n/d 为期间资金费率，z/d 按格计价。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Drc.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "每档 0.1 张，每格 0.00001 BTC 即 1000 聪。n/d 为期间资金费率，z/d 按格计价。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Drc.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "每档 0.1 张，每格 0.00001 BTC 即 1000 聪。n/d 为期间资金费率，z/d 按格计价。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Drc.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "每档 0.1 张，每格 0.00001 BTC 即 1000 聪。n/d 为期间资金费率，z/d 按格计价。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Drc.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "每档 0.1 张，每格 0.00001 BTC 即 1000 聪。n/d 为期间资金费率，z/d 按格计价。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Drc.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "每档 0.1 张，每格 0.00001 BTC 即 1000 聪。n/d 为期间资金费率，z/d 按格计价。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Drc.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "每档 0.1 张，每格 0.00001 BTC 即 1000 聪。n/d 为期间资金费率，z/d 按格计价。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Drc.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "每档 0.1 张，每格 0.00001 BTC 即 1000 聪。n/d 为期间资金费率，z/d 按格计价。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "f52456aefe930575ee17354b4bbf8126695d07c346cb8fa012f4d631803fede7",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "58f694cabd3ce49660bdc8e53bd9cf7a899e7e86db80b5d5a30d5964d7e45323",
+  "payoff_bridge_digest": "f778eda79cc4b83cfc353f544db243c3d15a45aa35f8d090cf77e1b1c66a8ffb",
+  "budget": {
+    "root": "ROOT-S08B",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

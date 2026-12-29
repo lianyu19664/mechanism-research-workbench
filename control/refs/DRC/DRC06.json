@@ -1,0 +1,24 @@
+{
+  "id": "DRC06",
+  "title": "Limit order - Options",
+  "section": "Placing a limit order on an option Deribit / TIF",
+  "rule": "单腿限价约束可接受价格，不能保证成交。IOC 可部分成交，FOK 不允许部分成交。",
+  "parameters": {
+    "fullFillGuaranteed": false
+  },
+  "url": "https://support.deribit.com/hc/en-us/articles/25944754674333-Limit-order-Options",
+  "checked_date": "2026-12-29",
+  "fingerprint_method": "NFKC lowercase, non-[a-z0-9] runs to spaces, trim, UTF-8 SHA256 on located normalized word window",
+  "fingerprints": [
+    {
+      "locator": "Introduction, fill uncertainty",
+      "words": 7,
+      "sha256": "df43c2f2f3292a6713cded55881fd002dc54da1a51abb3bad0b00c6ca32a14d7"
+    },
+    {
+      "locator": "TIF, IOC",
+      "words": 13,
+      "sha256": "5c3ce1021789aff6d1f23f0e924903e871c48bd9b3144a47fab44c406b80df3d"
+    }
+  ]
+}

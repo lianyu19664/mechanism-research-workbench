@@ -9,10 +9,10 @@ const {funding,liquidation}=require('./adapters.cjs')
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex')
 const [family,input,output]=process.argv.slice(2)
 const yrd=family==='YRD'?require('./yearn.cjs'):null
-if(!['ST','RT','PF','LQ','BA','WQ','YRD','VEST','VPR'].includes(family)||process.env.GITHUB_ACTIONS!=='true')throw Error('remote reference only')
+if(!['ST','RT','PF','LQ','BA','WQ','YRD','VEST','VPR','LFO'].includes(family)||process.env.GITHUB_ACTIONS!=='true')throw Error('remote reference only')
 const files={}
 if(family==='WQ')files['WQ03.sol']=WQ03_SHA256
-const code=family==='VPR'?require('./VPR/vpr-run.cjs').fixture(files,solc):family==='VEST'?require('./VEST/vest-run.cjs').fixture(files,solc):yrd?fs.readFileSync('YRD.sol','utf8'):family==='WQ'?withdrawalQueue():family==='BA'?require('./extract-ba.cjs').fixture(files):family==='PF'?funding():family==='LQ'?liquidation():fs.readFileSync(family==='RT'?'Router.sol':'Fixture.sol','utf8')
+const code=family==='LFO'?require('./LFO/lfo-run.cjs').fixture(files,solc):family==='VPR'?require('./VPR/vpr-run.cjs').fixture(files,solc):family==='VEST'?require('./VEST/vest-run.cjs').fixture(files,solc):yrd?fs.readFileSync('YRD.sol','utf8'):family==='WQ'?withdrawalQueue():family==='BA'?require('./extract-ba.cjs').fixture(files):family==='PF'?funding():family==='LQ'?liquidation():fs.readFileSync(family==='RT'?'Router.sol':'Fixture.sol','utf8')
 const contracts=JSON.parse(solc.compile(JSON.stringify({language:'Solidity',sources:{'Fixture.sol':{content:code}},settings:{optimizer:{enabled:true,runs:200},evmVersion:'istanbul',outputSelection:{'*':{'*':['abi','evm.bytecode.object','evm.deployedBytecode.object']}}}}),{import:f=>{
  const p=path.resolve(f.startsWith('@')?'node_modules':'.',f)
  if(!p.startsWith(process.cwd()+'/')||!p.endsWith('.sol'))return {error:'unregistered dependency'}
@@ -105,6 +105,7 @@ async function staking(){
 async function main(){
  vm=await VM.create({common});log=[]
  let exec
+ if(family==='LFO')exec=await require('./LFO/lfo-run.cjs').executor({deploy,get,call,why,C,vm,log,programs})
  if(family==='VPR')exec=await require('./VPR/vpr-run.cjs').executor({deploy,get,call,why,C,START,vm,log,programs})
  if(family==='VEST')exec=await require('./VEST/vest-run.cjs').executor({deploy,get,call,why,C,START,vm,log,programs})
  if(yrd)exec=await yrd.yearn({deploy,call,why,tag,A,B,C})

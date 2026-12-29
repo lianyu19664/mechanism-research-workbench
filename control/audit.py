@@ -2,7 +2,10 @@ from common import *
 from refs.OIF import projection as oif
 from refs.OPO import projection as opo
 import vpr_diff as vpr
+from refs.LFO import projection as lfo
 import drb_diff as drb
+from refs.UMB import projection as umb
+from refs.DRC import projection as drc
 from kernel import project
 from composition import validate as validate_route
 from diff import MUTANTS, reference
@@ -59,11 +62,14 @@ def verify():
             require(h((C/'refs'/path).read_bytes())==raw['files'][path]==src[n]['raw_sha256'],'ROLL_SOURCE_BODY')
         elif family=='ECP':ecp.check_source(src[n],raw)
         elif family=='LRC':lrc.check_source(src[n],raw)
+        elif family=='LFO':lfo.check_source(src[n],raw)
         elif family=='BA':
             lock=load(C/'refs/BA.lock.json');item=next(q for q in lock['sources'] if q['id']==n)
             require(item['raw_sha256']==src[n]['raw_sha256'] and item['url']==src[n]['url'] and item['excerpts'],'RULE_SOURCE')
             require(h((C/'refs/BA.sol').read_bytes())==lock['fixture_sha256']==raw['source'] and h((C/'refs/BA.lock.json').read_bytes())==raw['files']['BA.lock.json'],'RULE_PIN')
         elif family=='OIF':oif.check_source(src[n],raw)
+        elif family=='UMB':umb.check_source(src[n],raw)
+        elif family=='DRC':drc.check_source(src[n],raw)
         elif family=='DRB':drb.check_source(src[n],raw)
         elif family=='OPO':opo.check_source(src[n],raw)
         elif family in ('VEST','VPR'):
@@ -74,8 +80,10 @@ def verify():
         elif family=='LP' and n=='LP03':
             require(h((C/'refs/LP/lp/SqrtPriceMath.sol').read_bytes())==src[n]['raw_sha256'],'LP_SECONDARY')
         else:require(h((C/'refs'/(n+'.sol')).read_bytes())==src[n]['raw_sha256'],'SOURCE_BODY')
-    if family in ('DRB','OIF','OPO'):
-        catalog={'OPO':('OPO-EDGE','Opo.law','Opo.failure','OPO-RETRY'),
+    if family in ('DRB','OIF','OPO','DRC','UMB'):
+        catalog={'DRC':('DRC-CLOSE','Drc.frontier','Drc.failure','S08B'),
+                 'UMB':('UMB-TRIGGER','Umb.frontier','Umb.failure','UM-BUFFER'),
+                 'OPO':('OPO-EDGE','Opo.law','Opo.failure','OPO-RETRY'),
                  'OIF':('OIF-PATH','IsoPath.frontier','IsoPath.failure','OIF'),
                  'DRB':('DRB-HEDGE','Drb.frontier','Drb.failure','DRB4')}
         require((i,spec['target'],spec['negation'],a['formalizes'])==catalog[family] and
@@ -113,6 +121,9 @@ def verify():
             require(spec['target']=='Yearn.downward' and spec['negation']=='Yearn.failure' and spec['kind']=='FORALL','YRD_DIRECTION')
         yrd.check_setup(raw)
         require(yrd.check_evidence(v['rows'],v['expected'],v['mandatory'])==v['coverage'],'YRD_COVERAGE')
+    if family=='LFO':
+        require(i=='LFO-EXIT' and spec['target']=='Lfo.frontier' and spec['negation']=='Lfo.failure' and dom['entry']=='UniswapV3Pool','LFO_SCOPE')
+        require(v==reference(j,dom,raw),'LFO_REPLAY')
     if family=='CT':ct.audit_binding(dom,raw,v)
     if family=='CJX':
         require(spec['economic_endpoint']['usability']=='DISPOSABLE' and 'REVERT' in spec['critical_branches'],'CJX_ENDPOINT')
@@ -151,7 +162,7 @@ def verify():
         from refs.OCX.window import verify_window
         verify_window(a,dom,raw,v,k,m)
     elif family=='OCX':ocx.verify_release(a,dom,raw,v)
-    if family in ('VPR','OIF','DRB','OPO'):
+    if family in ('LFO','VPR','OIF','DRB','OPO','DRC','UMB'):
         declared=load(C/'obligations.json')[i]
         required=set(declared['admit'])|({'Task.compose'} if a.get('decomposition') else set())
         if m['phase']!='ADMIT':required.update(declared['final'])
@@ -300,6 +311,8 @@ def build():
     source=spec['sources_digest'];witness=h(v['mandatory'])
     if j['family']=='ECP':ref=ecp.vector_reference(source,raw,dom,pins)
     elif j['family']=='OPO':ref=opo.vector_reference(source,raw,dom,pins)
+    elif j['family']=='UMB':ref=umb.vector_reference(source,raw,dom,pins)
+    elif j['family']=='DRC':ref=drc.vector_reference(source,raw,dom,pins)
     elif j['family']=='DRB':ref=drb.vector_reference(source,raw,dom,pins)
     elif j['family']=='OIF':
         family_files=[(p,v) for p,v in sorted(pins.items()) if p.startswith('control/refs/OIF/')]
@@ -326,6 +339,8 @@ def build():
            strata=strata,mutants=mutations,max_mismatch=0,regression_set_digest=h(m['regressions']),retained_set_digest=h(m['priorSeeds']),agreement='Task.trace0')
     if j['family']=='ECP':ecp.manifest(d)
     if j['family']=='OPO':opo.manifest(d)
+    if j['family']=='UMB':umb.manifest(d)
+    if j['family']=='DRC':drc.manifest(d)
     if j['family']=='DRB':drb.manifest(d)
     if j['family']=='OIF':
         for item,tag in zip(strata,('INVALID','BILL_BREACH','GAP_BREACH','FULL_COVER'),strict=True):

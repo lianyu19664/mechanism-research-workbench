@@ -1,0 +1,32 @@
+{
+  "claim": "LFO-EXIT",
+  "target": "Task.prove",
+  "branches": [
+    {
+      "lemmas": [
+        "Task.trim"
+      ],
+      "label": "控制同一档交易的投入和到账，消去任意留仓量。"
+    },
+    {
+      "lemmas": [
+        "Task.upper"
+      ],
+      "label": "对两池各档位的所有选择建立共同的兑付上界。"
+    },
+    {
+      "lemmas": [
+        "Task.choose"
+      ],
+      "label": "按可多支出的币数构造达到上界的单池或双池组合。"
+    }
+  ],
+  "body": "  refine ⟨Task.trim, ?_⟩\n  intro d t\n  constructor\n  · rintro ⟨r,i,j,hr,hi,hj,hit⟩\n    obtain ⟨a,b⟩ := Task.trim r i j hr hi hj\n    apply Task.upper i j d t hi hj\n    unfold Lfo.meets at hit\n    unfold Lfo.meets\n    omega\n  · exact Task.choose d t",
+  "basis": [
+    {
+      "title": "Lean 4 · 自然数整除",
+      "url": "https://github.com/leanprover/lean4/blob/v4.37.0/src/Init/Data/Nat/Div/Basic.lean",
+      "usage": "保留链上整数金额。用整除界比较留仓和撤仓的实际回款。"
+    }
+  ]
+}
