@@ -1,0 +1,136 @@
+{
+  "schema": "claim/2",
+  "claim": "VEST-CAP@1",
+  "root": "ROOT-VEST",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "初存 100 份托管代币并锁入 1000 份配对凭证。前半期可单领一次或退出后同秒重存。若须净释放至少 10r 份凭证，原到期日累计到账的紧上界是多少？",
+  "economic_endpoint": {
+    "actor": "VestingHolder",
+    "asset": "ClaimableToken",
+    "event": "WalletInflow",
+    "usability": "LEDGER_ONLY",
+    "horizon": "OriginalMaturity",
+    "comparator": "ClaimOnly",
+    "minimum_effect": "1",
+    "unit": "CentiToken"
+  },
+  "primary_anchor": {
+    "source_id": "VEST01",
+    "uri": "https://raw.githubusercontent.com/gmx-io/gmx-contracts/fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8/contracts/staking/Vester.sol",
+    "version": "GMX Vester fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8",
+    "locator": "contracts/staking/Vester.sol",
+    "raw_sha256": "5f234f5988b82dc677426cb547f011fd555db11f0e21076ab0f5449798d68fdd",
+    "kind": "CODE"
+  },
+  "sources_digest": "007ca89f45317d77fffc24c6bacf4f98d4dfe4f041459ef5785522f28d74a1aa",
+  "model_digest": "ca13aa0f1c9088f2095cc380cedd7898cf9e8d6a048f1511487ac9758dd030b6",
+  "domain_digest": "ac4b55cdc849bae2027f3d6cb97c37310c224c90a55499995fd0fed3b72937fb",
+  "typed_ir_digest": "47c55c5c53a814e724ef1a72fecaed0ecc62ddcc2799bda5ff199ff7d67a7681",
+  "quantifier_digest": "c4f043a04f9c8dbbbcfc5d25b1411084c8cb47ed2924656e81e5f0485d92c222",
+  "visibility_digest": "21d4959a6e865333409d86c4856d55be847f5a1af076b1ac74cfb49e4e5c952c",
+  "unit_clock_digest": "0caa62dac9a1f99c05a9f4a40ccdca29581d6532fd8ccbc43bddc23697549700",
+  "step": "Vesting.step",
+  "entry": "Vesting.admissible",
+  "target": "Vesting.frontier",
+  "negation": "Vesting.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Vesting.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "t × 315360 seconds, term 31536000 seconds, E/C centi-units, P whole, raw atoms 1e-18",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Vesting.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "t × 315360 seconds, term 31536000 seconds, E/C centi-units, P whole, raw atoms 1e-18",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Vesting.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "t × 315360 seconds, term 31536000 seconds, E/C centi-units, P whole, raw atoms 1e-18",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Vesting.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "t × 315360 seconds, term 31536000 seconds, E/C centi-units, P whole, raw atoms 1e-18",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Vesting.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "t × 315360 seconds, term 31536000 seconds, E/C centi-units, P whole, raw atoms 1e-18",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Vesting.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "t × 315360 seconds, term 31536000 seconds, E/C centi-units, P whole, raw atoms 1e-18",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Vesting.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "t × 315360 seconds, term 31536000 seconds, E/C centi-units, P whole, raw atoms 1e-18",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Vesting.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "t × 315360 seconds, term 31536000 seconds, E/C centi-units, P whole, raw atoms 1e-18",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Vesting.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "t × 315360 seconds, term 31536000 seconds, E/C centi-units, P whole, raw atoms 1e-18",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "REVERT"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "c806cc2b550bf09db7468628685e4f76a9bf3e3a85e78b575563c4a2b962b033",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "e268a82d41165a249124b4660a21263774330c1261175eaf029cf7c9204dd7da",
+  "payoff_bridge_digest": "a2b3481d115356c9dff3cd8f3a32ff3c6d4610862ed8ae52964d33f105a962ff",
+  "budget": {
+    "root": "ROOT-VEST",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

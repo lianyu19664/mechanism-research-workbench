@@ -299,6 +299,46 @@
       "engine": "evm"
     },
     {
+      "id": "CT-LIQ",
+      "root": "ROOT-CT-CASH",
+      "family": "CT",
+      "live": true,
+      "title": "供款利率与单次赎回上限",
+      "question": "池内现金足以覆盖本金时，更高的初始供款报价和到期账面本息，能否保证单次按份赎回的最大到账额不降？",
+      "anchor": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+      "scope": "Compound V2 原始利率模型与 CErc20Immutable · 一次按份赎回 · 代币与准入控制器为夹具",
+      "receiptScope": "REFERENCE",
+      "goal": "REFUTE",
+      "priority": 92,
+      "keywords": [
+        "赎回",
+        "利率",
+        "流动性",
+        "Compound",
+        "整数取整"
+      ],
+      "spec_digest": "ca52afb380439b37ea31414e754041e7d8edc51373fb1be8ab1a7f0f41139f39",
+      "semantic": "d2a09e26c85a57dacc51bdb4b073c9de0a63f0a5bddd75388aea2aa3798cc8e6",
+      "premises": "8b06ca805b60f31b0c1b67d7af99fc5233e377d936388e551474d80c2f6bad82",
+      "core": "95b3b40d8481355424812211c4618cd8f10fad8e208dbaacfa97da7e57606853",
+      "source": "a4e3f1eff1f4977a820fb89c91d4eb37bede6696b5e3ec1adf91f522e068610f",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "固定供款人持有 190000 份额原子。借款从 805118 增至 805121，账面本息从 194882 增至 194883，最大到账从 194882 降至 194879，后一种情形须保留 3 份额原子。",
+      "digest": {
+        "name": "账面本息增加 1 个单位，最大到账额却少了 3 个单位",
+        "next": "比较按底层金额赎回和分次赎回，判断整数取整造成的现金缺口是否仍然存在。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.failureIff",
+      "model": "CT",
+      "formalizes": "CT-CASH",
+      "lead_digest": "347d0af41fbe97996a7d120567b448eb4292604365c964b72d2b1d352edf2011",
+      "engine": "evm"
+    },
+    {
       "id": "LP-JOINT",
       "root": "ROOT-LP",
       "family": "LP",
@@ -369,6 +409,45 @@
       "requires": "REFUTED",
       "certificate": "Task.prove",
       "model": "LQ-EDGE",
+      "engine": "evm"
+    },
+    {
+      "id": "OCX-BANDS",
+      "root": "ROOT-OCX",
+      "family": "OCX",
+      "live": true,
+      "title": "看涨价差组合的十倍回款区间",
+      "question": "买方总投入为 0.03 个标的币，若两个到期价都能带来至少十倍回款，介于两者之间的每个合法到期价也都达标吗？",
+      "anchor": "Opyn GammaProtocol 841f81d9d05da9d27277b5775edfbb48c4012d2a",
+      "scope": "Opyn Gamma 0 型仓到期算术摘录 · 同一终值下四个配对仓 · 标的币计价",
+      "receiptScope": "REFERENCE",
+      "goal": "REFUTE",
+      "priority": 91,
+      "keywords": [
+        "期权",
+        "价差",
+        "结算",
+        "十倍回款"
+      ],
+      "spec_digest": "409ac226c33dc76018095da8879b0401fb822935bab4cf0ae928b79e178a1396",
+      "semantic": "aef0ec91ec5c8847f65b6a6a971b837cf22a338dd288287017ad6da602d9f9c5",
+      "premises": "7d060a18eb9644a88de97186211e3f84e42d48196fa07782a4659875765d2226",
+      "core": "45a3d4c2b0ee767d5b1e27f85d840a3cad238878187df69bcaf0fb908f0cc5d6",
+      "source": "578d7c9145d5bbf744c382b167253bae579952ff88d029b1f0def0b69271b370",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "在 1 至 300 的八位小数价格网格上，总投入 0.03 个标的币时，十倍回款区间为 [85.71428572, 133.33333333] 和 [171.42857143, 266.66666666]。100、160、200 三处合计回款分别为 0.40、0.25、0.40。任何正的总投入能在某一价格达标，当且仅当投入不超过 0.04 个标的币。 限既定仓位及终局价格下的计算结果，未验证建仓或实际兑付。",
+      "digest": {
+        "name": "同一终值决定两笔价差的标的币回款，达标价分成两段",
+        "next": "在逐仓结算规则下，加入建仓垫资与额外费用，确定可承担的净权利金。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.failureIff",
+      "model": "OCX",
+      "formalizes": "OCX",
+      "lead_digest": "d3c6a2aede351f896e81e0f9e3bbf8a2a23ccd7e540177e0bd7a15fc3b2cc8bc",
       "engine": "evm"
     },
     {
@@ -481,6 +560,45 @@
       "engine": "evm"
     },
     {
+      "id": "VEST-CAP",
+      "root": "ROOT-VEST",
+      "family": "VEST",
+      "live": true,
+      "title": "提前解锁配对凭证的到账上界",
+      "question": "初存 100 份托管代币并锁入 1000 份配对凭证。前半期可单领一次或退出后同秒重存。若须净释放至少 10r 份凭证，原到期日累计到账的紧上界是多少？",
+      "anchor": "GMX Vester fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8",
+      "scope": "GMX Vester 原版源码与模拟资产 · 同一夹具预充 100 C · 原到期日累计转回",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 93,
+      "keywords": [
+        "归属",
+        "配对凭证",
+        "提前退出",
+        "重存"
+      ],
+      "spec_digest": "9c81774e652d521f99bf31f27d21ae583d9e2c30c466e71122ded86b4bc18dcb",
+      "semantic": "59f7993c31ed20048df5cab50bca78d8bc4abf4faa16eb51a746b0b3b1a62d7b",
+      "premises": "ba621685087348c6b1821a3bd18e903860734a3b77d7f0f7a44fa71694cce512",
+      "core": "cb43193f0bb88aa14a2541bf79364772fbcf181711c6cc851463371663e3dde6",
+      "source": "007ca89f45317d77fffc24c6bacf4f98d4dfe4f041459ef5785522f28d74a1aa",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "在一次决策、整份重存且不得追加托管代币的条件下，r 从 1 至 50 时最多到账 100−r(100−r)/100 份，r 从 51 至 100 时为 100−r/2 份。在 r% 时点与半程中选较早者，退出后重存 100−r 份即可达到。只领取能收满 100 份，期间没有释放凭证。 只计预充后合约持有人的累计转入。预充 100 份由同一夹具承担，不表示净收益。",
+      "digest": {
+        "name": "截至半程净释放至少 500 P，原到期日累计最多转回 75 C",
+        "next": "放宽一次决策的限制，检验分次解锁和重存是否提高原到期日累计到账上界。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "model": "VEST",
+      "formalizes": "VEST",
+      "lead_digest": "9cdb030defc2ed5a656d4d4e7c44b6f9ce6686acf9907ec2280f5fe768a3ff49",
+      "engine": "evm"
+    },
+    {
       "id": "WQ-CLIP",
       "root": "ROOT-WQ",
       "family": "WQ",
@@ -515,6 +633,46 @@
       "certificate": "Task.failureIff",
       "model": "WQ",
       "formalizes": "WQ",
+      "engine": "evm"
+    },
+    {
+      "id": "YRD-GRID",
+      "root": "ROOT-YRD",
+      "family": "YRD",
+      "live": true,
+      "title": "Yearn 赎回容损与可到账区间",
+      "question": "同一持有人从同一快照按固定策略顺序赎回，容损率为 5%。较大整份请求可到账，能否保证任一较小正整份请求也可到账？",
+      "anchor": "Yearn VaultV3 v3.1.1 89ab996bf94a16878e174e50e9862d69c6495875",
+      "scope": "Yearn V3 金库完整字节码 · 两个模拟策略 · 显式 500 基点容损 · 单笔整份赎回",
+      "receiptScope": "REFERENCE",
+      "goal": "REFUTE",
+      "priority": 96,
+      "keywords": [
+        "赎回",
+        "容损率",
+        "流动性",
+        "策略顺序",
+        "资金缺口"
+      ],
+      "spec_digest": "770f3dc1d6bcbbe9c87de5423252e16561daf654cd6d995cb1877fd88bbed7f2",
+      "semantic": "11579b82b7672857842502e3f350a9c362998cdd99898a759e07a618dbbef37d",
+      "premises": "8b9e7ef303c3d06b81d3b6da92585b5774e8fdfb6d38b96f6dcc6d007543d2a9",
+      "core": "36656b5a2c699c44360a5431109d4186bdc79c622bcb773e01f6f12682ce3f2a",
+      "source": "8da410dc56ff5d4c496bc2f132f9c3c322e9b5bb1470d719267516d13a99608f",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "固定损失策略在前，允许 5% 损失，正整份可赎回区间为 1 至 400 和 2000 至 2200。单笔销毁上限从 1999 提至 2000，最大实收由 380 增至 1900。调换策略顺序后，实收至少 1000 所需的最小份额从 2000 降到 1000。仅限合成快照。",
+      "digest": {
+        "name": "赎回 1999 份回滚，2000 份恰好通过",
+        "next": "在份额最小单位上检查余数加一、策略预览取整与实际回款对边界的影响。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.failureIff",
+      "model": "YRD",
+      "formalizes": "YRD",
+      "lead_digest": "13f479ec505ef8b2d62ec2f69a49da36672e3343eca7bd90164e3bc8058a5ec3",
       "engine": "evm"
     }
   ]

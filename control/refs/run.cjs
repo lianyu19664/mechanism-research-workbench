@@ -1,6 +1,6 @@
 'use strict'
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
-const solc=require(process.argv[2]==='WQ'?'solc089':process.argv[2]==='RT'?'solc066':'solc')
+const solc=require(process.argv[2]==='VEST'?'solc0612':process.argv[2]==='WQ'?'solc089':process.argv[2]==='RT'?'solc066':'solc')
 const {VM}=require('@ethereumjs/vm'),{Common,Chain,Hardfork}=require('@ethereumjs/common')
 const {Address,hexToBytes,bytesToHex}=require('@ethereumjs/util'),{Block}=require('@ethereumjs/block')
 const {Interface,ContractFactory,AbiCoder,keccak256,id}=require('ethers')
@@ -8,16 +8,18 @@ const {WQ03_SHA256,withdrawalQueue,withdrawalExecutor}=require('./wq.cjs')
 const {funding,liquidation}=require('./adapters.cjs')
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex')
 const [family,input,output]=process.argv.slice(2)
-if(!['ST','RT','PF','LQ','BA','WQ'].includes(family)||process.env.GITHUB_ACTIONS!=='true')throw Error('remote reference only')
+const yrd=family==='YRD'?require('./yearn.cjs'):null
+if(!['ST','RT','PF','LQ','BA','WQ','YRD','VEST'].includes(family)||process.env.GITHUB_ACTIONS!=='true')throw Error('remote reference only')
 const files={}
 if(family==='WQ')files['WQ03.sol']=WQ03_SHA256
-const code=family==='WQ'?withdrawalQueue():family==='BA'?require('./extract-ba.cjs').fixture(files):family==='PF'?funding():family==='LQ'?liquidation():fs.readFileSync(family==='RT'?'Router.sol':'Fixture.sol','utf8')
+const code=family==='VEST'?require('./VEST/vest-run.cjs').fixture(files,solc):yrd?fs.readFileSync('YRD.sol','utf8'):family==='WQ'?withdrawalQueue():family==='BA'?require('./extract-ba.cjs').fixture(files):family==='PF'?funding():family==='LQ'?liquidation():fs.readFileSync(family==='RT'?'Router.sol':'Fixture.sol','utf8')
 const contracts=JSON.parse(solc.compile(JSON.stringify({language:'Solidity',sources:{'Fixture.sol':{content:code}},settings:{optimizer:{enabled:true,runs:200},evmVersion:'istanbul',outputSelection:{'*':{'*':['abi','evm.bytecode.object','evm.deployedBytecode.object']}}}}),{import:f=>{
  const p=path.resolve(f.startsWith('@')?'node_modules':'.',f)
  if(!p.startsWith(process.cwd()+'/')||!p.endsWith('.sol'))return {error:'unregistered dependency'}
  const contents=fs.readFileSync(p,'utf8');files[f]=sha(contents);return {contents}
 }}))
 for(const e of contracts.errors||[])if(e.severity==='error')throw Error(e.formattedMessage)
+const yrdVersion=yrd&&yrd.registerVault({contracts,files,sha})
 const common=new Common({chain:Chain.Mainnet,hardfork:Hardfork.Shanghai})
 const A=Address.fromString('0x0000000000000000000000000000000000001001')
 const B=Address.fromString('0x0000000000000000000000000000000000001002')
@@ -103,6 +105,8 @@ async function staking(){
 async function main(){
  vm=await VM.create({common});log=[]
  let exec
+ if(family==='VEST')exec=await require('./VEST/vest-run.cjs').executor({deploy,get,call,why,C,START,vm,log,programs})
+ if(yrd)exec=await yrd.yearn({deploy,call,why,tag,A,B,C})
  if(family==='ST')exec=await staking()
  if(family==='WQ')exec=await withdrawalExecutor({deploy,call,C})
  if(family==='BA'){
@@ -142,6 +146,6 @@ async function main(){
   await vm.stateManager.revert()
   raw.push({row,result,log})
  }
- fs.writeFileSync(output,JSON.stringify({compiler:solc.version(),fork:'shanghai',programs,files,source:sha(code),setup,raw}))
+ fs.writeFileSync(output,JSON.stringify({compiler:solc.version()+(yrd?' / vyper '+yrdVersion:''),...(yrd?{yrd:yrd.context}:{}),fork:'shanghai',programs,files,source:sha(code),setup,raw}))
 }
 main().catch(e=>{console.error(String(e.stack).slice(0,1650));process.exitCode=1})

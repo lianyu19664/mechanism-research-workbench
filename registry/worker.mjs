@@ -720,7 +720,7 @@ async function view(e,c,full=false){
         FROM subjects s LEFT JOIN results r ON r.task=s.id
         ORDER BY (s.state IN ('QUEUED','RUNNING','PENDING')) DESC,s.created DESC,s.id DESC`+limit(45),
   budgets:'SELECT root,token_limit,cpu_limit,tokens_spent,cpu_spent,token_hold,cpu_hold,no_gain,blocked,hard_end FROM budgets ORDER BY root',
-  digests:'SELECT d.kind,d.name,d.body,d.next_move,d.created,r.claim,r.id FROM digests d JOIN results r ON r.id=d.result WHERE d.live=1 AND r.active=1 ORDER BY d.created DESC,d.id DESC'+limit(20),
+  digests:'SELECT d.kind,d.name,d.body,d.next_move,d.created,r.claim,r.id FROM digests d JOIN results r ON r.id=d.result WHERE d.live=1 AND r.active=1 ORDER BY d.created DESC,d.id DESC',
   proofs:publicResultSQL+' WHERE r.active=1 ORDER BY r.verified_at DESC,r.id',
   withdrawn:publicResultSQL+' WHERE r.active=0 AND '+(full?'1':'0')+' ORDER BY r.verified_at DESC,r.id',
   controls:'SELECT kind,created FROM observations ORDER BY created DESC,id'+limit(4),

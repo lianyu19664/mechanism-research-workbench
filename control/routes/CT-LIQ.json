@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-CT-LIQ",
+  "parent": "CT-LIQ@1",
+  "parent_digest": "bf8e2a27e962ad1bfb1b360b326406c26276930eb6b42f4e43c52e3605802d98",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "f94f505d6901ecc3910c7aa5bac6722fbba6afcd4e77e02e3f77caf3e153bc50",
+  "rank_before": [
+    4,
+    2,
+    7,
+    10
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "06d16a4d2e56b66244c6330fdb02cf25c1d9ca5b024d4a8b981c46d71091ba2f"
+}

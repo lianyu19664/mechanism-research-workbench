@@ -1,6 +1,10 @@
 from common import *
 from kernel import project
 from diff import MUTANTS
+import yearn_diff as yrd
+import ct_projection as ct
+import vest_diff
+from refs.OCX import projection as ocx
 import time
 
 def verify():
@@ -25,10 +29,28 @@ def verify():
             lock=load(C/'refs/BA.lock.json');item=next(q for q in lock['sources'] if q['id']==n)
             require(item['raw_sha256']==src[n]['raw_sha256'] and item['url']==src[n]['url'] and item['excerpts'],'RULE_SOURCE')
             require(h((C/'refs/BA.sol').read_bytes())==lock['fixture_sha256']==raw['source'] and h((C/'refs/BA.lock.json').read_bytes())==raw['files']['BA.lock.json'],'RULE_PIN')
+        elif family=='VEST':
+            require(h((C/'refs/VEST/upstream'/src[n]['locator']).read_bytes())==src[n]['raw_sha256'],'VEST_PIN')
+        elif family=='CT':ct.source_pin(raw,src[n])
+        elif family=='YRD':
+            require(n=='YRD01' and h((C/'refs/YRD01.vy').read_bytes())==src[n]['raw_sha256']==raw['files']['YRD01.vy'],'YRD_VYPER_PIN')
         elif family=='LP' and n=='LP03':
             require(h((C/'refs/LP/lp/SqrtPriceMath.sol').read_bytes())==src[n]['raw_sha256'],'LP_SECONDARY')
         else:require(h((C/'refs'/(n+'.sol')).read_bytes())==src[n]['raw_sha256'],'SOURCE_BODY')
-    require(dom['entry'] in raw['programs'] and ({'RT':'0.6.6','WQ':'0.8.9'}.get(family,'0.7.6')) in raw['compiler'],'EXECUTABLE_REFERENCE')
+    require(dom['entry'] in raw['programs'] and ({'RT':'0.6.6','WQ':'0.8.9','CT':'0.8.10','VEST':'0.6.12'}.get(family,'0.7.6')) in raw['compiler'],'EXECUTABLE_REFERENCE')
+    if family=='YRD':
+        require(i=='YRD-GRID' and a['formalizes']=='YRD' and a['root']=='ROOT-YRD' and a['lead_digest']=='13f479ec505ef8b2d62ec2f69a49da36672e3343eca7bd90164e3bc8058a5ec3','YRD_LEAD')
+        require(spec['target']=='Yearn.downward' and spec['negation']=='Yearn.failure' and spec['kind']=='FORALL','YRD_DIRECTION')
+        yrd.check_setup(raw)
+        require(yrd.check_evidence(v['rows'],v['expected'],v['mandatory'])==v['coverage'],'YRD_COVERAGE')
+    if family=='CT':ct.audit_binding(dom,raw,v)
+    if family=='OCX':ocx.verify_release(a,dom,raw,v)
+    if family=='VEST':
+        vest_diff.check_sources(dom,raw)
+        require(vest_diff.coverage(v['rows'],v['expected'])==v['coverage'],'VEST_OBSERVED')
+        for w,o,z in zip(v['rows'],v['expected'],raw['raw'],strict=True):
+            vest_diff.check_reference(w,z)
+            require(o==z['result'],'VEST_REPLAY')
     if family=='WQ':require(raw['files']['WQ03.sol']==src['WQ03']['raw_sha256'] and len(v['rows'])==441,'QUEUE_SOURCE')
     if family=='LP':
         require(raw['files']['lp/SwapMath.sol']==src['LP02']['raw_sha256'] and raw['files']['lp/SqrtPriceMath.sol']==src['LP03']['raw_sha256'],'LP_SOURCE')
@@ -79,9 +101,13 @@ def build():
     pins={x['path']:x['digest'] for x in m['paths']}
     source=spec['sources_digest'];witness=h(v['mandatory'])
     ref={'mode':'BYTECODE','source_digest':source,'artifact_digest':h(raw['programs']),'build_lock':pins['control/refs/package-lock.json'],'fixture_digest':h(raw['setup']),'evm_fork':raw['fork'],'reference_entry':dom['entry'],'vector_provenance':None}
-    strata=[dict(id=name,min_in_scope=32,obligations=[name,'JOINT'] if name!='REVERT' or j['family'] in ['ST','LQ'] else ['CONTROL','JOINT']) for name in pol['mandatory']]
+    strata=[dict(id=name,min_in_scope=32,obligations=[name,'JOINT'] if name!='REVERT' or j['family'] in ['ST','LQ','YRD','CT','VEST'] else ['CONTROL','JOINT']) for name in pol['mandatory']]
     mutations=[dict(id=z[0],field=dom['observations'][z[2]],trigger_vector=z[3],expected='STATE') for z in v['mutations']]
-    harness=[(path,val) for path,val in sorted(pins.items()) if path.startswith('control/refs/') or path in {'control/diff.py','control/diff_extra.py','control/LP_diff.py','control/wq_decode.py'}]
+    harness=[(path,val) for path,val in sorted(pins.items()) if path.startswith('control/refs/') or path in {'control/diff.py','control/diff_extra.py','control/LP_diff.py','control/wq_decode.py','control/ct_projection.py','control/vest_diff.py'}]
+    if j['family']=='YRD':
+        yrd_locks=['control/toolchain/yrd/'+file for file in yrd.LOCKS]
+        ref['build_lock']=h([(p,pins[p]) for p in ['control/refs/package-lock.json']+yrd_locks])
+        harness=sorted(harness+[(p,pins[p]) for p in ['control/yearn_diff.py']+yrd_locks])
     reference_lock=h(harness)
     d=dict(schema='diff/2',id='D-'+i,claim_digest=h(spec),reference=ref,step=spec['step'],model_digest=spec['model_digest'],generator_digest=reference_lock,seed_commit=m['commit'],
            observation_digest=spec['observation_digest'],domain_digest=h(dom),runner_digest=reference_lock,codec_reference=reference_lock,

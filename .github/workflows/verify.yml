@@ -71,6 +71,13 @@ jobs:
       - name: Install locked reference dependencies
         working-directory: control/refs
         run: npm ci --no-fund --no-audit --ignore-scripts --fetch-retries=1
+      - name: Install locked Vyper 0.3.10 for YRD
+        run: |
+          set -euo pipefail
+          family="$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/stage/job.json"))["family"])')"
+          if [[ "$family" = YRD ]]; then
+            bash control/toolchain/yrd/install.sh control/refs
+          fi
       - name: Replay independent references
         run: |
           set -euo pipefail

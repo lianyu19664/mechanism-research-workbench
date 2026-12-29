@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-OCX-BANDS",
+  "parent": "OCX-BANDS@1",
+  "parent_digest": "e0eb8f19eea91ba5afc68d77134f9d688c00bbb8b803ef5d0ed0874ca4a37295",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "a573ce937f489745c077c451cb1c4289fc6b0169c7bfe85cf15957c5be554ea1",
+  "rank_before": [
+    4,
+    2,
+    6,
+    13
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "5868422e471f0c1e22b0abf0ce763b9965659bb6442863bf567d6e836e2d46d1"
+}

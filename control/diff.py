@@ -3,7 +3,14 @@ import os,random,json,hashlib,subprocess,sys,math,resource
 from pathlib import Path
 from common import *
 import LP_diff as lp, diff_extra, wq_decode
+import yearn_diff as yrd
+import ct_projection as ct
+import vest_diff
+from refs.OCX import projection as ocx
+EXTENDED={'CT':ct,'VEST':vest_diff,'OCX':ocx}
 def generated(f,seed,domain):
+    if f in EXTENDED:return EXTENDED[f].generated(seed,domain)
+    if f=='YRD':return yrd.generated(seed,domain)
     if f=='LP':return lp.generated(seed,domain)
     if f in diff_extra.MUTANTS:return diff_extra.generated(f,seed,domain)
     r=random.Random(int(seed,16))
@@ -51,6 +58,8 @@ def inputs(job,dom):
     return [list(v) for v in dict.fromkeys(groups)],cov
 
 def predict(f,w,mut=''):
+    if f in EXTENDED:return EXTENDED[f].predict(w,mut)
+    if f=='YRD':return yrd.predict(w,mut)
     if f=='LP':return lp.predict(w,mut)
     if f in diff_extra.MUTANTS:return diff_extra.predict(f,w,mut)
     if f=='ST':
@@ -91,6 +100,8 @@ def predict(f,w,mut=''):
 MUTANTS={'ST':'VETO ORDER DEN TO ROUND LEDGER STOP REFUND','LQ':'CLOSE CAP DUST EQUAL BONUS HEALTH FEE','PF':'SIGN VELOCITY ORDER PRICE SIZE OMIT','RT':'CEIL CURVE INACTIVE FEE NET BOUND'}
 MUTANTS.update(diff_extra.MUTANTS)
 MUTANTS['LP']=lp.MUTANTS
+MUTANTS['YRD']=yrd.MUTANTS
+MUTANTS.update({family:module.MUTANTS for family,module in EXTENDED.items()})
 def kill(f,rows,outs):
     hits=[]
     for m in MUTANTS[f].split():
@@ -105,7 +116,9 @@ def kill(f,rows,outs):
     return hits
 
 def check_reference(q,w,row):
-    f=q['family'];ops=row['log']
+    f=q['family']
+    if f in EXTENDED:return EXTENDED[f].check_reference(w,row)
+    ops=row['log']
     if f=='LP':
         lp.check_reference(w,row)
         expect=lp.edges(w)
@@ -154,11 +167,16 @@ def check_reference(q,w,row):
             out=[gross,b,fee,max(gross+b-fee,0),int(x<=q0 and b<=350)]
         require(out==row['result'],'REFERENCE_PROJECTION')
 def reference(job,dom,raw):
+    if job['family']=='CT':ct.check_setup(raw)
+    if job['family']=='VEST':vest_diff.check_sources(dom,raw)
+    if job['family']=='OCX':ocx.check_envelope(raw)
     rows,cov=inputs(job,dom)
     require(len(rows)==len(raw['raw']) and min(cov)>=32 and raw['fork']=='shanghai','COVERAGE')
+    yrd_ctx=yrd.check_setup(raw) if job['family']=='YRD' else None
     outs=[];used=set()
     for i,(w,r) in enumerate(zip(rows,raw['raw'],strict=True)):
-        check_reference(job,w,r)
+        if yrd_ctx is not None:yrd.check_reference(w,r,yrd_ctx)
+        else:check_reference(job,w,r)
         got=r['result'];want=predict(job['family'],w)
         require(len(got)==len(dom['observations']) and got==want,'MODEL_MISMATCH row='+str(w)+' got='+str(got)+' expected='+str(want))
         outs.append(got)
@@ -169,11 +187,13 @@ def reference(job,dom,raw):
         require(extra['input'] in rows and outs[rows.index(extra['input'])]==extra['expect'],'CANDIDATE_DIFFERENCE')
     must=[[rows.index(v),v,outs[rows.index(v)]] for v in dom['witness']]
     if job['family']=='LP':require(lp.coverage(rows,outs)==cov,'LP_OBSERVED_COVERAGE')
+    if job['family']=='YRD':cov=yrd.check_evidence(rows,outs,must)
     if job['family']=='BA':
         rowsIn=[s for w,s in zip(rows,outs) if 291<=w[0]<=320 and 96<=w[1]<=105]
         require(len(rowsIn)==300 and sum(s[0] for s in rowsIn)==270 and sum(s[10] for s in rowsIn)==242 and sum(s[10]*s[11] for s in rowsIn)==56 and sum(s[10]*s[11]*(1-s[9]) for s in rowsIn)==49,'BA_CENSUS')
     if job['family']=='WQ':
         require(len(rows)==441 and sum(s[5] for s in outs)==100 and sum(s[0]+s[1]>=2002 and not s[5] for s in outs)==90,'WQ_CENSUS')
+    if job['family'] in EXTENDED:cov=EXTENDED[job['family']].coverage(rows,outs)
     hits=kill(job['family'],rows,outs)
     links=[[k,v,outs[k]] for k,v in enumerate(rows)]
     obs=[[i,name,k,value] for i,o in enumerate(outs) for k,(name,value) in enumerate(zip(dom['observations'],o,strict=True))]
@@ -183,7 +203,8 @@ def run():
     job=load(OUT/'job.json');dom=load(C/'bindings'/f"{job['id']}.json")
     rows,_=inputs(job,dom)
     save(OUT/'inputs.json',rows)
-    ref=subprocess.run(['node','LP/run.cjs' if job['family']=='LP' else 'run.cjs',job['family'],str(OUT/'inputs.json'),str(OUT/'reference.json')],cwd=C/'refs',capture_output=True,timeout=900)
+    runner={'LP':'LP/run.cjs','OCX':'OCX/run.cjs','CT':'run-ct.cjs'}.get(job['family'],'run.cjs')
+    ref=subprocess.run(['node',runner,job['family'],str(OUT/'inputs.json'),str(OUT/'reference.json')],cwd=C/'refs',capture_output=True,timeout=900)
     require(ref.returncode==0,'REFERENCE_ENGINE '+ref.stderr.decode(errors='replace')[:1600])
     raw=load(OUT/'reference.json')
     report=reference(job,dom,raw)

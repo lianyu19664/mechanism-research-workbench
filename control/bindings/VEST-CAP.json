@@ -1,0 +1,169 @@
+{
+  "name": "Vesting",
+  "versions": "GMX Vester fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8",
+  "anchors": [
+    "VEST01",
+    "VEST02",
+    "VEST03",
+    "VEST04",
+    "VEST05",
+    "VEST06",
+    "VEST07",
+    "VEST08",
+    "VEST09",
+    "VEST10",
+    "VEST11"
+  ],
+  "entry": "Vester",
+  "scope": "GMX Vester 原版源码与模拟资产 · 同一夹具预充 100 C · 原到期日累计转回",
+  "quantifiers": [
+    "For every integer target r from 1 through 100 known before the decision",
+    "For every legal (t,z) releasing at least 10r net P by the end of its checkpoint",
+    "For each r the joint choice t=min(r,50), z=r is legal and attains the upper bound",
+    "For r=50 all integer sales n bounded by receipts, integer price ticks p and extra costs d≥2 give a conditional necessary price"
+  ],
+  "units": "t × 315360 seconds, term 31536000 seconds, E/C centi-units, P whole, raw atoms 1e-18",
+  "external": [
+    "A fixed tracker supplies 100 cumulative rewards and 1000 average staked tokens throughout. No transferred history, deductions or bonuses.",
+    "The same fixture holder receives 100 E, 1000 P and 100 C at creation, then prefunds the Vester with all 100 C. 18-decimal mocks permit exact transfers, approvals and burns. Wallet credits below are measured after that prefunding.",
+    "A contract holder can atomically withdraw and redeposit in one call. No external E, no reinvested C, no second decision, and no other activity.",
+    "The price corollary assumes capital 100, other net recovery 100, incremental costs d≥2, and at most the received C sold by the deadline. p uses 1e-4 quote units per C. No sale or market is simulated."
+  ],
+  "scope_conditions": [
+    "Start T=1700000000. The original term is 365 days. A single action occurs at T+315360t for an integer t in 1..50, inclusive.",
+    "z=0 is claim only. For 1≤z≤100 the action withdraws then deposits 100−z whole E at the same second, skipping a zero deposit. Positive z is feasible only for t≤z.",
+    "Net release is the P wallet balance after the complete action. Pair transfers during the action do not count separately. The initial P wallet after the first deposit is zero.",
+    "Withdraw any remaining position at T+31536000. A full early exit leaves nothing to withdraw. Only cumulative wallet inflow of C counts.",
+    "A checkpoint with 0<z<t reverts with BALANCE and no surviving logs. Its restored state is settled at the original maturity as a control outside the optimum."
+  ],
+  "roles": [
+    "VestingHolder",
+    "Vester",
+    "RewardTrackerMock",
+    "EscrowAsset",
+    "PairAsset",
+    "ClaimableAsset"
+  ],
+  "endpoint": [
+    "VestingHolder",
+    "ClaimableToken",
+    "WalletInflow",
+    "OriginalMaturity",
+    "ClaimOnly",
+    "CentiToken"
+  ],
+  "observations": [
+    "reverted",
+    "firstTransfer",
+    "midBase",
+    "midBalance",
+    "midCumulative",
+    "midClaimed",
+    "midPairLocked",
+    "midPairFree",
+    "midEscrowWallet",
+    "lastTransfer",
+    "totalTransfer",
+    "finalEscrowWallet",
+    "finalPairWallet"
+  ],
+  "controls": [
+    "Claim only preserves the initial base and locks all P.",
+    "Redeploying all returned E at z=t resets the base without leftover E.",
+    "Amounts above the returned E revert the entire transaction and preserve initial state.",
+    "Partial redeposits free net P while leaving unvested E in the wallet.",
+    "Full exit avoids a zero deposit and a second withdrawal.",
+    "Independent choices around r=49,50,51 and all 100 attaining schedules are replayed."
+  ],
+  "witness": [
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      1,
+      50
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      25,
+      25
+    ],
+    [
+      25,
+      40
+    ],
+    [
+      49,
+      49
+    ],
+    [
+      49,
+      50
+    ],
+    [
+      50,
+      0
+    ],
+    [
+      50,
+      49
+    ],
+    [
+      50,
+      50
+    ],
+    [
+      50,
+      51
+    ],
+    [
+      50,
+      99
+    ],
+    [
+      50,
+      100
+    ],
+    [
+      1,
+      100
+    ],
+    [
+      49,
+      100
+    ],
+    [
+      49,
+      48
+    ],
+    [
+      50,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      48,
+      96
+    ],
+    [
+      49,
+      98
+    ],
+    [
+      25,
+      50
+    ]
+  ],
+  "risk": "累计转回只指夹具持有人收到的代币。100 C 由同一夹具预充，转回 75 C 相对预充前净变动为负 25 C。价格推论须另计预充成本或证明独立资助与可售性，未覆盖转出与成交。"
+}

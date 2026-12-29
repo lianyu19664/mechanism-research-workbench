@@ -1,0 +1,160 @@
+{
+  "schema": "claim/2",
+  "claim": "YRD-GRID@1",
+  "root": "ROOT-YRD",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "同一持有人从同一快照按固定策略顺序赎回，容损率为 5%。较大整份请求可到账，能否保证任一较小正整份请求也可到账？",
+  "economic_endpoint": {
+    "actor": "Owner",
+    "asset": "Underlying",
+    "event": "BalanceDelta",
+    "usability": "LEDGER_ONLY",
+    "horizon": "SingleRedeem",
+    "comparator": "ShareBudget",
+    "minimum_effect": "1",
+    "unit": "microAsset"
+  },
+  "primary_anchor": {
+    "source_id": "YRD01",
+    "uri": "https://raw.githubusercontent.com/yearn/yearn-vaults-v3/89ab996bf94a16878e174e50e9862d69c6495875/contracts/VaultV3.vy",
+    "version": "Yearn VaultV3 v3.1.1 89ab996bf94a16878e174e50e9862d69c6495875",
+    "locator": "VaultV3.vy L446-L477,L560-L568,L705-L748,L751-L943,L1917-L1938",
+    "raw_sha256": "997806bdc213500dcdb3b92d442cdccaa4f02b311e09b04429f3411a18d69a72",
+    "kind": "CODE"
+  },
+  "sources_digest": "8da410dc56ff5d4c496bc2f132f9c3c322e9b5bb1470d719267516d13a99608f",
+  "model_digest": "207d8248fc807fb1066a98dd39a70e9497d76d0ea1d911a2959805967389f6e6",
+  "domain_digest": "0520ecfc90a61fc76be1b9f0f5612371440bd1521aa27e68900ae530565f305a",
+  "typed_ir_digest": "2b202a02b61c24ede1780beeb8ba9a31770d0156dcc34a3bfdbac31f38213201",
+  "quantifier_digest": "c4f03ef5b87fda00d2272f09f6791a9451339f9f824e360de88abb399190d7fc",
+  "visibility_digest": "f37e76247c50b591455d3beeafe29ab6c626a901dff188bcccbf4d30321c5a8c",
+  "unit_clock_digest": "46fb47c7be8c61dda1acd515446b8ba9c19fef9456a0255da3b649bc765b2a3a",
+  "step": "Yearn.step",
+  "entry": "Yearn.admissible",
+  "target": "Yearn.downward",
+  "negation": "Yearn.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Yearn.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Yearn.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Yearn.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Yearn.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Yearn.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "predicate": "Yearn.SCOPE6",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S7",
+      "predicate": "Yearn.SCOPE7",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Yearn.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Yearn.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Yearn.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Yearn.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E5",
+      "predicate": "Yearn.EXTERNAL5",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "REVERT"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "d1cbf5549335ef2686d123d6fc5c4c134632deebd14a2bb688f11cad0577674a",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "48d54a4418e110f3738192851557b3940ff1f69a1093c4fd24642e422c4f77df",
+  "payoff_bridge_digest": "436939af3fd0aba820554ed5979061e1e01b79ae0fcdceb824fbe51b4fcf826d",
+  "budget": {
+    "root": "ROOT-YRD",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

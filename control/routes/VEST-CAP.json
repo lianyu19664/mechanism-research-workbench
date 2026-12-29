@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-VEST-CAP",
+  "parent": "VEST-CAP@1",
+  "parent_digest": "4b1f34c2610e70aa7481724faa010f704db123b9273f2442bbce31c37798c6a3",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "0c4fbc4ba377532030b8de2ddfaba14d28ab7b429e1daf18410789c6f0629062",
+  "rank_before": [
+    4,
+    2,
+    6,
+    13
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "ac4b55cdc849bae2027f3d6cb97c37310c224c90a55499995fd0fed3b72937fb"
+}

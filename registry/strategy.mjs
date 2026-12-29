@@ -89,45 +89,62 @@ const questions = {
     hypothesis: '同一笔本金能否取得仓位并按期卖出？扣除新增等待成本后，延期相对准点还剩多少净增量？',
     next: '把建仓占用、领取时点、分档卖出和最终到账列在同一时间轴。比较总终值时另列准点基线，避免重复计入已有奖励。'
   },
-  YRD: {
-    friction: '整单容损、各策略损失分摊和提取顺序都可能限制现金到账。失败请求还可能消耗费用。',
-    hypothesis: '固定快照和策略顺序后，能否找出每段可执行请求及其最低实付，覆盖截止前的负债？',
-    next: '分别核对相邻整份请求的分摊取整、整单容损和实际转账。拆单时从前一次执行后的状态继续计算。'
+  'YRD-GRID': {
+    lead:'YRD',
+    friction: '目标是一次实收至少 1000 个底层单位。最大实收相差 1520，反映可动用本金的变化。比较净值还须计入剩余份额和费用。',
+    hypothesis: '若持有人能指定顺序，调换顺序后能否用更少的份额按期清偿同一笔债务？',
+    next: '将整份细化到最小单位，核对临界请求的分摊取整、回滚与实收。拆单须从上一笔成交后的状态继续。'
   },
-  OCX: {
-    friction: '逐仓支付先按规则换成结算币并取整。两组头寸须共用同一到期价，净投入也须采用同一计价单位。',
-    hypothesis: '计入权利金、抵押占用和退出费用后，哪些到期价仍能达到目标倍数？',
-    next: '在每个行权点及区间内逐仓结算，分别检查达标区间和缺口。用同币种、同期限的全部投入作分母。'
+  'CT-LIQ': {
+    lead:'CT-CASH',
+    friction: '只比较计息后一次按份赎回的现金。剩余份额仍归供款人，单次少拿的金额不能当作永久损失。',
+    hypothesis: '同样本金和截止时间下，改按底层金额赎回或分次赎回，能否缩小现金缺口？',
+    next: '从同一计息后状态分别执行各方案，逐笔扣减池内现金与份额。分列截止前净到账和余份的后续回收。'
   },
-  'CT-CASH': {
-    friction: '供款报价、账面可赎回额和池中可立即支付的现金分别受利率、计息取整和可用现金约束。',
-    hypothesis: '在请求一次按份赎回的约束下，账面利息增加多少才可能抵消流动性缺口？',
-    next: '从同一计息后状态核对可赎回的最大整份数、实付现金与未赎回份额。另列以后才能到账的部分。'
+  'VEST-CAP': {
+    lead:'VEST',
+    friction: '只可在原期限的 1% 至 50% 间按整百分比决策一次，含半程。净释放至少 10r 份配对凭证 P 时，只计同一持有人预充 100 C 后至原到期日累计转回的 C。转回 75 C 时，持有人较预充前少 25 C。',
+    hypothesis: '若允许多次退出和重存，同样净释放目标下，原到期日累计转回的 C 能否提高？',
+    next: '先扣除重锁的 P，再逐次核对归属基数与 C 到账。分列预充成本与提前释放 P 的实际回款，保持不追加托管代币的约束。'
   },
-  VEST: {
-    friction: '领取归属资产与释放配对凭证是两笔不同的变动。退出重存还会改变剩余时间内的归属基数。',
-    hypothesis: '提前释放的凭证在原到期日前要产生多少可兑现回款，才能弥补减少的归属到账？',
-    next: '在同一截止日比较单领、退出和重存。分列已领、净释放、重锁与仍未归属的余额，单独检查改变最优选择的临界点。'
+  'OCX-BANDS': {
+    lead:'OCX',
+    friction: '十倍指按同一到期价逐仓计算的标的币总回款达到全部投入的十倍。达标区间没有给出成交概率、建仓资金峰值或实际支付保证。',
+    hypothesis: '计入净权利金、垫资成本和全部费用后，是否仍有到期价能使这组仓位达标？',
+    next: '逐仓保留取整和抵押占用。在同一可建仓路径上核对总投入、资金峰值、终局报价和买方实收。'
   }
 }
-const discovery = ['YRD','OCX','CT-CASH','VEST']
-const questionId = c => Object.hasOwn(questions,c.id) ? c.id :
-  discovery.find(id => c.id.startsWith(id+'-') || c.id.startsWith(id+'_') || c.family===id)
+// A review prompt cannot publish a result, admit a claim or change the work queue.
+const leadChecks = {
+  ECP: '固定 64 户的余额总和、各户有效余额与全网罚没额。交换余额分布，逐户核对扣款上限与罚后总额。',
+  'RP-SWEEP': '固定兑换率和持仓，分别核对回流前、回流后和再分配后可调用的 ETH。比较一次销毁 rETH 的最大实收。',
+  LRC: '仅将第三仓抵押增加 0.01 ETH。按两种顺序逐仓核对恢复模式、抵债上限和存款人实得，再比较十倍所需卖价。',
+  ROLL: '对照追加与不追加奖励两条路径。分别核对原七天期末立即解锁和到期未取回时的已领、待领与后续权重。',
+  YRD: '分别核对相邻整份请求的分摊取整、整单容损和实际转账。拆单时从前一次执行后的状态继续计算。',
+  OCX: '在每个行权点及区间内逐仓结算，分别检查达标区间和缺口。用同币种、同期限的全部投入作分母。',
+  'CT-CASH': '从同一计息后状态核对可赎回的最大整份数、实付现金与未赎回份额。另列以后才能到账的部分。',
+  VEST: '在同一截止日比较单领、退出和重存。分列已领、净释放、重锁与仍未归属的余额，单独检查改变最优选择的临界点。'
+}
 const leadReview = '先核对来源版本、付款方、可达路径与到期净额，再决定是否立题。'
 
 // This query runs in the SAME read batch as the public snapshot and is never returned verbatim.
 // A later baseline may preserve an earlier certified result. Use that result's own archived policy.
 export const STRATEGY_PROVENANCE_SQL = `SELECT r.id,r.claim,s.baseline,s.phase,s.parent_result,
     s.run,m.witness AS trace,m.source,r.semantic,q.spec_digest,
+    json_extract(a.value,'$.formalizes') AS formalizes,json_extract(a.value,'$.lead_digest') AS lead_digest,
     (SELECT path FROM pinned_paths WHERE sha=s.baseline AND path='control/bindings/'||r.claim||'.json') AS inputs
   FROM results r JOIN subjects s ON s.id=r.task AND s.claim=r.claim AND s.semantic=r.semantic
     JOIN claims q ON q.id=r.claim AND q.semantic=r.semantic AND q.result_id=r.id
+    JOIN digests d ON d.result=r.id AND d.live=1 AND d.kind=r.polarity
     JOIN manifests m ON m.task=r.task AND m.mismatch=0 AND m.cases>=128 AND m.mutants>=6
     JOIN baselines b ON b.sha=s.baseline
     JOIN json_each(b.policy,'$.claims') a ON json_extract(a.value,'$.id')=r.claim
   WHERE r.active=1 AND r.polarity IN ('PROVED','REFUTED') AND s.state='CERTIFIED'
     AND s.variant='NORMAL' AND s.code=r.polarity AND s.job_state='ALL_GREEN'
     AND json_extract(a.value,'$.live')=1 AND json_extract(a.value,'$.goal')=s.phase
+    AND json_extract(a.value,'$.root')=q.root AND s.root=q.root
+    AND json_extract(a.value,'$.summary')=d.body AND s.summary=d.body
+    AND json_extract(a.value,'$.digest.name')=d.name AND json_extract(a.value,'$.digest.next')=d.next_move
     AND json_extract(a.value,'$.spec_digest')=q.spec_digest
     AND json_extract(a.value,'$.semantic')=r.semantic
     AND json_extract(a.value,'$.source')=m.source AND json_extract(a.value,'$.scope')=r.scope
@@ -161,6 +178,9 @@ function receipt(s,c,n,parent) {
     Object.hasOwn(ledger,c.id) && ledger[c.id].pin===c.spec_digest
   const a = one(s.provenance,v=>v.id===id)
   if (!legacy && (!a || !sha(a.baseline) || a.claim!==c.id || a.phase!==c.goal ||
+      p.active!==1 || p.issues?.length || p.baseline!==a.baseline || p.spec_digest!==c.spec_digest ||
+      n.spec_digest!==c.spec_digest || p.source!==a.source || p.trace_hash!==a.trace ||
+      a.formalizes!==(c.formalizes??null) || a.lead_digest!==(c.lead_digest??null) ||
       a.run!==p.run || a.spec_digest!==c.spec_digest || a.semantic!==c.semantic ||
       a.source!==c.source || !pin(a.trace) || a.parent_result!==(parent?.result??null))) return null
   const runs = list(s.runs).filter(v=>v?.run===p.run)
@@ -172,7 +192,7 @@ function receipt(s,c,n,parent) {
   if (n.stage==='REFUTED') {
     const counter = one(s.counterexamples,v=>v.claim===c.id)
     if (counter?.summary!==c.summary || !pin(counter?.trace_hash) ||
-        (!legacy && counter.trace_hash!==a.trace)) return null
+        (!legacy && (counter.origin!==id || counter.trace_hash!==a.trace))) return null
     r.traceHash=counter.trace_hash
   }
   return r
@@ -207,8 +227,10 @@ function template(c) {
     return rule.pin===c.spec_digest && c.root==='ROOT-'+c.id.split('-')[0] &&
       c.parent===parent && c.goal===(parent?'PROVE':'REFUTE') ? rule : null
   }
-  const q=questions[questionId(c)]
-  return q ? {...q,title:c.digest.name,fact:c.summary} : null
+  const q=questions[c.id]
+  if (!q || q.lead && (c.formalizes!==q.lead || c.root!=='ROOT-'+q.lead || !pin(c.lead_digest) ||
+      c.parent!==null || c.goal!==(c.id==='VEST-CAP'?'PROVE':'REFUTE'))) return null
+  return {...q,title:c.digest.name,fact:c.summary}
 }
 
 /** Pure synthesis. Claims can arrive out of order. A missing ancestor suppresses its descendants. */
@@ -227,6 +249,13 @@ export function synthesizeStrategy(s,catalog,{baseline=STRATEGY_BASELINE,previou
     if (!rule || !n || ['root','title','question','anchor','scope'].some(k=>n[k]!==c[k])) {
       if (n?.result_id || c?.live) held.push(id)
       return
+    }
+    if (rule.lead) {
+      const lead=one(s.nodes,v=>v.id===rule.lead)
+      if (!lead || lead.stage!=='LINKED' || lead.formal_id!==id || lead.root!==c.root ||
+          lead.spec_digest!==c.lead_digest || lead.result_id!==null ||
+          !one(s.links,v=>v.parent===rule.lead && v.child===id && v.relation==='FORMALIZES' &&
+            v.back==='ROUTE_ONLY')) {held.push(id);return}
     }
     const parent=c.parent ? visit(c.parent) : null
     if (c.parent && (!parent || parent.polarity!==c.requires ||
@@ -255,13 +284,20 @@ export function synthesizeStrategy(s,catalog,{baseline=STRATEGY_BASELINE,previou
   }
   if (usable) {
     for (const c of list(catalog?.claims)) if (c?.live===true) visit(c.id)
+    const order=Object.keys(leadChecks)
+    const priority=new Map()
     for (const n of list(s.nodes)) {
       if (n?.stage!=='READY' || n.result_id!==null || n.scope!=='线索待独立准入' || typeof n.id!=='string' ||
           typeof n.question!=='string' || !n.question.trim() ||
           list(catalog?.claims).some(c=>c?.id===n.id && c.live===true)) continue
-      const q=questions[questionId(n)]
-      leads.push({claim:n.id,question:n.question,review:q?.next||leadReview,status:'线索待独立准入'})
+      if (n.formal_id || priority.has(n.id)) continue
+      priority.set(n.id,nat(n.priority)?n.priority:0)
+      const review=Object.hasOwn(leadChecks,n.id)?leadChecks[n.id]:leadReview
+      leads.push({claim:n.id,question:n.question,review,status:'线索待独立准入'})
     }
+    const tie=id=>Object.hasOwn(leadChecks,id)?order.indexOf(id):order.length
+    leads.sort((a,b)=>priority.get(b.claim)-priority.get(a.claim) || tie(a.claim)-tie(b.claim) ||
+      (a.claim<b.claim?-1:1))
   }
   const before=list(previous?.cards).flatMap(c=>list(c?.evidence))
   const withdrawn=before.filter(p=>p && evidence.get(p.claim)?.result!==p.result)

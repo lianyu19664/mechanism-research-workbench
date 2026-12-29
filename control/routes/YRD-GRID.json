@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-YRD-GRID",
+  "parent": "YRD-GRID@1",
+  "parent_digest": "9b10d95cd94a4b5be817a2cc52a7076e8bd47825f7dcc3f11dac21d55e197851",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "39e5b222583174444c7600a0763430d2de23cb792b6f5e44245e055fa9ff2bb5",
+  "rank_before": [
+    4,
+    2,
+    11,
+    6
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "0520ecfc90a61fc76be1b9f0f5612371440bd1521aa27e68900ae530565f305a"
+}

@@ -1,0 +1,136 @@
+{
+  "schema": "claim/2",
+  "claim": "CT-LIQ@1",
+  "root": "ROOT-CT-CASH",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "池内现金足以覆盖本金时，更高的初始供款报价和到期账面本息，能否保证单次按份赎回的最大到账额不降？",
+  "economic_endpoint": {
+    "actor": "supplier-A",
+    "asset": "underlying",
+    "event": "maxSingleRedeemCash",
+    "usability": "LEDGER_ONLY",
+    "horizon": "block1000000",
+    "comparator": "samePrincipalLowerQuote",
+    "minimum_effect": "1",
+    "unit": "atoms"
+  },
+  "primary_anchor": {
+    "source_id": "CT02",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/CToken.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L207–216、293–311、327–378、398–448、456–459、480–548、565–613、925–961 计息、准备金、份额和现金检查",
+    "raw_sha256": "b64790f41ef851b09856af286ce8253b95ef34fda4ae836f924a519e8f792785",
+    "kind": "CODE"
+  },
+  "sources_digest": "a4e3f1eff1f4977a820fb89c91d4eb37bede6696b5e3ec1adf91f522e068610f",
+  "model_digest": "446d06b0f22d9609e7fe3aac07f15f0f33c5b21b1f1193c0ae92f1cbd07160c5",
+  "domain_digest": "06d16a4d2e56b66244c6330fdb02cf25c1d9ca5b024d4a8b981c46d71091ba2f",
+  "typed_ir_digest": "de2717b53208bc178c8218e9900ccd03bb6adfb4f25fa646a0f0685ac4975c33",
+  "quantifier_digest": "5401c6a074f56a091d90529b575159b4dbbe8fcc903da6030c7b4ac209a83f75",
+  "visibility_digest": "40a349e43b01bc366f38aac698a247015a3e6a432f11e1d4e6ddefe56e16fca8",
+  "unit_clock_digest": "248293acc67a7c58590bcd082fac83ae96990713bbe3844673f62a6419d116cc",
+  "step": "CTokenCash.step",
+  "entry": "CTokenCash.admissible",
+  "target": "CTokenCash.monotone",
+  "negation": "CTokenCash.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "CTokenCash.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "underlying and cToken atoms, rates in WAD per block, exchange in ppm, elapsed blocks",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "CTokenCash.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "underlying and cToken atoms, rates in WAD per block, exchange in ppm, elapsed blocks",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "CTokenCash.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "underlying and cToken atoms, rates in WAD per block, exchange in ppm, elapsed blocks",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "CTokenCash.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "underlying and cToken atoms, rates in WAD per block, exchange in ppm, elapsed blocks",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "CTokenCash.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "underlying and cToken atoms, rates in WAD per block, exchange in ppm, elapsed blocks",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "CTokenCash.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "underlying and cToken atoms, rates in WAD per block, exchange in ppm, elapsed blocks",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "CTokenCash.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "underlying and cToken atoms, rates in WAD per block, exchange in ppm, elapsed blocks",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "CTokenCash.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "underlying and cToken atoms, rates in WAD per block, exchange in ppm, elapsed blocks",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "CTokenCash.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "underlying and cToken atoms, rates in WAD per block, exchange in ppm, elapsed blocks",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "REVERT"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "e82e1e8be38601a9648431db716358a83f7abd5c788d41e2dbce60b3dfcfac50",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "185cb598dc56af5cd71ed85fd1cbade3800519d95eb735dd4bae6b1ba7039f8d",
+  "payoff_bridge_digest": "b9dd921f5c62a94ca7f718d43a69e6d2662ab61ccb3a2c2ff37e79500edbe144",
+  "budget": {
+    "root": "ROOT-CT-CASH",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

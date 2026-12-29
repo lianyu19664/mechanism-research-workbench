@@ -34,7 +34,7 @@ def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None,e
    economic_endpoint=dict(actor=f[0],asset=f[1],event=f[2],usability='LEDGER_ONLY',horizon=f[3],comparator=f[4],minimum_effect='1',unit=f[5]),
    primary_anchor=primary,sources_digest=source,model_digest=model,domain_digest=h(d),typed_ir_digest=h([ob[id],d['observations']]),quantifier_digest=h(d['quantifiers']),
    visibility_digest=h([d['roles'],d['controls']]),unit_clock_digest=h(d['units']),step=name+'.step',entry=ext.get('entry',name+'.admissible'),target=name+'.'+target,negation=ext.get('negation',name+'.failure' if goal=='REFUTE' else 'Task.negation'),kind=ext.get('kind','FORALL'),
-   assumptions=assumptions,critical_branches=['JOINT','NORMAL','BOUNDARY','SEQUENCE','REVERT' if fam in ['ST','LQ'] else 'CONTROL'],joint_witnesses=['Task.admit'],observation_digest=h(d['observations']),
+   assumptions=assumptions,critical_branches=['JOINT','NORMAL','BOUNDARY','SEQUENCE','REVERT' if fam in ['ST','LQ','YRD','CT','VEST'] else 'CONTROL'],joint_witnesses=['Task.admit'],observation_digest=h(d['observations']),
    transfer='UNRELATED',transfer_cert=None,deployment_attestation=None,cost_ledger_digest=h([d['risk'],f]),payoff_bridge_digest=h([summary,nxt]),
    budget=dict(root=root,cap_tokens=120000,cap_cpu_s=21600,wall_s=32400,deadline='2027-01-15T00:00:00Z',policy_digest=h(policy)))
  check('claim',cl)
