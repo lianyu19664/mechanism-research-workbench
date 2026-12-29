@@ -33,7 +33,7 @@ const guard=(e,expr,...args)=>sql(e,'INSERT INTO guards VALUES(?,CASE WHEN ('+ex
 const event=(e,t,k,v)=>sql(e,'INSERT INTO events(task,kind,detail) VALUES(?,?,?)',t,k,typeof v==='string'?v:J(v))
 async function gh(e,p,body){
  ok(p.startsWith('/')&&!p.includes('..'),'INTERNAL_PATH')
- const r=await fetch(GH+p,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+e.GH_TOKEN,'User-Agent':'fmw-control/2','X-GitHub-Api-Version':'2022-11-28',Accept:'application/vnd.github+json','Content-Type':'application/json'},body:body?J(body):undefined,redirect:'error',cache:'no-store'})
+ const r=await fetch(GH+p,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+e.GH_TOKEN,'User-Agent':'fmw-control/2','X-GitHub-Api-Version':'2022-11-28','Cache-Control':'no-cache',Accept:'application/vnd.github+json','Content-Type':'application/json'},...(body?{body:J(body)}:{}),redirect:'manual'})
  if(!r.ok){await r.body?.cancel();ok(false,'GITHUB_HTTP_'+r.status,r.status===404?404:502)}
  return r.status===204?{}:r.json()
 }
@@ -388,7 +388,7 @@ function page(data){
 async function route(req,e){
  const url=new URL(req.url),p=url.pathname
  ok(url.origin===e.ORIGIN,'BAD_ORIGIN',403)
- if(req.method==='GET'&&p==='/health')return json({ready:!!(await one(e,'SELECT 1 AS ok FROM sqlite_master WHERE name=?','subjects')),version:2})
+ if(req.method==='GET'&&p==='/health')return json({ready:!!(await one(e,'SELECT 1 AS ok FROM sqlite_master WHERE name=?','subjects')),version:3})
  const c=await control(e)
  if(req.method==='GET'){
   if(p==='/')return page(await view(e,c))
@@ -400,6 +400,7 @@ async function route(req,e){
  ok(req.method==='POST'&&req.headers.get('Content-Type')?.startsWith('application/json'),'JSON_POST',405)
  const raw=await req.text();ok(raw.length<=400000,'BODY_LIMIT',413)
  const x=JSON.parse(raw)
+ if(p==='/api/preflight'){await controller(req,e);const z=await gh(e,'/git/ref/heads/main');return json({commit:z.object.sha})}
  if(p==='/api/install'){await controller(req,e);return install(e,x)}
  ok(c,'BASELINE_PENDING',503)
  if(p==='/api/prepare')return prepare(req,e,c,x)
@@ -429,7 +430,9 @@ export default {async fetch(req,e){
  try{return await route(req,e)}
  catch(err){
   const known=['budget','cycle','spent lease','spent subject','receipt reused','invalid promotion','wave limit','stale dispatch','semantic locked','unresolved conflict','UNIQUE constraint','CHECK constraint'].find(k=>String(err.message).includes(k))
-  return json({error:err.business||known||'REGISTRY_REJECTED',type:err.name||'Error'},err.status||(known?409:500))
+  const loc=[...String(err.stack||'').matchAll(/worker.mjs:(\d+):(\d+)/g)].map(m=>Number(m[1])).slice(0,4)
+  const why=['Cannot read properties','undefined','not a function','Invalid character','cache','time limit','subrequests','JSON','binding','base64','too many','D1_TYPE_ERROR','D1_ERROR','Cannot convert','network','fetch','GET','redirect','method','HTTPS','Forbidden','argument','Request','body','permission','unavailable','unknown','URL','required','header','valid'].filter(v=>String(err.message).toLowerCase().includes(v.toLowerCase()))
+  return json({error:err.business||known||'REGISTRY_REJECTED',type:err.name||'Error',loc,why},err.status||(known?409:500))
  }
 }}
 
