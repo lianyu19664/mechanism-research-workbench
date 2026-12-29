@@ -1,0 +1,62 @@
+{
+  "id": "OSR02",
+  "url": "https://www.okx.com/help/introduction-to-simple-options",
+  "title": "Introduction to Simple Options",
+  "date": "2026-12-22 updated",
+  "section": "IV. Trading Simple Options, V. Margin and Position Risk, VII. Settlement at Expiry",
+  "rule": "有效询价已含交易费用。同一合约只保持一个方向。卖方独立提供足额担保。到期看涨在结算价不低于执行价时触发，看跌在不高于时触发。买方收正差额。平价时买方收零，卖方仍按执行价交换资产。",
+  "terms": {
+    "callAtEquality": true,
+    "putAtEquality": true,
+    "extraFee": 0,
+    "pledge": "full"
+  },
+  "fingerprint_method": "Visible table row or specified sentence. NFKC, lowercase, ≥ to ge and ≤ to le, non-alphanumeric spans to single ASCII spaces, trim, SHA-256 over UTF-8.",
+  "fingerprints": [
+    {
+      "locator": "IV.2 全包报价",
+      "words": 6,
+      "sha256": "662e18b01d3b765406cf5b740f6b4fab054c94a873593a521c142115a0f92434"
+    },
+    {
+      "locator": "IV.3 单一方向",
+      "words": 9,
+      "sha256": "a0dd70e93bcc8f07df12db26d3fb18aad4e3c379127eee2a2c4274999f0518e4"
+    },
+    {
+      "locator": "V.2 卖出看跌",
+      "words": 12,
+      "sha256": "f2c29e6ef5f958cb35456ad42742f0d602385b2b14a6fbbc71d9ac7848f359f2"
+    },
+    {
+      "locator": "V.2 卖出看涨",
+      "words": 11,
+      "sha256": "4c307bdaa4365ad4ee47b7645adeabe6d2318243c6e62460303e1cdb9fadca52"
+    },
+    {
+      "locator": "VII.2 买入看涨",
+      "words": 17,
+      "sha256": "854a244ad9ecf44a34993cfd61f16af3a7a38980447b15f820e427a40e4a3474"
+    },
+    {
+      "locator": "VII.2 买入看跌",
+      "words": 17,
+      "sha256": "44952a7e4157c26f80d8afb6bf46bd881e9018d5fb6ead7ee95f5493e7057c3c"
+    },
+    {
+      "locator": "VII.3 卖出看涨",
+      "words": 25,
+      "sha256": "5a498fdb5c779a299f58fe298a47c8e67cc8f0ecadf9c4277d48705d7da3da95"
+    },
+    {
+      "locator": "VII.3 卖出看跌",
+      "words": 26,
+      "sha256": "fb7f960c42e245368a01088d7a309f6eb980d4f9c3023425566494f2624bd86e"
+    },
+    {
+      "locator": "VII.3 平价仍交割",
+      "words": 18,
+      "sha256": "c0c85c090494be1e8ad3bd988c85681a0b06c50cf4a7066158e3af9d343299c3"
+    }
+  ]
+}

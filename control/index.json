@@ -337,6 +337,95 @@
       "engine": "evm"
     },
     {
+      "id": "BGT-FLEX",
+      "root": "ROOT-BGT-MAP",
+      "family": "BGT",
+      "live": true,
+      "title": "待交币数公布后再分配库存，何时值得提前知道哪家迟到",
+      "question": "两家在映射前共同预留 K 枚，公布后最多改派 r 枚。恰有一家的 s 枚未按时到达，确认后乙可向甲转运至多 q 枚。若能在发货前获知迟到方，保证两家按时交付最少要预留多少？何时消息有用，多一枚改派额度又何时能少订两枚？",
+      "anchor": "Bitget DOGS 2024-08-16 映射公告及 2024-08-23 交付问答。2026-12-29 核阅，外部库存合同 v1。",
+      "scope": "历史规则只确定甲的映射义务和截止前可用余额。乙的来源、外部借币、净转运、迟到规模及消息时点全部为合成合同条件。",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 97,
+      "keywords": [
+        "Bitget",
+        "盘前映射",
+        "实币交割",
+        "预留",
+        "改派",
+        "信息时点"
+      ],
+      "spec_digest": "911801a33e95d190b8582f1517f2e84a7fa53ae6339be04acc44d1286331a39b",
+      "semantic": "2fceb2a9f2a5ed3dab86175afe0817a6fa71ae391c9d97e9618396f55125a19c",
+      "premises": "3cb0312acdf1b27c1ccf206d5e7fb352680d18ac4f615b9396ce0067fd2adf21",
+      "core": "5f0da61512d5f933749bde15a9ed1f171a7291d56fe797d7d9a7d0804b7c6ec8",
+      "source": "9d4cce62fb0cc519622856c1b343d440088a1c68cd890037a742bc000b4d077e",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "合成合同中，映射量介于 17000 与 21000 枚。固定收货人时均须预留 9700 枚。改派 2000 枚时均须 5700 枚。允许改派 2350 枚时，晚通知仍须 5700 枚，早通知降到 5000 枚。即使同样映射到 19000 枚，晚通知也必须用同一份发货指令覆盖两种迟到情况。",
+      "digest": {
+        "name": "改派 2350 枚时，提前知道迟到方能少订 700 枚",
+        "next": "把准确的提前通知改为只排除部分到货情形的预报，比较不同误报范围下可节约的实币库存。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "BGT-FLEX",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "BGT-FLEX-G1@1",
+            "label": "从两个极端映射量与同一映射下的迟到冲突，得到任何分配策略都必须满足的约束。",
+            "lemmas": [
+              "Task.lower"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "BGT-FLEX-G2@1",
+            "label": "只用当时可见的信息，构造同时守住两户交货期限的库存分配。",
+            "lemmas": [
+              "Task.dispatch"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "BGT-FLEX-G3@1",
+            "label": "反求给定成本下最小改派量，辨别新增一枚改派权能否省下两枚预留。",
+            "lemmas": [
+              "Task.schedule"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "BGT-FLEX-G4@1",
+            "label": "把提前获知到货状态的价值和允许改派的价值分别定量。",
+            "lemmas": [
+              "Task.information"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "Mathlib · 上下确界次序",
+            "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Order/CompleteLattice/Basic.lean#L248-L253",
+            "usage": "对比先知道到货再改派和先改派再知道到货。用两个信息集合上的整数可行区间求出差值。"
+          }
+        ]
+      },
+      "route_digest": "0653337771d988e8fe089c916fa74a2c2db8b3e9bfa2df10cb957b4dafef4326",
+      "model": "BGT",
+      "formalizes": "BGT-MAP",
+      "lead_digest": "99aaadd2378792de87356982732d68bc8a0f6b21583ccdf931689322606d3eb1",
+      "engine": "vectors"
+    },
+    {
       "id": "CJX-CLOCK",
       "root": "ROOT-CJX",
       "family": "CJX",
@@ -485,6 +574,99 @@
       "certificate": "Task.prove",
       "model": "CT-SIZE",
       "engine": "evm"
+    },
+    {
+      "id": "DFX-TRACK",
+      "root": "ROOT-DRBFX",
+      "family": "DFX",
+      "live": true,
+      "title": "交割与换币错时，四腿能把备付偏差压到多少",
+      "question": "保底凭证到时支付 90000 USDC 与 0.9 BTC 当时净售价中的较大者。期权先按共同均价交割，随后只能将账内 BTC 一次卖完。能否事先选定组合，在每个场景都不欠付并实现最低备付？只让一种币的余额随交割均价变化要多留多少？",
+      "anchor": "Deribit BTC options from 2026-08-01, public texts checked 2026-12-29",
+      "scope": "同到期 BTC_USDC 线性与 BTC 反向看涨，交割后按一个外部净价卖出全部 BTC，比较合成凭证的毛兑付偏差。",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 96,
+      "keywords": [
+        "Deribit",
+        "交割",
+        "跨币种",
+        "支付偏差",
+        "静态对冲"
+      ],
+      "spec_digest": "892389fdbef008154d8218b439c36d9357318b3f3d813870da505f2eb8c3009d",
+      "semantic": "fd656a04d6742664851639280875a7f6949f697e71c62ea19aa1e0f0f4887fac",
+      "premises": "db6f199fa50782bb16c4f622025096a078b2807133161e16bb454778b06665eb",
+      "core": "0c3d8046fd57d8d461c1c1264da67f3f37998e3519453af699bc89e68b15219a",
+      "source": "39f5dc90f6a6339046577a860589849590aef4ab53b370d41c8dda7607ab5ea9",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "合成交割均价 S 从 50000 到 160000，换币净价 P 从 0.8S 到 1.25S。预留 90000 USDC，在 80000 处卖 2 份线性、买 2.5 份反向看涨，在 125000 处买 2 份线性、卖 1.6 份反向看涨。在毛账户上，这一组合逐情景最省且从不欠付。即便允许任意余额函数，固定 USDC 的最小最坏超额仍为 810000/41 USDC，固定 BTC 则为 21600 USDC。",
+      "digest": {
+        "name": "四腿最坏多留 10000 USDC，任一单币结构都过不了 15000 的偏差限制",
+        "next": "给出腿价与保证金路径，使费用从同一账户支付，核对原偏差界还需追加多少可用资金。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "DFX-TRACK",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "DFX-TRACK-G1@1",
+            "label": "固定交割均价，利用换币报价的两个端点，求逐情景不可低于的支付直线。",
+            "lemmas": [
+              "Task.minimum"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "DFX-TRACK-G2@1",
+            "label": "用两个行权价的线性与反向期权构造余额，给出两币同时结算的统一误差上界。",
+            "lemmas": [
+              "Task.envelope"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "DFX-TRACK-G3@1",
+            "label": "固定其中一币的余额，用不同交割状态建立两类单币方案的最坏超额下界。",
+            "lemmas": [
+              "Task.separate"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "DFX-TRACK-G4@1",
+            "label": "在放宽的函数类内构造取等规则，说明单币下界的精度和适用范围。",
+            "lemmas": [
+              "Task.relaxed"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "MathFinLib · 静态复制",
+            "url": "https://github.com/formal-applied-math/mathfinlib/blob/d54042bd981ae34f05c155136672db21c54758fc/MathFinLib/Models/ModelFree/CarrMadan.lean#L317-L323",
+            "usage": "在两个行权价处匹配斜率变化，交割后的币余额再按独立兑换报价计价。"
+          },
+          {
+            "title": "Mathlib · 凸函数",
+            "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Analysis/Convex/Function.lean#L255-L266",
+            "usage": "用区间端点的连线控制分段支付。交叉相乘后在正有理数上直接核对。"
+          }
+        ]
+      },
+      "route_digest": "221dc421376a073650155831240f10e6b14e44aab0e2afacd0a6aa6c269a047d",
+      "model": "DFX",
+      "formalizes": "DRBFX",
+      "lead_digest": "cc10db9a7105a5a36315dc92aa227c3168620e8a6423cc3e8ea040169ca65487",
+      "engine": "vectors"
     },
     {
       "id": "DRB-HEDGE",
@@ -1299,6 +1481,100 @@
       "model": "OPO",
       "formalizes": "OPO-RETRY",
       "lead_digest": "e41b8b28740431e57baabe930bed2a6f8e36f5675ad0d2d352a40b7bbafd524e",
+      "engine": "vectors"
+    },
+    {
+      "id": "OSR-COST",
+      "root": "ROOT-OSR",
+      "family": "OSR",
+      "live": true,
+      "title": "双档付款保障的最低本金和换挡报价",
+      "question": "运力采购商按同一BTC结算价支付分档附加款。可买看涨、看跌、持有现金和现货并卖出足额担保期权。只许买一种看涨行权价要多备多少本金？放开限制后应选哪两档，十倍毛兑付是否足以在付款后保本？",
+      "anchor": "OKX BTC Simple Options 2026-12-04 / Introduction 2026-12-22 / synthetic quotes v1",
+      "scope": "OKX BTC 简易期权到期规则的合成报价模型。静态覆盖两档付款，以两点必要条件约束放宽的竞争集。",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 98,
+      "keywords": [
+        "OKX",
+        "简易期权",
+        "付款保障",
+        "担保资产",
+        "最低本金",
+        "分档支付"
+      ],
+      "spec_digest": "b683947995da5ef600e8aa878efff00de6ef770df212a5dd77f75344e7c6fd89",
+      "semantic": "42588b090d75fac6682330bec9f93506f91f28ccf7dbbaa0d41ac15cf24f9404",
+      "premises": "cce8f1f216cd2457ba2d8bc6daca8c6590c3237f068c94c277dc7f7c8860f9a7",
+      "core": "52fcc0b975a813b1a0551191d98544d79cf112ef78a51444a73c54178020d7c0",
+      "source": "467be80ba69befe9c60b276a7a42bdae6eb6a9c9f755d2d76bfb85efd587dbfc",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "结算价达到62000时付2000，达到68000时改付总额20000。给定四档合成询价，先买100张60000看涨。64000档每BTC权利金b低于300时再买300张，高于300时改买200张62000看涨，等号允许混合。最低本金为1000加3b和900两者中的较小额。68000处毛兑付20000，付完附加款余额为零。低价时全部权利金可能损失。",
+      "digest": {
+        "name": "合成报价200时，双档保障需1600 USDT，单档至少2500。十倍毛兑付也可能付完即空",
+        "next": "允许附加款指数偏离期权结算价，检验最高支付触发提前时要补多少本金。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "OSR-COST",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "OSR-COST-G1@1",
+            "label": "把足额担保的卖方实物交割和买方现金交割换成可比较的现金上界。",
+            "lemmas": [
+              "Task.transfer"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "OSR-COST-G2@1",
+            "label": "只用两个付款门槛，排除所有成本低于下界的单档及多档组合。",
+            "lemmas": [
+              "Task.bound"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "OSR-COST-G3@1",
+            "label": "按报价构造能达到下界的整数张持仓，在所有结算价覆盖到期义务。",
+            "lemmas": [
+              "Task.build"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "OSR-COST-G4@1",
+            "label": "区分十倍毛兑付、支付附加款后的剩余资金和低价时权利金损失。",
+            "lemmas": [
+              "Task.risk"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "MathFinLib · 期权支付",
+            "url": "https://github.com/formal-applied-math/mathfinlib/blob/d54042bd981ae34f05c155136672db21c54758fc/MathFinLib/Contracts/Instruments/Options.lean#L105-L117",
+            "usage": "借用到期支付的逐段表示。另行核算实物担保，保留整数张数和结算币差异。"
+          },
+          {
+            "title": "MathFinLib · 超复制的定价下界",
+            "url": "https://github.com/formal-applied-math/mathfinlib/blob/d54042bd981ae34f05c155136672db21c54758fc/MathFinLib/Pricing/SuperhedgingDuality.lean#L64-L112",
+            "usage": "在两个价格点为竞争组合给出支付上界，再用可交易组合达到最低本金。仅使用有限状态的加权不等式。"
+          }
+        ]
+      },
+      "route_digest": "e9a0305c5ca26597136da2762b08c1d620f478222a90af80cb3701d1f812d7fb",
+      "model": "OSR",
+      "formalizes": "OSR",
+      "lead_digest": "fb16ca8ad1be36634cd584a5f893c2c7d02334ad77b0e48c430af053d561fc43",
       "engine": "vectors"
     },
     {
@@ -2433,6 +2709,30 @@
       "group": "流动性退出",
       "question": "先撤自己的流动性再换币，会少收多少？",
       "reason": "在两池与两档止价的单次交易模型内，把自己的手续费与撤回资产合并，再决定是否拆池。任意多次换币仍另列问题。"
+    },
+    {
+      "claim": "OSR-COST",
+      "spec_digest": "b683947995da5ef600e8aa878efff00de6ef770df212a5dd77f75344e7c6fd89",
+      "grade": "KEEP",
+      "group": "分档付款",
+      "question": "期权选几个行权价，才能用最少本金兜住两笔互斥付款？",
+      "reason": "在四档合成报价下，用同一自有资金比较现金、担保仓和买方头寸。采购商用兑付支付附加款，十倍毛回收不代表十倍余额。"
+    },
+    {
+      "claim": "DFX-TRACK",
+      "spec_digest": "892389fdbef008154d8218b439c36d9357318b3f3d813870da505f2eb8c3009d",
+      "grade": "KEEP",
+      "group": "交割后换币",
+      "question": "交割与换币错开时，两币都能随交割价调整值多少？",
+      "reason": "同一保底支付下，比较最坏超额备付。单币下界允许一侧为任意函数。毛资产跟踪误差不等于开仓成本。"
+    },
+    {
+      "claim": "BGT-FLEX",
+      "spec_digest": "911801a33e95d190b8582f1517f2e84a7fa53ae6339be04acc44d1286331a39b",
+      "grade": "KEEP",
+      "group": "交付改派",
+      "question": "外部库存可以晚指定收货人时，提前知道谁会迟到能省多少？",
+      "reason": "两家交付义务共享同一映射信息。改派仅适用于外部库存合同，平台成交的预市场订单保持原人和原方向。"
     }
   ]
 }

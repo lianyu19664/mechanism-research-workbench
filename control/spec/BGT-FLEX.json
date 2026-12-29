@@ -1,0 +1,128 @@
+{
+  "schema": "claim/2",
+  "claim": "BGT-FLEX@1",
+  "root": "ROOT-BGT-MAP",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "两家在映射前共同预留 K 枚，公布后最多改派 r 枚。恰有一家的 s 枚未按时到达，确认后乙可向甲转运至多 q 枚。若能在发货前获知迟到方，保证两家按时交付最少要预留多少？何时消息有用，多一枚改派额度又何时能少订两枚？",
+  "economic_endpoint": {
+    "actor": "JointSellers",
+    "asset": "DOGS",
+    "event": "RequiredExternalInventory",
+    "usability": "LEDGER_ONLY",
+    "horizon": "BeforeSpotDelivery",
+    "comparator": "LateVsEarlySignal",
+    "minimum_effect": "1",
+    "unit": "Token"
+  },
+  "primary_anchor": {
+    "source_id": "BGT01",
+    "uri": "https://www.bitget.com/support/articles/12560603814440",
+    "version": "Bitget DOGS 2024-08-16 映射公告及 2024-08-23 交付问答。2026-12-29 核阅，外部库存合同 v1。",
+    "locator": "What is pre-market trading mapping? 2, 4, 5 / How are DOGS POINTS mapped after the TGE of DOGS? Example table",
+    "raw_sha256": "780657ec40e612ff7f51a71e384e0ac767767eafcb12e2a9c8963a516cf0293c",
+    "kind": "RULE"
+  },
+  "sources_digest": "9d4cce62fb0cc519622856c1b343d440088a1c68cd890037a742bc000b4d077e",
+  "model_digest": "26b0f47af5cc03bbcdad0fa393c919f4669c5f63ffeca6d1fd11f33556b810ec",
+  "domain_digest": "96a748d331a313e75daf1b0720f156b46e2f740114b5cfb3cae3d040e6ee6671",
+  "typed_ir_digest": "39a19d73d7c52c45f129f160b166437e761dbfeb391a27d024dd7152cb546424",
+  "quantifier_digest": "f1a8b652b1db6ce5387d452c143b5a23c81a4bd4d16da95411c2d7d644bfc23e",
+  "visibility_digest": "9849dee26f4236fe3cb08b1e6b6785b7b796e2160aca3a539e62471e9128af2f",
+  "unit_clock_digest": "46ba300da3e5caec302d6f7cd60ead128d9868e958f063edfc2e36f0e202a643",
+  "step": "Bgt.step",
+  "entry": "Bgt.admissible",
+  "target": "Bgt.frontier",
+  "negation": "Bgt.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Bgt.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "映射、预留、改派、迟到与净转运按整数枚。货款与押金按整数 USDT。两个输入为合成情景编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Bgt.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "映射、预留、改派、迟到与净转运按整数枚。货款与押金按整数 USDT。两个输入为合成情景编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Bgt.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "映射、预留、改派、迟到与净转运按整数枚。货款与押金按整数 USDT。两个输入为合成情景编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Bgt.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "映射、预留、改派、迟到与净转运按整数枚。货款与押金按整数 USDT。两个输入为合成情景编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Bgt.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "映射、预留、改派、迟到与净转运按整数枚。货款与押金按整数 USDT。两个输入为合成情景编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Bgt.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "映射、预留、改派、迟到与净转运按整数枚。货款与押金按整数 USDT。两个输入为合成情景编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Bgt.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "映射、预留、改派、迟到与净转运按整数枚。货款与押金按整数 USDT。两个输入为合成情景编码。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Bgt.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "映射、预留、改派、迟到与净转运按整数枚。货款与押金按整数 USDT。两个输入为合成情景编码。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "72e1b831eea12fcb8949e195150825744dc946c546af1365a7c06cb4bc37fa95",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "3de51fada7810c1eeb7883f824bbbfa79abaf77ef50f84e19a5c29bbea59a730",
+  "payoff_bridge_digest": "5df9a87a4c904621f137aee8de7764f4c514f99bca7f1d1994821feb265744f6",
+  "budget": {
+    "root": "ROOT-BGT-MAP",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

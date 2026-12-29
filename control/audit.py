@@ -6,6 +6,9 @@ from refs.LFO import projection as lfo
 import drb_diff as drb
 from refs.UMB import projection as umb
 from refs.DRC import projection as drc
+from refs.OSR import projection as osr
+from refs.DFX import projection as dfx
+from refs.BGT import projection as bgt
 from kernel import project
 from composition import validate as validate_route
 from diff import MUTANTS, reference
@@ -70,6 +73,9 @@ def verify():
         elif family=='OIF':oif.check_source(src[n],raw)
         elif family=='UMB':umb.check_source(src[n],raw)
         elif family=='DRC':drc.check_source(src[n],raw)
+        elif family=='OSR':osr.check_source(src[n],raw)
+        elif family=='DFX':dfx.check_source(src[n],raw)
+        elif family=='BGT':bgt.check_source(src[n],raw)
         elif family=='DRB':drb.check_source(src[n],raw)
         elif family=='OPO':opo.check_source(src[n],raw)
         elif family in ('VEST','VPR'):
@@ -80,8 +86,11 @@ def verify():
         elif family=='LP' and n=='LP03':
             require(h((C/'refs/LP/lp/SqrtPriceMath.sol').read_bytes())==src[n]['raw_sha256'],'LP_SECONDARY')
         else:require(h((C/'refs'/(n+'.sol')).read_bytes())==src[n]['raw_sha256'],'SOURCE_BODY')
-    if family in ('DRB','OIF','OPO','DRC','UMB'):
-        catalog={'DRC':('DRC-CLOSE','Drc.frontier','Drc.failure','S08B'),
+    if family in ('DRB','OIF','OPO','BGT','DFX','OSR','DRC','UMB'):
+        catalog={'BGT':('BGT-FLEX','Bgt.frontier','Bgt.failure','BGT-MAP'),
+                 'DFX':('DFX-TRACK','Dfx.frontier','Dfx.failure','DRBFX'),
+                 'OSR':('OSR-COST','Osr.frontier','Osr.failure','OSR'),
+                 'DRC':('DRC-CLOSE','Drc.frontier','Drc.failure','S08B'),
                  'UMB':('UMB-TRIGGER','Umb.frontier','Umb.failure','UM-BUFFER'),
                  'OPO':('OPO-EDGE','Opo.law','Opo.failure','OPO-RETRY'),
                  'OIF':('OIF-PATH','IsoPath.frontier','IsoPath.failure','OIF'),
@@ -89,6 +98,8 @@ def verify():
         require((i,spec['target'],spec['negation'],a['formalizes'])==catalog[family] and
                 a['engine']=='vectors' and a['goal']=='PROVE' and a['root']=='ROOT-'+a['formalizes'] and
                 spec['primary_anchor']['kind']=='RULE' and dom['entry'] in raw['programs'],'PUBLIC_RULE_SCOPE')
+        if family=='BGT':bgt.audit(j,a,dom,raw,v,k,spec)
+        if family=='OSR':require(a['lead_digest']=='fb16ca8ad1be36634cd584a5f893c2c7d02334ad77b0e48c430af053d561fc43','OSR_LEAD')
         if family=='OIF':oif.audit(j,a,dom,raw,v,k,spec)
         require(v==reference(j,dom,raw),'PUBLIC_RULE_REPLAY')
     elif family=='VE':ve.verify(raw,v,dom,src)
@@ -162,7 +173,7 @@ def verify():
         from refs.OCX.window import verify_window
         verify_window(a,dom,raw,v,k,m)
     elif family=='OCX':ocx.verify_release(a,dom,raw,v)
-    if family in ('LFO','VPR','OIF','DRB','OPO','DRC','UMB'):
+    if family in ('LFO','VPR','OIF','DRB','OPO','BGT','DFX','OSR','DRC','UMB'):
         declared=load(C/'obligations.json')[i]
         required=set(declared['admit'])|({'Task.compose'} if a.get('decomposition') else set())
         if m['phase']!='ADMIT':required.update(declared['final'])
@@ -313,6 +324,9 @@ def build():
     elif j['family']=='OPO':ref=opo.vector_reference(source,raw,dom,pins)
     elif j['family']=='UMB':ref=umb.vector_reference(source,raw,dom,pins)
     elif j['family']=='DRC':ref=drc.vector_reference(source,raw,dom,pins)
+    elif j['family']=='OSR':ref=osr.vector_reference(source,raw,dom,pins)
+    elif j['family']=='DFX':ref=dfx.vector_reference(source,raw,dom,pins)
+    elif j['family']=='BGT':ref=bgt.vector_reference(source,raw,dom,pins)
     elif j['family']=='DRB':ref=drb.vector_reference(source,raw,dom,pins)
     elif j['family']=='OIF':
         family_files=[(p,v) for p,v in sorted(pins.items()) if p.startswith('control/refs/OIF/')]
@@ -341,6 +355,9 @@ def build():
     if j['family']=='OPO':opo.manifest(d)
     if j['family']=='UMB':umb.manifest(d)
     if j['family']=='DRC':drc.manifest(d)
+    if j['family']=='OSR':osr.manifest(d)
+    if j['family']=='DFX':dfx.manifest(d)
+    if j['family']=='BGT':bgt.manifest(d)
     if j['family']=='DRB':drb.manifest(d)
     if j['family']=='OIF':
         for item,tag in zip(strata,('INVALID','BILL_BREACH','GAP_BREACH','FULL_COVER'),strict=True):

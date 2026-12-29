@@ -1,0 +1,43 @@
+{
+  "claim": "DFX-TRACK",
+  "target": "Task.prove",
+  "branches": [
+    {
+      "lemmas": [
+        "Task.minimum"
+      ],
+      "label": "固定交割均价，利用换币报价的两个端点，求逐情景不可低于的支付直线。"
+    },
+    {
+      "lemmas": [
+        "Task.envelope"
+      ],
+      "label": "用两个行权价的线性与反向期权构造余额，给出两币同时结算的统一误差上界。"
+    },
+    {
+      "lemmas": [
+        "Task.separate"
+      ],
+      "label": "固定其中一币的余额，用不同交割状态建立两类单币方案的最坏超额下界。"
+    },
+    {
+      "lemmas": [
+        "Task.relaxed"
+      ],
+      "label": "在放宽的函数类内构造取等规则，说明单币下界的精度和适用范围。"
+    }
+  ],
+  "body": "  refine ⟨Task.minimum,?_⟩\n  intro z\n  by_cases m : z = Dfx.Rail.both\n  · subst z\n    refine ⟨True.intro,Task.envelope,?_⟩\n    intro f h safe\n    have s : Dfx.valid 1000 1 := by decide\n    have p : Dfx.band 1000 20000 := by decide\n    have e := Task.minimum 1000 1 20000 (f 1000 1) s p (safe 1000 1 s)\n    refine ⟨1000,1,20000,s,p,?_⟩\n    let x := f 1000 1\n    change 200000000*x.d ≤ (x.a+x.b*20000)*1000 at e\n    change 2*410000*(1*x.d) ≤ 41*(x.a+x.b*20000-180000*x.d)\n    omega\n  · obtain ⟨h,c⟩ := Task.relaxed z m\n    exact ⟨h,c,fun f hz hf => Task.separate z f m hz hf⟩",
+  "basis": [
+    {
+      "title": "MathFinLib · 静态复制",
+      "url": "https://github.com/formal-applied-math/mathfinlib/blob/d54042bd981ae34f05c155136672db21c54758fc/MathFinLib/Models/ModelFree/CarrMadan.lean#L317-L323",
+      "usage": "在两个行权价处匹配斜率变化，交割后的币余额再按独立兑换报价计价。"
+    },
+    {
+      "title": "Mathlib · 凸函数",
+      "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Analysis/Convex/Function.lean#L255-L266",
+      "usage": "用区间端点的连线控制分段支付。交叉相乘后在正有理数上直接核对。"
+    }
+  ]
+}

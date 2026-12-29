@@ -1,0 +1,58 @@
+{
+  "schema": "route/2",
+  "id": "COMPOSE-OSR-COST",
+  "parent": "OSR-COST@1",
+  "parent_digest": "cf236a8a40abd55166701e2dd23a36171a7e1f4ca84389c69f0943e5193cc46c",
+  "mode": "COMPOSE",
+  "edges": [
+    {
+      "child": "OSR-COST-G1@1",
+      "child_digest": "4ae4df7423bd246d40f797c0b4ac699782e3d6c1319b98a07e7926e342dc8f7e",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g1"
+    },
+    {
+      "child": "OSR-COST-G2@1",
+      "child_digest": "f1a780def270e0ef956aaea87cf11fc743e436db6bec6cf3ca56de9e5412c647",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g2"
+    },
+    {
+      "child": "OSR-COST-G3@1",
+      "child_digest": "4daad25182be53d9fa4ed62773b0d04cb33acf0fb116572e14b3b5b0466aba87",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g3"
+    },
+    {
+      "child": "OSR-COST-G4@1",
+      "child_digest": "5d8233998af1ff5cd3dbc65dc9439aa6957de9fc2c5b9836a257ab48ef5029c1",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g4"
+    }
+  ],
+  "compose": "Task.compose",
+  "coverage": null,
+  "obligation_digest": "04af6110096fae07864874f5790fd876e31cbe10cd6375b673489fc4ab101b2b",
+  "rank_before": [
+    4,
+    4,
+    0,
+    0
+  ],
+  "rank_worst_after": [
+    1,
+    1,
+    0,
+    0
+  ],
+  "gain_artifact": "984f6d808e570a34687f5aa764b4e808ce8920d7e3db59672540bac4fd8741a3",
+  "scope_digest": "3e5f3aea045ff89e6f573ec072c73897adbf508e72252d062b187309b4908cf6"
+}

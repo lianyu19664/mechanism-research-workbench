@@ -1,0 +1,38 @@
+{
+  "claim": "BGT-FLEX",
+  "target": "Task.prove",
+  "branches": [
+    {
+      "lemmas": [
+        "Task.lower"
+      ],
+      "label": "从两个极端映射量与同一映射下的迟到冲突，得到任何分配策略都必须满足的约束。"
+    },
+    {
+      "lemmas": [
+        "Task.dispatch"
+      ],
+      "label": "只用当时可见的信息，构造同时守住两户交货期限的库存分配。"
+    },
+    {
+      "lemmas": [
+        "Task.schedule"
+      ],
+      "label": "反求给定成本下最小改派量，辨别新增一枚改派权能否省下两枚预留。"
+    },
+    {
+      "lemmas": [
+        "Task.information"
+      ],
+      "label": "把提前获知到货状态的价值和允许改派的价值分别定量。"
+    }
+  ],
+  "body": "  intro p hp K r hK hr\n  have certified (e : Bool) : Bgt.can p e K r ↔ Bgt.cuts p e K r :=\n    ⟨Task.lower p hp e K r hr,fun h => ⟨Bgt.choose p e r,Task.dispatch p hp e K r hK hr h⟩⟩\n  have exactK (e : Bool) : Bgt.can p e K r ↔ Bgt.reserve p e r ≤ K :=\n    (certified e).trans (Task.schedule p e K r hr).1\n  have news := Task.information p r\n  refine ⟨?_,?_,news.2⟩\n  · intro e\n    have t := Task.schedule p e K r hr\n    exact ⟨exactK e,(certified e).trans t.2.1,fun h => Task.dispatch p hp e K r hK hr ((certified e).mp h),t.2.2⟩\n  · rw [exactK true,exactK false,news.1,Int.max_le]\n    omega",
+  "basis": [
+    {
+      "title": "Mathlib · 上下确界次序",
+      "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Order/CompleteLattice/Basic.lean#L248-L253",
+      "usage": "对比先知道到货再改派和先改派再知道到货。用两个信息集合上的整数可行区间求出差值。"
+    }
+  ]
+}

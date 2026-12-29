@@ -1,0 +1,128 @@
+{
+  "schema": "claim/2",
+  "claim": "OSR-COST@1",
+  "root": "ROOT-OSR",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "运力采购商按同一BTC结算价支付分档附加款。可买看涨、看跌、持有现金和现货并卖出足额担保期权。只许买一种看涨行权价要多备多少本金？放开限制后应选哪两档，十倍毛兑付是否足以在付款后保本？",
+  "economic_endpoint": {
+    "actor": "Buyer",
+    "asset": "USDT",
+    "event": "PayoutAfterSurcharge",
+    "usability": "LEDGER_ONLY",
+    "horizon": "AfterExpiry",
+    "comparator": "SingleLongCallStrike",
+    "minimum_effect": "1",
+    "unit": "Cent"
+  },
+  "primary_anchor": {
+    "source_id": "OSR01",
+    "uri": "https://www.okx.com/help/okx-lists-btc-and-eth-simple-options",
+    "version": "OKX BTC Simple Options 2026-12-04 / Introduction 2026-12-22 / synthetic quotes v1",
+    "locator": "Contract Specification: BTC multiplier, minimum order size, exercise style, settlement and collateral",
+    "raw_sha256": "bb98c41d576cb293ec8d4995e7b4300c2946e6679ae8e0232624e4fed85feca0",
+    "kind": "RULE"
+  },
+  "sources_digest": "467be80ba69befe9c60b276a7a42bdae6eb6a9c9f755d2d76bfb85efd587dbfc",
+  "model_digest": "10a21753889215cc98272b9e8c891aacd6333685aad6a1046edcf6bd86d47270",
+  "domain_digest": "3e5f3aea045ff89e6f573ec072c73897adbf508e72252d062b187309b4908cf6",
+  "typed_ir_digest": "a70f03afa9159b6909b895527eec260a82ddd7693fd9f4b227bab245ab0f1eca",
+  "quantifier_digest": "293fed6bd04251b76fa0d3f83a742c3d38c1540ad6eb9726ff88b3d58a67d5ce",
+  "visibility_digest": "da18f3df582ceb5e8077e67a43b501a78bafaa29719c71acc3cab9ae54ca0ec7",
+  "unit_clock_digest": "dc3607e68618a657644538b00bd4d943579213d69e00f6eda96f6d4f9126f36e",
+  "step": "Osr.step",
+  "entry": "Osr.admissible",
+  "target": "Osr.frontier",
+  "negation": "Osr.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Osr.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Osr.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Osr.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Osr.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Osr.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Osr.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Osr.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Osr.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "f54934e705f0416318e117c5ca22182b5b91fe28848fa1737e041b93c32e34de",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "e8566c233fcfe77d32a4e76ba6c74096ebbb2b4d1d9a20916063527ccfcf855a",
+  "payoff_bridge_digest": "cd3242610d35fa32619cc627607983d5dc155aab256cb4d7d03aef686f53c9d1",
+  "budget": {
+    "root": "ROOT-OSR",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

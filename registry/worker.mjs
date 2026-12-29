@@ -184,8 +184,13 @@ function catalogOps(e,policy,indexed,sha,prior){
   batch(`UPDATE claims SET stage='LINKED',updated=unixepoch()
    WHERE id IN (SELECT formalizes FROM incoming WHERE formalizes IS NOT NULL) AND stage='READY'`),
   // Old proof and admission IDs stay addressable. A queued solve needs an
-  // admission on this baseline. Do not reopen failures, replays or final claims.
-  sql(e,`UPDATE work_queue SET phase='ADMIT' WHERE state='QUEUED' AND phase IN ('PROVE','REFUTE')
+  // admission on this baseline. An unspent repair also needs fresh admission,
+  // retaining its paid first solve attempt. Closed outcomes remain closed.
+  sql(e,`UPDATE work_queue SET phase='ADMIT',state='QUEUED'
+   WHERE (state='QUEUED' OR (state='REPAIR' AND EXISTS(
+    SELECT 1 FROM subjects z WHERE z.claim=work_queue.claim AND z.phase=work_queue.phase
+    AND z.variant='NORMAL' AND z.state IN ('FAILED','EXPIRED') AND z.attempt=1 AND z.finished IS NOT NULL)))
+   AND phase IN ('PROVE','REFUTE')
    AND lease IS NULL AND closed IS NULL AND claim IN (
     SELECT q.id FROM claims q JOIN results r ON q.admitted=r.id AND q.id=r.claim
     JOIN subjects s ON r.task=s.id WHERE q.stage='ADMITTED' AND q.result_id IS NULL
@@ -307,8 +312,29 @@ async function dispatch(e,c,x){
  if(a.parent)ok(dependency&&dependency.polarity===a.requires,'UNRESOLVED_PARENT')
  const [main,head]=await Promise.all([gh(e,'/commits/main'),gh(e,'/commits/'+x.branch)])
  ok(main.sha===c.current_sha&&head.sha===x.head&&head.parents.length===1&&head.parents[0].sha===c.current_sha,'BASE_MISMATCH')
- const lineage=await digest([q.id,c.current_sha,p,v,p==='REPLAY'?q.result_id:null])
+ let lineage=await digest([q.id,c.current_sha,p,v,p==='REPLAY'?q.result_id:null])
+ // Keep one pending repair in its original attempt lineage after a release.
+ // Only its spent attempt follows it. No results, leases or nonce are transferred.
+ let repair=null
+ if(c.phase===2&&p!=='REPLAY'&&v==='NORMAL'){
+  repair=await one(e,`SELECT t.id,t.baseline,t.lineage,t.attempt,t.parent_result,t.state,b.policy
+   FROM work_queue w JOIN subjects t ON t.claim=w.claim AND t.phase=w.phase
+   JOIN baselines b ON b.sha=t.baseline
+   WHERE w.claim=? AND w.phase=? AND w.state='REPAIR' AND w.lease IS NULL AND w.closed IS NULL
+     AND t.variant='NORMAL' AND t.root=? AND t.semantic=?
+   ORDER BY t.rowid DESC LIMIT 1`,q.id,p,q.root,q.semantic)
+  if(repair){
+   const original=policyFor(repair,q.id)
+   const ready=p==='ADMIT'?(q.stage==='READY'||(q.stage==='ADMITTED'&&prev?.baseline!==c.current_sha)):q.stage==='ADMITTED'
+   ok(ready&&q.spec_digest===a.spec_digest&&original&&
+      await digest(original)===await digest(a)&&repair.attempt===1&&
+      repair.parent_result===(dependency?.id??null)&&['FAILED','EXPIRED'].includes(repair.state)&&
+      repair.lineage===await digest([q.id,repair.baseline,p,v,null]),'REPAIR_IDENTITY')
+   lineage=repair.lineage
+  }
+ }
  const prevs=await all(e,'SELECT state,code,attempt FROM subjects WHERE lineage=? ORDER BY attempt DESC',lineage)
+ if(repair)ok(prevs.length===1,'RETRY_EXHAUSTED')
  if(prevs.length)ok(prevs.length<2&&['FAILED','EXPIRED'].includes(prevs[0].state),'RETRY_EXHAUSTED')
  if(x.direction_key!==undefined)ok(c.phase===2&&v==='NORMAL'&&p!=='REPLAY'&&!prevs.length,'FIRST_ATTEMPT_REQUIRED')
  const ticket='T'+uuid(),seed=uuid()+uuid(),expires=now()+4800,commit=await hash(ticket+':'+seed)
@@ -321,6 +347,9 @@ async function dispatch(e,c,x){
  sql(e,'INSERT INTO subjects(id,claim,root,semantic,phase,variant,branch,head,baseline,prior,parent_result,attempt,lineage,budget_id,seed_commit,seed,charge,cap,state,expires) VALUES('+args.map(()=>'?').join(',')+')',...args),
  sql(e,'INSERT INTO nonces(nonce_hash,task,expires) VALUES(?,?,?)',await hash(ticket),ticket,expires),
  event(e,ticket,'RESERVE',{phase:p,cap:cost,branch:x.branch})]
+ if(repair)ops.unshift(guard(e,`EXISTS(SELECT 1 FROM work_queue w JOIN subjects s ON s.claim=w.claim AND s.phase=w.phase
+  WHERE w.claim=? AND w.phase=? AND w.state='REPAIR' AND w.closed IS NULL AND w.lease IS NULL
+  AND s.id=? AND s.lineage=? AND s.attempt=1 AND s.finished IS NOT NULL AND s.state IN ('FAILED','EXPIRED'))`,q.id,p,repair.id,lineage))
  if(p==='REPLAY')ops.unshift(guard(e,VALUE_REPLAY_SQL,a.id,a.spec_digest,q.result_id))
  if(c.phase===2&&v==='NORMAL'&&p!=='REPLAY'&&!prevs.length){
   const preview=await previewDirections(e.DB,{...c,policy:valueGate(c.policy).ranking})
@@ -347,7 +376,7 @@ async function prepare(req,e,c,x){
  await checkRun(e,t,r)
  const [paths,priorSeeds,regressions]=await Promise.all([
  all(e,'SELECT path,oid,digest,mode FROM pinned_paths WHERE sha=? ORDER BY path',t.baseline),
- all(e,"SELECT id,seed FROM subjects WHERE claim=? AND state IN ('CERTIFIED','FAILED','EXPIRED') AND pre_hash IS NOT NULL AND baseline=? ORDER BY id",t.claim,t.baseline),
+ all(e,"SELECT id,seed FROM subjects WHERE claim=? AND state IN ('CERTIFIED','FAILED','EXPIRED') AND pre_hash IS NOT NULL AND semantic=? AND root=? ORDER BY id",t.claim,t.semantic,t.root),
  all(e,'SELECT g.* FROM regressions g JOIN results r ON r.id=g.origin JOIN claims q ON q.id=g.claim WHERE q.root=? AND r.active=1 ORDER BY g.id',t.root)])
  const earlier=t.variant==='STALE'?await one(e,"SELECT r.task FROM results r WHERE claim=? AND polarity='REFUTED' AND active=1",t.claim):null
  const meta={ticket:t.id,claim:t.claim,phase:t.phase,promotion:earlier?.task||t.id,reservation:t.charge,head:t.head,branch:t.branch,baseline:t.baseline,lease:t.budget_id,attempt:t.attempt,prior:t.prior,parent:t.parent_result,run:jwt.run_id,expires:t.expires,root:t.root,commit:t.seed_commit,manifest:c.manifest,paths,priorSeeds,regressions,wave:c.phase}
@@ -472,7 +501,10 @@ async function finish(e,c,t,elapsed){
    sql(e,'UPDATE digests SET live=0 WHERE result IN (SELECT id FROM results WHERE active=0)'),event(e,t.id,'CONFLICT',opposed.id))
  }else if(t.phase==='ADMIT'){
   ops.push(sql(e,"UPDATE claims SET stage='ADMITTED',admitted=?,reason=NULL,updated=unixepoch() WHERE id=?",rid,t.claim),
-  sql(e,"UPDATE work_queue SET state='QUEUED',phase=?,lease=NULL WHERE claim=?",a.goal,t.claim))
+  sql(e,`UPDATE work_queue SET state=CASE WHEN EXISTS(
+   SELECT 1 FROM subjects z WHERE z.claim=work_queue.claim AND z.phase=? AND z.variant='NORMAL'
+   AND z.semantic=? AND z.root=? AND z.attempt=1 AND z.finished IS NOT NULL AND z.state IN ('FAILED','EXPIRED'))
+   THEN 'REPAIR' ELSE 'QUEUED' END,phase=?,lease=NULL WHERE claim=?`,a.goal,t.semantic,t.root,a.goal,t.claim))
  }else{
   if(solved){
    ops.push(sql(e,'UPDATE claims SET stage=?,result_id=?,reason=NULL,updated=unixepoch() WHERE id=?',res,rid,t.claim),

@@ -1,0 +1,240 @@
+{
+  "entry": "settleTrack",
+  "method": "Visible word windows, NFKC lower, non-[a-z0-9] runs to one space, trim, SHA256 UTF-8",
+  "facts": [
+    {
+      "id": "DFX01",
+      "url": "https://support.deribit.com/hc/en-us/articles/31424932728093-Linear-USDC-Options",
+      "title": "Linear USDC Options",
+      "updated_display": "2026-11-26 09:46",
+      "effective": "BTC-USDC 指数于 2025 年 7 月 15 日起挂钩。两步交割在 2026 年 4 月初实施。",
+      "section": "Settlement Process Change / Exercise Settlement Value / BTC-USDC index footnote / Minimum order size",
+      "rule": "每份 BTC_USDC 看涨对应一枚 BTC。实值按行权价转入同到期期货，立即以 USDC 结算差额。交割采用与 BTC-USD 挂钩的指数。挂钩只涉及衍生品结算。",
+      "parameters": {
+        "multiplier": 1,
+        "minHundredths": 1,
+        "feeBook": "separate",
+        "currency": "USDC"
+      },
+      "fingerprints": [
+        {
+          "section": "Settlement Process Change",
+          "locator": "首段第二句",
+          "words": 24,
+          "sha256": "5eb1504de99dcc8c06e02cf9529d81574664aac8db6a784c1a0591b476893f7b"
+        },
+        {
+          "section": "Exercise Settlement Value",
+          "locator": "尾句",
+          "words": 21,
+          "sha256": "f7b1cc1a93d2754cc2b4dbf661b5af265640428f936a45634cda5f7498654439"
+        },
+        {
+          "section": "BTC-USDC index footnote",
+          "locator": "首句前半",
+          "words": 18,
+          "sha256": "4561fb1e3a8628926b794d9c33a78d91587409a75969508c2b465dc45c8f9342"
+        },
+        {
+          "section": "Contract Multiplier Values",
+          "locator": "BTC 列",
+          "words": 6,
+          "sha256": "91fc7207ff3ba0198cfdafa21d94128c6962b92a1093cef7bbb74a759abcf967"
+        },
+        {
+          "section": "Minimum order size",
+          "locator": "标题及 BTC 列",
+          "words": 6,
+          "sha256": "6cf1986d33746664e4da840c699b525acc36c6dd1f84200aecd07fd7f57cfb21"
+        }
+      ]
+    },
+    {
+      "id": "DFX02",
+      "url": "https://support.deribit.com/hc/en-us/articles/31424939096093-Inverse-Options",
+      "title": "Inverse Options",
+      "effective": "2026-08-01及其后到期，按到期日判断。原文未列终止日。",
+      "updated_display": "2026-11-16 21:26",
+      "section": "Settlement Process Change / What is changing / Delivery fees / Inverse Option Contract specifications",
+      "rule": "反向 BTC 看涨实值时转同期美元期货，按行权价对应美元名义形成头寸。结算 BTC 毛额为美元内在价值除以交割价。",
+      "parameters": {
+        "btcMultiplier": 1,
+        "fromExpiry": "2026-08-01",
+        "currency": "BTC",
+        "minHundredths": 10
+      },
+      "fingerprints": [
+        {
+          "section": "Settlement Process Change",
+          "locator": "首段末句",
+          "words": 13,
+          "sha256": "09b061da2d253952bea3a5e7316b01fa283e6f1a8eff63717cc1b4fdc893fd26"
+        },
+        {
+          "section": "Settlement Process Change",
+          "locator": "首段第二句",
+          "words": 20,
+          "sha256": "50c3f5a8bd919c4cac6d398a0d335063fed86758a99711c6d526c24215685d46"
+        },
+        {
+          "section": "What is changing",
+          "locator": "美元仓位公式前一句",
+          "words": 11,
+          "sha256": "bbda9a9665208ef4df043a9fef3aa0b035e2e4c8c2da52dadbdb7493c4eac75c"
+        },
+        {
+          "section": "Delivery fees",
+          "locator": "首段第二句",
+          "words": 16,
+          "sha256": "9dfd982cad2e4c102b928c5a1592f1325ece8292abd2bbf7dc03fda198e408fe"
+        },
+        {
+          "section": "Inverse Option Contract specifications",
+          "locator": "行权结算价值行",
+          "words": 10,
+          "sha256": "90670bf91b766baa6b6753eb2d3741a5f54678273d97925745ed5a35987a31a5"
+        },
+        {
+          "section": "Inverse Option Contract specifications",
+          "locator": "合约规模行",
+          "words": 6,
+          "sha256": "790c05e92f424c0b2a19886d61c2358d4c100e6f077fb4d6f8369f4ee82ad3b3"
+        },
+        {
+          "section": "Inverse Option Contract specifications",
+          "locator": "最小订单行",
+          "words": 10,
+          "sha256": "410408301c1199881837b3f5fc7cd7f72be938e178f35dfcce77a34452e1011e"
+        },
+        {
+          "section": "Exercise Settlement Value",
+          "locator": "尾句",
+          "words": 17,
+          "sha256": "3e91d6d7ba20f5c66fc076ea81640631065fa96c587923199d29892bc82387fb"
+        }
+      ]
+    },
+    {
+      "id": "DFX03",
+      "url": "https://support.deribit.com/hc/en-us/articles/29734325712413-Settlement",
+      "title": "Settlement",
+      "effective": "最终交割的公开规则，未列生效起止日。",
+      "updated_display": "2026-09-15 10:26",
+      "section": "Delivery overview / Final expiry days",
+      "rule": "最终交割价使用到期前半小时的指数时间均价。样本端点不作推定。",
+      "parameters": {
+        "startUtc": "07:30",
+        "endUtc": "08:00",
+        "sampleSeconds": 4
+      },
+      "fingerprints": [
+        {
+          "section": "Delivery overview",
+          "locator": "最终到期日条目第一句",
+          "words": 20,
+          "sha256": "95984471d2bac4338157e65a0126bfd607702cf03c7ee030f0e5c38ad2677d40"
+        },
+        {
+          "section": "Delivery overview",
+          "locator": "同条第二句",
+          "words": 10,
+          "sha256": "3c3f2cd950567067816908dd9ae85bbbf0d59732057f485bdf607f7eaef959b2"
+        },
+        {
+          "section": "Delivery overview",
+          "locator": "期权概述条目",
+          "words": 6,
+          "sha256": "9b66de9aa74665b0f8e475f83a486f4cf03654b8eaa8c9daa38ffa487a7968a3"
+        }
+      ]
+    },
+    {
+      "id": "DFX04",
+      "url": "https://support.deribit.com/hc/en-us/articles/25944746248989-Fees",
+      "title": "Fees",
+      "effective": "所列到期费按查阅版本。该表未列本项费用的统一生效日或结束日。",
+      "updated_display": "2026-12-16 21:29",
+      "section": "Delivery fees (settlement at expiry)",
+      "rule": "普通反向和线性期权均有交割费及价值上限。毛兑付账户的费用由发行人另行承担。",
+      "parameters": {
+        "separateCosts": true
+      },
+      "fingerprints": [
+        {
+          "section": "Delivery fees (settlement at expiry)",
+          "locator": "BTC和ETH普通期权行",
+          "words": 19,
+          "sha256": "42a95eba7266ef822223305e7962ae3e05f63c73e01192ab872962bad9924c8a"
+        },
+        {
+          "section": "Delivery fees",
+          "locator": "USDC Linear Options 行",
+          "words": 19,
+          "sha256": "09ad2be64a0c3da675e7bfb713639d6b8b8699b154ba251037cad7d1ceea13b9"
+        }
+      ]
+    },
+    {
+      "id": "DFX05",
+      "url": "https://support.deribit.com/hc/en-us/articles/25944688876957-Contract-Introduction-Policy",
+      "title": "Contract Introduction Policy",
+      "effective": "查阅时的挂牌政策，无永久挂牌保证。",
+      "updated_display": "2026-12-25 21:07",
+      "section": "Futures Expiries / Overlapping Expiries / Dynamic Options Strike Intervals",
+      "rule": "高层级到期日不再重复创建低层级合约。行权价间隔指引无法保证给定合约会挂牌。",
+      "parameters": {
+        "distinctExpiries": true
+      },
+      "fingerprints": [
+        {
+          "section": "Futures Expiries",
+          "locator": "周到期行末句",
+          "words": 15,
+          "sha256": "097e877323832a6f3e59462e89b68dc1f86ca122c6d55624c02caf1f967e1007"
+        },
+        {
+          "section": "Futures Expiries",
+          "locator": "季到期行",
+          "words": 16,
+          "sha256": "ae3bc2cb4db589df2a203afec172ee4fa9fe986d5c223c659882d3793318456f"
+        },
+        {
+          "section": "Overlapping Expiries",
+          "locator": "首句",
+          "words": 19,
+          "sha256": "8b86d7ebee3285246c0393fd8b76796eba34682fbb6dd829d54ea8bde3a981b8"
+        },
+        {
+          "section": "Dynamic Options Strike Intervals",
+          "locator": "间隔说明首句",
+          "words": 9,
+          "sha256": "a33baf9908f516664aac4d7f9d8460d6e03287b223cb0344d2fb966ac3e2bf76"
+        }
+      ]
+    }
+  ],
+  "synthetic": {
+    "priceUnits": [
+      100,
+      5
+    ],
+    "strikes": [
+      80000,
+      125000
+    ],
+    "linearTenths": [
+      -20,
+      20
+    ],
+    "inverseTenths": [
+      25,
+      -16
+    ],
+    "startUSDC": 90000,
+    "floorUSDC": 90000,
+    "participationTenths": 9,
+    "netSale": true,
+    "feesOutside": true,
+    "transmitted": false
+  }
+}

@@ -111,6 +111,9 @@ def _bucket(w):
 def generated(seed,dom):
     rng = Random(int(seed,16))
     rows = list(map(tuple,dom['witness']))
+    # Admission 52624458196 and solve 52625022987 both detect ONE_FLOOR.
+    # Replay both before randomized rows so its first witness is stable.
+    rows.extend([(1,3),(1,4)])
     keys = [0,1,8,16,17,18,19,20,31,32]
     groups = [[(u,k) for u in (0,1,8,16) for k in range(9)],
               [(u,k) for u in (17,18,19,20) for k in range(9)],

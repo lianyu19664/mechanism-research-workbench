@@ -2556,5 +2556,138 @@
     "raw_sha256": "4d02353eb503e3111e25bd50104ac9b279f99e88d848e455262a3fbeb55c50e7",
     "usage": "原版核心池与工厂编译依赖",
     "access": "正文可读"
+  },
+  {
+    "id": "OSR01",
+    "kind": "规则",
+    "url": "https://www.okx.com/help/okx-lists-btc-and-eth-simple-options",
+    "locator": "Contract Specification: BTC multiplier, minimum order size, exercise style, settlement and collateral",
+    "checked_date": "2026-12-29",
+    "bytes": 1519,
+    "raw_sha256": "bb98c41d576cb293ec8d4995e7b4300c2946e6679ae8e0232624e4fed85feca0",
+    "usage": "OKX 公开规则。本地中文转写和官方表格或句子指纹。",
+    "access": "原文可读，摘要绑定本地转写。"
+  },
+  {
+    "id": "OSR02",
+    "kind": "规则",
+    "url": "https://www.okx.com/help/introduction-to-simple-options",
+    "locator": "IV. Trading Simple Options, V. Margin and Position Risk, VII. Settlement at Expiry",
+    "checked_date": "2026-12-29",
+    "bytes": 2246,
+    "raw_sha256": "20f326cb5705230ea78733f664728ceb85b66fe73b2e5208ef03d87216cd0558",
+    "usage": "OKX 公开规则。本地中文转写和官方表格或句子指纹。",
+    "access": "原文可读，摘要绑定本地转写。"
+  },
+  {
+    "id": "DFX01",
+    "kind": "规则",
+    "url": "https://support.deribit.com/hc/en-us/articles/31424932728093-Linear-USDC-Options",
+    "locator": "Settlement Process Change / Exercise Settlement Value / BTC-USDC index footnote / Minimum order size",
+    "checked_date": "2026-12-29",
+    "bytes": 1441,
+    "raw_sha256": "92408a25a4f5f7b53d357df1742615df62a44b0121a91a1dce72962c58eeeba8",
+    "usage": "两币交割，摘要绑定本地规范化规则条目和英文指纹。",
+    "access": "公开规则，非撮合代码"
+  },
+  {
+    "id": "DFX02",
+    "kind": "规则",
+    "url": "https://support.deribit.com/hc/en-us/articles/31424939096093-Inverse-Options",
+    "locator": "Settlement Process Change / What is changing / Delivery fees / Inverse Option Contract specifications",
+    "checked_date": "2026-12-29",
+    "bytes": 1900,
+    "raw_sha256": "0eb867bb28bd0ac6b05d58427b28605fd54a000799da6a42cebb08b6508d9310",
+    "usage": "两币交割，摘要绑定本地规范化规则条目和英文指纹。",
+    "access": "公开规则，非撮合代码"
+  },
+  {
+    "id": "DFX03",
+    "kind": "规则",
+    "url": "https://support.deribit.com/hc/en-us/articles/29734325712413-Settlement",
+    "locator": "Delivery overview / Final expiry days",
+    "checked_date": "2026-12-29",
+    "bytes": 915,
+    "raw_sha256": "10b07b3dd959f8dbfbe0ce78986abd040ae0480250175e66e89162739d8b2d88",
+    "usage": "两币交割，摘要绑定本地规范化规则条目和英文指纹。",
+    "access": "公开规则，非撮合代码"
+  },
+  {
+    "id": "DFX04",
+    "kind": "规则",
+    "url": "https://support.deribit.com/hc/en-us/articles/25944746248989-Fees",
+    "locator": "Delivery fees (settlement at expiry)",
+    "checked_date": "2026-12-29",
+    "bytes": 794,
+    "raw_sha256": "b2dc7f33d81d611796f6c4e4dfe70adf8b2e2d31f18995ba38e828c98b811050",
+    "usage": "两币交割，摘要绑定本地规范化规则条目和英文指纹。",
+    "access": "公开规则，非撮合代码"
+  },
+  {
+    "id": "DFX05",
+    "kind": "规则",
+    "url": "https://support.deribit.com/hc/en-us/articles/25944688876957-Contract-Introduction-Policy",
+    "locator": "Futures Expiries / Overlapping Expiries / Dynamic Options Strike Intervals",
+    "checked_date": "2026-12-29",
+    "bytes": 1115,
+    "raw_sha256": "d284db3d2acc9df6f062bf9d6fc805f92b753245042043437afb97ba9cae2c02",
+    "usage": "两币交割，摘要绑定本地规范化规则条目和英文指纹。",
+    "access": "公开规则，非撮合代码"
+  },
+  {
+    "id": "BGT01",
+    "kind": "官方规则",
+    "title": "Bitget pre-market trade mapping: DOGS POINTS (DOGSPOINTS) orders to be mapped to DOGS (DOGS) orders",
+    "url": "https://www.bitget.com/support/articles/12560603814440",
+    "checked_date": "2026-12-29",
+    "updated_on_snapshot": "2024-08-16",
+    "locator": "What is pre-market trading mapping? 2, 4, 5 / How are DOGS POINTS mapped after the TGE of DOGS? Example table",
+    "bytes": 1357,
+    "raw_sha256": "780657ec40e612ff7f51a71e384e0ac767767eafcb12e2a9c8963a516cf0293c",
+    "hash_basis": "Selected English rule paragraphs in document order, rendered link labels, trimmed, LF within groups and two LF between groups. No HTML or final LF.",
+    "paragraphs": [
+      {
+        "locator": "What is pre-market trading mapping? 2, 4, 5",
+        "bytes": 503,
+        "sha256": "6e5c96feb5d85eac06890dc01558ed990be2cb2aa8c0bf181fe2ac0ec8b3a22c",
+        "summary": "已成交订单按映射比例转换，未成交的挂单撤销。原有对手和映射指令不由外部合同改变。",
+        "summary_sha256": "940d548eeaa34f24ca2960679355041382476619bcdf192f342b6d689c9fe7b2"
+      },
+      {
+        "locator": "How are DOGS POINTS mapped after the TGE of DOGS? Example table",
+        "bytes": 852,
+        "sha256": "b43261047969c650e9f9ade69b0c281444c013dc94c1d9b9e291985c0c416bab",
+        "summary": "5000 积分对应 27500 枚，成交货款和押金仍各为 2200 USDT。",
+        "summary_sha256": "725b56c507afc697fc252e2649a44eeb85e4404573cf7c8bfcf8749a7ea75e6b"
+      }
+    ]
+  },
+  {
+    "id": "BGT02",
+    "kind": "官方规则",
+    "title": "Q&A on DOGS pre-market delivery",
+    "url": "https://www.bitget.com/support/articles/12560603814858",
+    "checked_date": "2026-12-29",
+    "updated_on_snapshot": "2024-08-23",
+    "locator": "Q1 and Q2 / DOGS pre-market delivery timeline",
+    "bytes": 1277,
+    "raw_sha256": "e197697582a726e0eee9c16fd8e9fa7fc0082385923c63be07fbeb3d51d96a6e",
+    "hash_basis": "Selected English rule paragraphs in document order, rendered link labels, trimmed, LF within groups and two LF between groups. No HTML or final LF.",
+    "paragraphs": [
+      {
+        "locator": "Q1 and Q2",
+        "bytes": 1109,
+        "sha256": "8ab2788e28c919b08beffbf5afc986baf99d48c9b0b989ad27290ffc0333f66e",
+        "summary": "交付前卖家现货账户必须有足额可用币。盘前买单不能抵交。已到账的现货买入或充值可以计入。",
+        "summary_sha256": "435119ff76c5eaa5459de70a4d178f9a6ed050cb4a61ec840150e32fe2e58fa3"
+      },
+      {
+        "locator": "DOGS pre-market delivery timeline",
+        "bytes": 166,
+        "sha256": "5dcb86d7b72f4cfa72d8f368c53beef5860358c6251c77a95786f38f65954842",
+        "summary": "2024 年 8 月 26 日 UTC 12 点现货开市，16 点开始交付。",
+        "summary_sha256": "0edc648e62926ff979ab8749f86e743d23e6e99c516732d1b0848ae2fd401dd9"
+      }
+    ]
   }
 ]

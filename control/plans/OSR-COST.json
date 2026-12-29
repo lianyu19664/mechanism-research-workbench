@@ -1,0 +1,43 @@
+{
+  "claim": "OSR-COST",
+  "target": "Task.prove",
+  "branches": [
+    {
+      "lemmas": [
+        "Task.transfer"
+      ],
+      "label": "把足额担保的卖方实物交割和买方现金交割换成可比较的现金上界。"
+    },
+    {
+      "lemmas": [
+        "Task.bound"
+      ],
+      "label": "只用两个付款门槛，排除所有成本低于下界的单档及多档组合。"
+    },
+    {
+      "lemmas": [
+        "Task.build"
+      ],
+      "label": "按报价构造能达到下界的整数张持仓，在所有结算价覆盖到期义务。"
+    },
+    {
+      "lemmas": [
+        "Task.risk"
+      ],
+      "label": "区分十倍毛兑付、支付附加款后的剩余资金和低价时权利金损失。"
+    }
+  ],
+  "body": "  exact ⟨Task.transfer,fun b hb => ⟨Task.bound b hb,Task.build b,Task.risk b hb⟩⟩",
+  "basis": [
+    {
+      "title": "MathFinLib · 期权支付",
+      "url": "https://github.com/formal-applied-math/mathfinlib/blob/d54042bd981ae34f05c155136672db21c54758fc/MathFinLib/Contracts/Instruments/Options.lean#L105-L117",
+      "usage": "借用到期支付的逐段表示。另行核算实物担保，保留整数张数和结算币差异。"
+    },
+    {
+      "title": "MathFinLib · 超复制的定价下界",
+      "url": "https://github.com/formal-applied-math/mathfinlib/blob/d54042bd981ae34f05c155136672db21c54758fc/MathFinLib/Pricing/SuperhedgingDuality.lean#L64-L112",
+      "usage": "在两个价格点为竞争组合给出支付上界，再用可交易组合达到最低本金。仅使用有限状态的加权不等式。"
+    }
+  ]
+}

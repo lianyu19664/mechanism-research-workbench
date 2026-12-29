@@ -1,0 +1,120 @@
+{
+  "schema": "claim/2",
+  "claim": "DFX-TRACK@1",
+  "root": "ROOT-DRBFX",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "保底凭证到时支付 90000 USDC 与 0.9 BTC 当时净售价中的较大者。期权先按共同均价交割，随后只能将账内 BTC 一次卖完。能否事先选定组合，在每个场景都不欠付并实现最低备付？只让一种币的余额随交割均价变化要多留多少？",
+  "economic_endpoint": {
+    "actor": "CertificateIssuer",
+    "asset": "USDC",
+    "event": "ExcessReserve",
+    "usability": "LEDGER_ONLY",
+    "horizon": "AfterConversion",
+    "comparator": "OneVariableBalance",
+    "minimum_effect": "1",
+    "unit": "USDCOver41"
+  },
+  "primary_anchor": {
+    "source_id": "DFX01",
+    "uri": "https://support.deribit.com/hc/en-us/articles/31424932728093-Linear-USDC-Options",
+    "version": "Deribit BTC options from 2026-08-01, public texts checked 2026-12-29",
+    "locator": "Settlement Process Change / Exercise Settlement Value / BTC-USDC index footnote / Minimum order size",
+    "raw_sha256": "92408a25a4f5f7b53d357df1742615df62a44b0121a91a1dce72962c58eeeba8",
+    "kind": "RULE"
+  },
+  "sources_digest": "39f5dc90f6a6339046577a860589849590aef4ab53b370d41c8dda7607ab5ea9",
+  "model_digest": "42f2c2bc5e4c9a8eb1a49ae4735888dc2fa1bbad9ffaa1f93da9e4a4517f6d27",
+  "domain_digest": "0f5904a07142bb542c3fbad31710bec214ff1ad92b2c182f7188f40cdb376275",
+  "typed_ir_digest": "8ba51cb56016b930f3affdd712fb46efb2ba8266ed4dc187432bffc347b44c87",
+  "quantifier_digest": "5b65e2802b5a18f916855dbf3d41a847a3f3b20cb252f86263a35911c19834ea",
+  "visibility_digest": "7821c3bc9d1cafa70733dd1ced2c9bd37fbe8db27d8591de6aa2c1a7233711e4",
+  "unit_clock_digest": "134ad31f1e0bd5739aa666c3e477f06eb19e39726855da0a7344e8afc2ddcf62",
+  "step": "Dfx.step",
+  "entry": "Dfx.admissible",
+  "target": "Dfx.frontier",
+  "negation": "Dfx.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Dfx.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Dfx.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Dfx.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Dfx.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Dfx.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Dfx.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Dfx.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "91686261be0d3e8a9b44a735428f45bee3aa0069f0c67e59c9fbd3444f345646",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "98e754bc78e9a2f99a709955f4257192b0ff227a1900d16f4ecde3f6236ac1f6",
+  "payoff_bridge_digest": "610adea6e4643e0b3d6a533ec17f58112f25da1821e8854ef99cece296006ae6",
+  "budget": {
+    "root": "ROOT-DRBFX",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

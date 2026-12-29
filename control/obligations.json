@@ -975,5 +975,55 @@
       "Task.choose": "∀ d t : Nat, Lfo.band d t → Lfo.feasible d t",
       "Task.prove": "Lfo.frontier"
     }
+  },
+  "OSR-COST": {
+    "admit": {
+      "Task.admit": "Osr.admissible",
+      "Task.negation": "Osr.failure ↔ ¬ Osr.frontier",
+      "Task.physical": "∀ k s : Nat, Osr.callCash k s + s * Osr.callCoin k s = min k s ∧ Osr.putCash k s + s * Osr.putCoin k s = min k s",
+      "Task.stress": "∀ a : Osr.Book, Osr.covered a → Osr.cuts a",
+      "Task.witness": "Osr.step 10200 64000 = [200000,160000,400000,200000,0,0,250000,1000000,64000,180,0,1,59820,1,64000,0,64000] ∧ Osr.step 14200 64000 = [200000,160000,400000,200000,0,0,250000,1000000,64000,4180,64000,0,59820,1,0,1,64000]"
+    },
+    "final": {
+      "Task.instrument": "∀ v : Osr.Fund, Osr.item v → Osr.envelope v",
+      "Task.listed": "Osr.listed",
+      "Task.transfer": "Osr.transfer",
+      "Task.weights": "∀ a : Osr.Book, Osr.cuts a → Osr.dual a",
+      "Task.single": "∀ (b : Nat) (a : Osr.Book), Osr.quotes b → Osr.cuts a → Osr.one a → 250000 ≤ Osr.price b a",
+      "Task.optimal": "∀ (b : Nat) (a : Osr.Book), Osr.quotes b → Osr.cuts a → Osr.capital b ≤ Osr.price b a ∧ (Osr.price b a = Osr.capital b → a.x = 100 ∧ a.w = 0 ∧ a.side.outlay = 0 ∧ Osr.allocation b a.y a.z)",
+      "Task.bound": "∀ b : Nat, Osr.quotes b → Osr.lower b",
+      "Task.mix": "∀ y z : Nat, 3 * y + 2 * z = 600 → Osr.covered (Osr.mix y z)",
+      "Task.priceMix": "∀ b y z : Nat, Osr.allocation b y z → Osr.price b (Osr.mix y z) = Osr.capital b",
+      "Task.build": "∀ b : Nat, Osr.attainable b",
+      "Task.risk": "∀ b : Nat, Osr.quotes b → Osr.profile b",
+      "Task.prove": "Osr.frontier"
+    }
+  },
+  "DFX-TRACK": {
+    "admit": {
+      "Task.admit": "Dfx.admissible",
+      "Task.region": "∀ s k : Int, Dfx.valid s k → Dfx.profile s k",
+      "Task.negation": "Dfx.failure ↔ ¬ Dfx.frontier"
+    },
+    "final": {
+      "Task.envelope": "Dfx.tracks Dfx.four 410000",
+      "Task.minimum": "Dfx.cheapest",
+      "Task.relaxed": "∀ z : Dfx.Rail, z ≠ Dfx.Rail.both → Dfx.compatible z (Dfx.choice z) ∧ Dfx.tracks (Dfx.choice z) (Dfx.bound z)",
+      "Task.separate": "∀ (z : Dfx.Rail) (f : Dfx.Policy), z ≠ Dfx.Rail.both → Dfx.compatible z f → Dfx.safe f → Dfx.hits f (Dfx.bound z)",
+      "Task.prove": "Dfx.frontier"
+    }
+  },
+  "BGT-FLEX": {
+    "admit": {
+      "Task.admit": "Bgt.admissible",
+      "Task.negation": "Bgt.failure ↔ ¬ Bgt.frontier"
+    },
+    "final": {
+      "Task.lower": "∀ p : Bgt.Deal, Bgt.valid p → ∀ e : Bool, ∀ K r : Int, 0 ≤ r → Bgt.can p e K r → Bgt.cuts p e K r",
+      "Task.dispatch": "∀ p : Bgt.Deal, Bgt.valid p → ∀ e : Bool, ∀ K r : Int, 0 ≤ K → 0 ≤ r → Bgt.cuts p e K r → Bgt.works p e K r (Bgt.choose p e r)",
+      "Task.schedule": "∀ p : Bgt.Deal, ∀ e : Bool, ∀ K r : Int, 0 ≤ r → Bgt.tariff p e K r",
+      "Task.information": "∀ p : Bgt.Deal, ∀ r : Int, Bgt.reserve p false r = max (Bgt.reserve p true r) (Bgt.clash p) ∧ (Bgt.reserve p true r < Bgt.reserve p false r ↔ Bgt.left p < Bgt.clash p ∧ Bgt.right p < Bgt.clash p ∧ p.q < p.s ∧ Bgt.span p < Bgt.clash p + 2*r)",
+      "Task.prove": "Bgt.frontier"
+    }
   }
 }
