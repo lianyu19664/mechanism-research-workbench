@@ -317,7 +317,7 @@ async function sync(e,c,id){
   if(r.conclusion==='failure'&&step==='Check immutable tree'&&failed.name==='PREPARE')why='PIN_MISMATCH'
   if(r.conclusion==='failure'&&step==='Check candidate grammar'&&failed.name==='KERNEL')why='UNAPPROVED_PROOF'
   if(stale&&r.conclusion==='failure'&&failed?.name==='SEAL'&&step==='Request one-time promotion')why='SPENT_PROMOTION'
-  if(r.conclusion==='failure'&&step==='Replay independent references'&&failed.name==='DIFF')why='MODEL_MISMATCH'
+  if(r.conclusion==='failure'&&step==='Replay independent references'&&failed.name==='DIFF')why='REFERENCE_REJECTED'
   return fail(e,t,why,{...by,failedStep:step||null},elapsed)
  }
  if(t.state!=='PENDING'||t.variant!=='NORMAL'||elapsed>t.cap)return fail(e,t,'MISSING_OR_INVALID_SEAL',by,elapsed)

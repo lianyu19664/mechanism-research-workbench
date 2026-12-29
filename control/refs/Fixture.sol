@@ -2,7 +2,7 @@
 pragma solidity =0.7.6;
 pragma abicoder v2;
 import "./staker/UniswapV3Staker.sol";
-import "./RT02.sol";
+
 
 // Only the position manager, ERC20 and flat pool oracle are synthetic.
 // Reward computation, stake/unstake, transfer checks and ledger are the upstream implementation.
@@ -30,11 +30,5 @@ contract Fixture {
 contract FlatPool {
     function snapshotCumulativesInside(int24,int24) external view returns(int56,uint160,uint32){
         return (0,uint160((block.timestamp << 128)/8),uint32(block.timestamp));
-    }
-}
-contract Router {
-    function out(uint256 x) external pure returns(uint256) {
-        if(x==0)return 0; // no call to V2 for inactive legs
-        return UniswapV2Library.getAmountOut(x,997,1440);
     }
 }

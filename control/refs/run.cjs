@@ -1,6 +1,6 @@
 'use strict'
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
-const solc=require('solc')
+const solc=require(process.argv[2]==='RT'?'solc066':'solc')
 const {VM}=require('@ethereumjs/vm'),{Common,Chain,Hardfork}=require('@ethereumjs/common')
 const {Address,hexToBytes,bytesToHex}=require('@ethereumjs/util'),{Block}=require('@ethereumjs/block')
 const {Interface,ContractFactory,AbiCoder,keccak256,id}=require('ethers')
@@ -8,7 +8,7 @@ const {funding,liquidation}=require('./adapters.cjs')
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex')
 const [family,input,output]=process.argv.slice(2)
 if(!['ST','RT','PF','LQ'].includes(family)||process.env.GITHUB_ACTIONS!=='true')throw Error('remote reference only')
-const code=family==='PF'?funding():family==='LQ'?liquidation():fs.readFileSync('Fixture.sol','utf8')
+const code=family==='PF'?funding():family==='LQ'?liquidation():fs.readFileSync(family==='RT'?'Router.sol':'Fixture.sol','utf8')
 const files={}
 const contracts=JSON.parse(solc.compile(JSON.stringify({language:'Solidity',sources:{'Fixture.sol':{content:code}},settings:{optimizer:{enabled:true,runs:200},evmVersion:'istanbul',outputSelection:{'*':{'*':['abi','evm.bytecode.object','evm.deployedBytecode.object']}}}}),{import:f=>{
  const p=path.resolve(f.startsWith('@')?'node_modules':'.',f)

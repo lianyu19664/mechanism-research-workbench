@@ -17,7 +17,7 @@ def verify():
     require(h([src[n] for n in dom['anchors']])==spec['sources_digest']==a['source'],'SOURCE_MISMATCH')
     for n in dom['anchors']:
         require(h((C/'refs'/(n+'.sol')).read_bytes())==src[n]['raw_sha256'],'SOURCE_BODY')
-    require(dom['entry'] in raw['programs'] and '0.7.6' in raw['compiler'],'EXECUTABLE_REFERENCE')
+    require(dom['entry'] in raw['programs'] and ('0.6.6' if family=='RT' else '0.7.6') in raw['compiler'],'EXECUTABLE_REFERENCE')
     if family=='ST':
         require(raw['files']['staker/UniswapV3Staker.sol']==src['ST03']['raw_sha256'] and raw['files']['staker/libraries/RewardMath.sol']==src['ST02']['raw_sha256'],'STAKER_PIN')
     if family=='RT':require(raw['files']['RT02.sol']==src['RT02']['raw_sha256'],'ROUTER_PIN')
