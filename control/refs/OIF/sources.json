@@ -1,0 +1,225 @@
+[
+  {
+    "id": "OIF01",
+    "kind": "官方规则",
+    "title": "Perpetual funding fee mechanism",
+    "url": "https://www.okx.com/en-us/help/perps-funding-fee-mechanism",
+    "checked_date": "2026-12-29",
+    "updated_on_snapshot": "2026-10-28",
+    "bytes": 81500,
+    "raw_sha256": "6dc3b02d7abf9d108806ad917902cd9cb1ff60d8a9e2584142f8b4c3688187e9",
+    "locator": "Funding fee calculation / Collection and distribution of funding fees",
+    "paragraphs": [
+      {
+        "blocks": [
+          4
+        ],
+        "bytes": 377,
+        "sha256": "cbcf93c172654ea2bf72af56bd36e3426ab9de815fe65359524bde1a9defb365",
+        "locator": "正文第 1 段",
+        "summary": "费率为正由多仓支付，负则空仓支付。",
+        "summary_sha256": "101264612421c215de60a1d8ed02cfebc3f7115d61a496a978931233ca364583"
+      },
+      {
+        "blocks": [
+          5
+        ],
+        "bytes": 861,
+        "sha256": "3f5dddcf79948710fa42c15f6d5000aafcea4ebccee9f828e6406cc8254fe3d7",
+        "locator": "正文第 2 段",
+        "summary": "以实际评估时有仓位为准，评估可能耗时一分钟。",
+        "summary_sha256": "09637f3270efe9d634175e9a069c952bc2f2e37c8ea66cac2094afb221e0d6ae"
+      },
+      {
+        "blocks": [
+          23
+        ],
+        "bytes": 175,
+        "sha256": "92861790124dc97111b53e3dd79a98eabb34bc36ccf9de720300beb1cbcfc221",
+        "locator": "#funding-rate-calculation",
+        "summary": "结算使用评估前一分钟计算的费率。",
+        "summary_sha256": "5efa7c9ea38037f8a5b5d94c0b15a397af7085e7480c34b45e94f5d1be9ed089"
+      },
+      {
+        "blocks": [
+          77
+        ],
+        "bytes": 44,
+        "sha256": "e7047fc9ee7d65cccf1a21e13dd993dcb48f1c741f32058668804404af945508",
+        "locator": "#funding-fee-calculation",
+        "summary": "按仓位价值乘费率。",
+        "summary_sha256": "cae346ca0f4f7255eb59c92369bec2717e142bc2b447de56406d292e05bae0ac"
+      },
+      {
+        "blocks": [
+          79
+        ],
+        "bytes": 90,
+        "sha256": "008687cd868df741d0102b18e5e2819faadc7e575946bea01085c4a660eb7e7c",
+        "locator": "#usdt-marginedusdc-margined-perpetual-futures",
+        "summary": "线性仓按张数、面值、乘数及标记价估值。",
+        "summary_sha256": "9768a17df263525090385736780c5f527d2bbd1808cb4598cdf0e61d833d1b71"
+      },
+      {
+        "blocks": [
+          93,
+          94
+        ],
+        "bytes": 316,
+        "sha256": "b8e87df6926109074bd7c6846996cf6172afcd9e30ba8fb0c38231456914bb3c",
+        "locator": "#collection-and-distribution-of-funding-fees / Collection",
+        "summary": "付款方逐仓保证金全额扣减，扣费动作本身不撤挂单，随后可能触发风控。",
+        "summary_sha256": "8cf0de148aaa56fbec046dfc4530e3a7e453a471dfb319a2fe59cdadfe9924d4"
+      },
+      {
+        "blocks": [
+          97,
+          98
+        ],
+        "bytes": 161,
+        "sha256": "df778163ed6d41a4e618e93a10bd3281206c51ba2405d5d7ce3aebec4082c244",
+        "locator": "#collection-and-distribution-of-funding-fees / Distribution",
+        "summary": "收款直接加入对方逐仓保证金。",
+        "summary_sha256": "749a3d3006aad8d9b9a23ea0a4dc8e96305d4fb562c4ad61a1e137f3ae2ccfee"
+      }
+    ]
+  },
+  {
+    "id": "OIF02",
+    "kind": "官方规则",
+    "title": "Introduction to the isolated mode of Futures mode/Multi-currency/Portfolio margin",
+    "url": "https://www.okx.com/en-us/help/vii-introduction-to-the-isolated-mode-of-single-multi-currency-portfolio-margin",
+    "checked_date": "2026-12-29",
+    "updated_on_snapshot": "2026-09-30",
+    "bytes": 116270,
+    "raw_sha256": "b7a3e7b683b296fa38ac0b36e377d456c4377f35656de4279495ed811ac8a3f0",
+    "locator": "Perpetual/futures in isolated margin mode / Isolated perpetual/futures positions",
+    "paragraphs": [
+      {
+        "blocks": [
+          183,
+          184,
+          185
+        ],
+        "bytes": 234,
+        "sha256": "56faeb49d53bdfc5d90e57c64ea7f3646d1517273d30e712a72f628f4a00ed37",
+        "locator": "USDT P&L 表",
+        "summary": "线性多仓按标记价减开仓价，空仓方向相反。",
+        "summary_sha256": "bead50da2e7d5efe278f75dc4cc0f64745c5b00d2c2b154e243e7ee6a3517946"
+      },
+      {
+        "blocks": [
+          206,
+          207
+        ],
+        "bytes": 178,
+        "sha256": "ac2d37f0d2810a987fbe5385327b8b0681f9e3f0b090e7bd1de44306d408e818",
+        "locator": "Maintenance margin ratio 表",
+        "summary": "维持保证金率分母按标记价值乘以维持档率和费率之和。",
+        "summary_sha256": "9babc819ab12341f662594948881e08611eef13221dc57da0fe1ac77a7192455"
+      },
+      {
+        "blocks": [
+          230
+        ],
+        "bytes": 356,
+        "sha256": "d304266cda49037d2e03f45acb5da01a8fd6d79b5edf13c77067ea934599fb81",
+        "locator": "Risk Assessment",
+        "summary": "逐仓按自己的维持保证金率评估。",
+        "summary_sha256": "a2b2d3847c4b1cb6b742e10f3d91d90baacd98a53aff442e6a2acea1628b4146"
+      },
+      {
+        "blocks": [
+          252,
+          253,
+          254,
+          255
+        ],
+        "bytes": 683,
+        "sha256": "2f86696864618b5b2ffd9f64992d66f48f0b6c8f26488411dfbd5dd8fa350157",
+        "locator": "Isolated perpetual/futures positions",
+        "summary": "风险率不超过 100% 先撤相关订单，复核仍未超过则减仓或强平。",
+        "summary_sha256": "6c3df1521d70cf530c7896537d13974f109f6af721094071be26fa19ce23f8a3"
+      }
+    ]
+  },
+  {
+    "id": "OIF03",
+    "kind": "官方规则",
+    "title": "Futures margin calculation rules",
+    "url": "https://www.okx.com/en-us/help/futures-margin-calculation-rules",
+    "checked_date": "2026-12-29",
+    "updated_on_snapshot": "2026-12-28",
+    "bytes": 78078,
+    "raw_sha256": "abbbbffa0012c9599766160fe44daecfe30a56b7d57fda99823f21ef4dc967ce",
+    "locator": "2. Calculating margin / 4. Margin requirements",
+    "paragraphs": [
+      {
+        "blocks": [
+          19
+        ],
+        "bytes": 126,
+        "sha256": "440d8926f0b754600c18f78a2943d13d1ff6e65c6f02f9b05c4ffaaefb20cb47",
+        "locator": "#2-calculating-margin",
+        "summary": "每笔逐仓持仓有独立保证金。",
+        "summary_sha256": "3758f199b2914c3649efdfdcb0676ff094527cf8b3e56d85fc0932a9068a2038"
+      },
+      {
+        "blocks": [
+          22,
+          23
+        ],
+        "bytes": 139,
+        "sha256": "4794351a6401df0239db39b670e5c27b716e5e33360ff1b355214723c90cb3f0",
+        "locator": "#2-calculating-margin / USDT",
+        "summary": "按开仓均价计算初始保证金。",
+        "summary_sha256": "ea6bd95e3956c28deaabe86f1858fd84c14fb01bf35ec42f9147ed998546de6f"
+      },
+      {
+        "blocks": [
+          46,
+          47
+        ],
+        "bytes": 143,
+        "sha256": "3122869073dbe00fb12b6583fa8a6a49e535dc64c202d5ecce92fff1d83895e8",
+        "locator": "#4-margin-requirements / USDT",
+        "summary": "分子是仓内余额加当期浮动盈亏。",
+        "summary_sha256": "c14652824fb5477c231abcbc0a87421b5bae86024e1c5031807f88d1230e2738"
+      }
+    ]
+  },
+  {
+    "id": "OIF04",
+    "kind": "官方规则",
+    "title": "How does liquidation work in futures trading?",
+    "url": "https://www.okx.com/en-us/help/frequently-issues-of-contracts-for-compulsory-liquidation",
+    "checked_date": "2026-12-29",
+    "updated_on_snapshot": "2026-12-22",
+    "bytes": 82516,
+    "raw_sha256": "85ba15a289f26473c7b829c0cd17f68c8d19f95079d607e1e71b5f508c22f112",
+    "locator": "Multi-currency margin mode + Isolated margin trade / Why are my positions liquidated or reduced?",
+    "paragraphs": [
+      {
+        "blocks": [
+          22,
+          23
+        ],
+        "bytes": 154,
+        "sha256": "4d4b04c4f60d31b988962a7f61487d3be19417981eae0ea9fa01d1ebaa366019",
+        "locator": "#multi-currency-margin-mode--isolated-margin-trade",
+        "summary": "USDT 逐仓比率表含费用率。",
+        "summary_sha256": "183ecf1c34b8bfa70f00511a97fcc289224b359bc5318a0e14a60df152ae3ad9"
+      },
+      {
+        "blocks": [
+          25
+        ],
+        "bytes": 191,
+        "sha256": "93e412464778cae67de75c0b638886445f23cdbd449c3089de86e39f107b484f",
+        "locator": "#why-are-my-positions-liquidated-or-reduced",
+        "summary": "等于 100% 也进入风险处置。",
+        "summary_sha256": "b0827f3f164a639f0f883d9544e810eef1058ad00acf57c1a8b0a835807949c7"
+      }
+    ]
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "id": "DRB05",
+  "url": "https://support.deribit.com/hc/en-us/articles/25944688876957-Contract-Introduction-Policy",
+  "title": "Contract Introduction Policy",
+  "effective": "查阅时的挂牌政策，无永久挂牌保证。",
+  "updated_display": "2026-12-25 21:07",
+  "section": "Futures Expiries / Overlapping Expiries / Dynamic Options Strike Intervals",
+  "rule": "高层级到期日不再重复创建低层级合约。行权价间隔指引无法保证给定合约会挂牌。",
+  "parameters": {
+    "distinctExpiries": true
+  },
+  "fingerprint_method": "NFKC lowercase, non-[a-z0-9] runs to single spaces, trim, UTF-8 SHA256 of the indicated word window",
+  "fingerprints": [
+    {
+      "section": "Futures Expiries",
+      "locator": "周到期行末句",
+      "words": 15,
+      "sha256": "097e877323832a6f3e59462e89b68dc1f86ca122c6d55624c02caf1f967e1007"
+    },
+    {
+      "section": "Futures Expiries",
+      "locator": "季到期行",
+      "words": 16,
+      "sha256": "ae3bc2cb4db589df2a203afec172ee4fa9fe986d5c223c659882d3793318456f"
+    },
+    {
+      "section": "Overlapping Expiries",
+      "locator": "首句",
+      "words": 19,
+      "sha256": "8b86d7ebee3285246c0393fd8b76796eba34682fbb6dd829d54ea8bde3a981b8"
+    },
+    {
+      "section": "Dynamic Options Strike Intervals",
+      "locator": "间隔说明首句",
+      "words": 9,
+      "sha256": "a33baf9908f516664aac4d7f9d8460d6e03287b223cb0344d2fb966ac3e2bf76"
+    }
+  ]
+}

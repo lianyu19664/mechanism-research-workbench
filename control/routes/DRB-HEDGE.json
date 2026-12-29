@@ -1,0 +1,58 @@
+{
+  "schema": "route/2",
+  "id": "COMPOSE-DRB-HEDGE",
+  "parent": "DRB-HEDGE@1",
+  "parent_digest": "96c1444d3187244d2c6b09f3a88bb00e70c171b210579a59a6d2c5045c016ec7",
+  "mode": "COMPOSE",
+  "edges": [
+    {
+      "child": "DRB-HEDGE-G1@1",
+      "child_digest": "a3e54626f7af54754d1edf7e3016d224ea458b0a71bf006e9090a1e85b85f4eb",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g1"
+    },
+    {
+      "child": "DRB-HEDGE-G2@1",
+      "child_digest": "b97def421f3872ba6c6a06e6fd3ac13279c33c647cad0a18a77a6e50b387858b",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g2"
+    },
+    {
+      "child": "DRB-HEDGE-G3@1",
+      "child_digest": "3094aab04febcd0861a8d3e310446d771458f69e71e9ac129298a9fc0bbefd5e",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g3"
+    },
+    {
+      "child": "DRB-HEDGE-G4@1",
+      "child_digest": "b0b2cf4d2ea143fdb48d7fd9d3c0f44ef8e68938fc45a370a2579e1115705b19",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g4"
+    }
+  ],
+  "compose": "Task.compose",
+  "coverage": null,
+  "obligation_digest": "ade8aff4a6f1a023c2e890ed942a41596dca7d0c8443dba13dfc515e79ef2f48",
+  "rank_before": [
+    4,
+    4,
+    0,
+    0
+  ],
+  "rank_worst_after": [
+    1,
+    1,
+    0,
+    0
+  ],
+  "gain_artifact": "284edd02d0a6a10ba4f8d3b45416470609eee84c9ec73ab2386e261e07474c66",
+  "scope_digest": "f1efde89fe45c83894f6474572fa09869688005b61cca7a23ffdbdee70dad6e0"
+}

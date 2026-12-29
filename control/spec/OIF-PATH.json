@@ -1,0 +1,144 @@
+{
+  "schema": "claim/2",
+  "claim": "OIF-PATH@1",
+  "root": "ROOT-OIF",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "两笔独立逐仓反向持仓的四次资金费净额均为零。只检查每次核算前后，或连同其间任意合格标记价也要严格高于风险线，各需预存多少？给定任意总预算，哪些事前分配能覆盖全部路径？",
+  "economic_endpoint": {
+    "actor": "TwoIsolatedAccounts",
+    "asset": "USDT",
+    "event": "StrictMarginSurplus",
+    "usability": "LEDGER_ONLY",
+    "horizon": "FourAssessments",
+    "comparator": "BillVsAllMarks",
+    "minimum_effect": "1",
+    "unit": "Cent"
+  },
+  "primary_anchor": {
+    "source_id": "OIF01",
+    "uri": "https://www.okx.com/en-us/help/perps-funding-fee-mechanism",
+    "version": "OKX 英文公开规则 2026-12-29 指纹，资金费 10-28、逐仓 09-30、保证金 12-28、风险线 12-22。合成规则投影 v1",
+    "locator": "Funding fee calculation / Collection and distribution of funding fees",
+    "raw_sha256": "6dc3b02d7abf9d108806ad917902cd9cb1ff60d8a9e2584142f8b4c3688187e9",
+    "kind": "RULE"
+  },
+  "sources_digest": "f6ea0ccb95dfd5c2119f5f872eeee8f3f635fb22f3c6d7d55cf5f7fa96df6cd4",
+  "model_digest": "556d4c949aa228c1ada09a1adb821820a0ad681a671df6d063482f8611620993",
+  "domain_digest": "04bf1dd6feb23aa9101b61a6f7bc1403a9b94106f872ee0e4bdaf7e4035b265c",
+  "typed_ir_digest": "96fc3d0ae4513d3c572e5ad504ba589ba6b6115d092ff4f3de8a90b31bdf19d9",
+  "quantifier_digest": "66aaa36d307e21aa9601979b4ace5f8718e6798ef3a1a366f8097784cbf91e59",
+  "visibility_digest": "ca1fd0c56adb260d4e8cb3e601cc19588f849f7e9146a54d8e7338fd300eed56",
+  "unit_clock_digest": "5c0631c46ea11eba3da422722941f867328b107b45e948668eb126e1fcf838da",
+  "step": "IsoPath.step",
+  "entry": "IsoPath.admissible",
+  "target": "IsoPath.frontier",
+  "negation": "IsoPath.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "IsoPath.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "金额与有符号净付均为 0.01 USDT。m 每格 10 USDT，r 为整数基点。u、v 为两项样本编码。状态为 0 至 3。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "IsoPath.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "金额与有符号净付均为 0.01 USDT。m 每格 10 USDT，r 为整数基点。u、v 为两项样本编码。状态为 0 至 3。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "IsoPath.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "金额与有符号净付均为 0.01 USDT。m 每格 10 USDT，r 为整数基点。u、v 为两项样本编码。状态为 0 至 3。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "IsoPath.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "金额与有符号净付均为 0.01 USDT。m 每格 10 USDT，r 为整数基点。u、v 为两项样本编码。状态为 0 至 3。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "IsoPath.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "金额与有符号净付均为 0.01 USDT。m 每格 10 USDT，r 为整数基点。u、v 为两项样本编码。状态为 0 至 3。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "predicate": "IsoPath.SCOPE6",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "金额与有符号净付均为 0.01 USDT。m 每格 10 USDT，r 为整数基点。u、v 为两项样本编码。状态为 0 至 3。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "IsoPath.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "金额与有符号净付均为 0.01 USDT。m 每格 10 USDT，r 为整数基点。u、v 为两项样本编码。状态为 0 至 3。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "IsoPath.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "金额与有符号净付均为 0.01 USDT。m 每格 10 USDT，r 为整数基点。u、v 为两项样本编码。状态为 0 至 3。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "IsoPath.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "金额与有符号净付均为 0.01 USDT。m 每格 10 USDT，r 为整数基点。u、v 为两项样本编码。状态为 0 至 3。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "IsoPath.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "金额与有符号净付均为 0.01 USDT。m 每格 10 USDT，r 为整数基点。u、v 为两项样本编码。状态为 0 至 3。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "3d8f4b912e350a55cf01c444f183f682c5eace32ccc87a1732e6af93ab97562e",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "811c31705b28d4564f4cd0434f05366e8a4639d015aad89b59be6fdf25f176f3",
+  "payoff_bridge_digest": "6147a021b201078a67319cac410164621d60e2595a0dc9249c9464fd00ad3c2a",
+  "budget": {
+    "root": "ROOT-OIF",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

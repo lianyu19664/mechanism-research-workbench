@@ -1,0 +1,128 @@
+{
+  "schema": "claim/2",
+  "claim": "DRB-HEDGE@1",
+  "root": "ROOT-DRB4",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "收取四份 BTC 反向看涨收益，须事前锁定对冲。只用 K 或再允许 2K 时，能覆盖所有正有理交割价的组合，在 K 上下 1% 内至少要预留多少费用？",
+  "economic_endpoint": {
+    "actor": "ReceivableHolder",
+    "asset": "BTC",
+    "event": "WorstDeliveryCost",
+    "usability": "LEDGER_ONLY",
+    "horizon": "FinalExpiry",
+    "comparator": "ShortFourCalls",
+    "minimum_effect": "1",
+    "unit": "Satoshi"
+  },
+  "primary_anchor": {
+    "source_id": "DRB01",
+    "uri": "https://support.deribit.com/hc/en-us/articles/31424939096093-Inverse-Options",
+    "version": "Deribit BTC inverse, expiry from 2026-08-01, published rules checked 2026-12-29",
+    "locator": "Settlement Process Change / What is changing / Delivery fees / Inverse Option Contract specifications",
+    "raw_sha256": "228694838378bd172e2a7aa0169f9faae9a56862925d13ced2ecc651d9b57088",
+    "kind": "RULE"
+  },
+  "sources_digest": "6dc8aa3266028ab7bf837e5f031e65503ce90aed666358394505983a32bc67b2",
+  "model_digest": "9244d9681e21cd96a687548d7b248da9c90e6884753a436bc896b37846e1a63b",
+  "domain_digest": "f1efde89fe45c83894f6474572fa09869688005b61cca7a23ffdbdee70dad6e0",
+  "typed_ir_digest": "eda3d5b3b347f35bb81c1c4413f03672f207ecfd2b1f53699b13fdf4e79b1170",
+  "quantifier_digest": "f4f8dbbccda93c659059d1e9747333a9318dfc71076869c904ec8025662c3d5c",
+  "visibility_digest": "2a25b7545304914360440675507d98d3556fbb91a1b34e2aa081c442065df34a",
+  "unit_clock_digest": "075d78b18d3d128f065b431eb0b0fd43bf2167c88cbe4171ed79e7cdf2756915",
+  "step": "Drb.step",
+  "entry": "Drb.admissible",
+  "target": "Drb.frontier",
+  "negation": "Drb.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Drb.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Drb.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Drb.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Drb.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Drb.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Drb.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Drb.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Drb.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "9025d35a8bf8f0d44f9f9684b5fcf466fded808625ecc0debab3ea26415a3a27",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "469146236d4896ad4854b17de53aae70504023d121baeb4f0055a9ae2493917e",
+  "payoff_bridge_digest": "97a68f5e52a18d9c788931a1d27ad8f43887b3b23856458fc3e26e2f5ed72a76",
+  "budget": {
+    "root": "ROOT-DRB4",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

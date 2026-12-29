@@ -1,0 +1,54 @@
+{
+  "id": "DRB04",
+  "url": "https://support.deribit.com/hc/en-us/articles/25944746248989-Fees",
+  "title": "Fees",
+  "effective": "所列到期费按查阅版本。该表未列本项费用的统一生效日或结束日。",
+  "updated_display": "2026-12-16 21:29",
+  "section": "Delivery fees (settlement at expiry)",
+  "rule": "非日期权费率 0.015%，上限为期权价值的 12.5%。周期货免交割费，季期货费率 0.025%。",
+  "parameters": {
+    "optionSats": 15000,
+    "valueCapPerBtc": 12500000,
+    "weeklySats": 0,
+    "quarterSats": 25000
+  },
+  "fingerprint_method": "NFKC lowercase, non-[a-z0-9] runs to single spaces, trim, UTF-8 SHA256 of the indicated word window",
+  "fingerprints": [
+    {
+      "section": "Delivery fees (settlement at expiry)",
+      "locator": "BTC和ETH周期货行",
+      "words": 5,
+      "sha256": "66e1522f15f750f7505825b9d0abf4eed5a32a5f5c6558628cc70bac35bc1fc3"
+    },
+    {
+      "section": "Delivery fees (settlement at expiry)",
+      "locator": "BTC和ETH普通期货行",
+      "words": 5,
+      "sha256": "b01f9026328780116b5d999ff19c743e657a56468ecc8e9cd7f0a401b64c9278"
+    },
+    {
+      "section": "Delivery fees (settlement at expiry)",
+      "locator": "BTC和ETH日期权行",
+      "words": 5,
+      "sha256": "b8eeeb586f2893ca0ddc627e82d160c37e5caa30599fa56d206921fc228ffe30"
+    },
+    {
+      "section": "Delivery fees (settlement at expiry)",
+      "locator": "BTC和ETH普通期权行",
+      "words": 19,
+      "sha256": "42a95eba7266ef822223305e7962ae3e05f63c73e01192ab872962bad9924c8a"
+    },
+    {
+      "section": "Fee discounts based on volume and/or equity",
+      "locator": "末句",
+      "words": 18,
+      "sha256": "b002d5e2963839827464fdfc4d60d2fd89bbcda97c6a9c6db75a1fa2f54c42fd"
+    },
+    {
+      "section": "3. Options 12.5% Fee Cap",
+      "locator": "进一步折扣条目",
+      "words": 15,
+      "sha256": "39ba7a9566aa5028af62cd3cc06cc57252fcbff0f6303ab105e40bab8a8e585a"
+    }
+  ]
+}

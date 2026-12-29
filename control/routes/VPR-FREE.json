@@ -1,0 +1,50 @@
+{
+  "schema": "route/2",
+  "id": "COMPOSE-VPR-FREE",
+  "parent": "VPR-FREE@1",
+  "parent_digest": "4c624c2119ceb9715430376a92a4e9e93c175a1f4db54e6676d77b02581b0b59",
+  "mode": "COMPOSE",
+  "edges": [
+    {
+      "child": "VPR-FREE-G1@1",
+      "child_digest": "6156f24799e57a34232efba3ce300854966a6dc76c959d1d89f7e68fb536f62a",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g1"
+    },
+    {
+      "child": "VPR-FREE-G2@1",
+      "child_digest": "5f79833194db39b0d4f0a57a2c209c8b2c2b3532ff1e28a6c99d029a4abdfcb6",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g2"
+    },
+    {
+      "child": "VPR-FREE-G3@1",
+      "child_digest": "45417e3b30586cdbc9305aaa1cada2f9c5f74003d491cfc1039e72d91aeb7a3b",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g3"
+    }
+  ],
+  "compose": "Task.compose",
+  "coverage": null,
+  "obligation_digest": "4abc65dcf4d27cc3a18f3ce11a548772827db2281a1bdd9656124d398f6291d5",
+  "rank_before": [
+    3,
+    3,
+    0,
+    0
+  ],
+  "rank_worst_after": [
+    1,
+    1,
+    0,
+    0
+  ],
+  "gain_artifact": "24d2f775b2680eb04121158528cd84e8cdbafe8a139b5f3f96de03adb5853807",
+  "scope_digest": "cce47712ca18738cab24261fe8a382ac2101f7c3153ddeac917510219d90c17c"
+}

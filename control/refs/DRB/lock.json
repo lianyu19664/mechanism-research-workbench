@@ -1,0 +1,13 @@
+{
+  "version": "DRB-HEDGE.1",
+  "files": {
+    "DRB01.json": "228694838378bd172e2a7aa0169f9faae9a56862925d13ced2ecc651d9b57088",
+    "DRB02.json": "f3be390d8a0f117f572dfba58545e0b246abde2704476b87fbb617a8526271c2",
+    "DRB03.json": "46a38d709cf9abb79c0bf1b3892f3aef71bdcd447d23c09ef852d6265cf482b8",
+    "DRB04.json": "468b56be7202a692f9c5300dd36e31927c1964de5e397ba86fa1521740f3ee72",
+    "DRB05.json": "dcee6aa2357d00188e69e091b03231a1ed17bb190fadb681b2436c89cdc3e2e2",
+    "DRB06.json": "a96d3f93a16073e980958513eace9f7c7d3680f9355b041df6da7d9dce1d8b31",
+    "known.json": "ff0534e5e102dcfc0dba83efb11f3bd72a035582f778b1a43612cdaeb4d90186",
+    "run.cjs": "48fd0f4b53a7c19da5c627923750d7b6f41425abd14789b9e92985a1b239d9df"
+  }
+}

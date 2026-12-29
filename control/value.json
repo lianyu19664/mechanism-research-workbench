@@ -294,5 +294,37 @@
     "group": "交易路由",
     "question": "何时宁可留库存也不要强制卖完？",
     "reason": "给定余货价值和保管成本后，可用分段边界选择清仓或留货。余货估值不是现金，需单列外部条件。"
+  },
+  {
+    "claim": "OPO-EDGE",
+    "spec_digest": "a31d3fc19e596e12ee9e2ec9cdc25a3474cb127571fe31c7647fa7038ce60345",
+    "grade": "KEEP",
+    "group": "联动订单",
+    "question": "余额及时释放后的一次重报值多少？",
+    "reason": "比较所有合格固定卖单、同时拆单和自动定量。余额释放与两档剩余深度是外加条件。"
+  },
+  {
+    "claim": "DRB-HEDGE",
+    "spec_digest": "be3be3abf3486e15fe9c0e12956a934f5f911be53df18152898b3708fd0574c0",
+    "grade": "KEEP",
+    "group": "到期交割",
+    "question": "相同毛支付能否换一种复制法降低最坏交割费？",
+    "reason": "把期货抵销和新增远端腿的成本放入同一预算。仅比较给定行权价、交割区间和计费假设。"
+  },
+  {
+    "claim": "OIF-PATH",
+    "spec_digest": "35c28c8fbae57d4811733725baa645c151a022522c62bd8e12ff3ee9787c239a",
+    "grade": "KEEP",
+    "group": "逐仓资金",
+    "question": "账单时点足额是否能覆盖两次结算之间的波动？",
+    "reason": "在指定费率和标记价范围内选择两边预存额。余额缺口的方向决定新增资金应投向哪一仓。"
+  },
+  {
+    "claim": "VPR-FREE",
+    "spec_digest": "322e82d9d344cb7a6cbb5ee20cae2e3823a56a6b5bd1cd7e78fd32ee45096e95",
+    "grade": "KEEP",
+    "group": "锁仓再投入",
+    "question": "增加一次合法补存能释放多少配对资产？",
+    "reason": "允许重复领取、补存和主动退出，考察有限次正额存入的真实机会成本。预充款转回不等于净利润。"
   }
 ]

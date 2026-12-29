@@ -487,6 +487,94 @@
       "engine": "evm"
     },
     {
+      "id": "DRB-HEDGE",
+      "root": "ROOT-DRB4",
+      "family": "DRB",
+      "live": true,
+      "title": "反向期权对冲的周季交割费下界",
+      "question": "收取四份 BTC 反向看涨收益，须事前锁定对冲。只用 K 或再允许 2K 时，能覆盖所有正有理交割价的组合，在 K 上下 1% 内至少要预留多少费用？",
+      "anchor": "Deribit BTC inverse, expiry from 2026-08-01, published rules checked 2026-12-29",
+      "scope": "普通周到期和季到期分别研究。BTC 标准保证金。固定 K=75000 美元，期货入场价 K。仅允许 K 或 K 与 2K。合成规则模型。",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 95,
+      "keywords": [
+        "Deribit",
+        "反向期权",
+        "组合复制",
+        "交割费",
+        "预留资金"
+      ],
+      "spec_digest": "be3be3abf3486e15fe9c0e12956a934f5f911be53df18152898b3708fd0574c0",
+      "semantic": "7823350963e696a43aa16f242c9414528489e7547cd8a74d0c07b9aea1bf54a8",
+      "premises": "98378c72608f9a02066da8b4ca4a14a7cb921a1094582bfde5e3e46f3c21605b",
+      "core": "959d13e320869b6bff27775ebc1f3a9294340a2944d4379dfdd376749339cfa8",
+      "source": "6dc8aa3266028ab7bf837e5f031e65503ce90aed666358394505983a32bc67b2",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "假设按交割价折算原期货余仓费用，周到期卖出 K 看涨与看跌各 2 份，再空 2K 美元期货。季到期仅有 K 时直接卖 4 份看涨，须留 60000 聪。可用 2K 时，用远端卖 1 份看涨、买 1 份看跌及支付 1 BTC 替换周组合的期货，须留 45000 聪加固定增量成本。成本达 15000 聪两方案打平，更高时直接卖出更省。",
+      "digest": {
+        "name": "周到期最少 30000 聪。季到期启用第二行权价最多省 15000 聪",
+        "next": "引入第三行权价，证明多行权价的毛支付降维，并检验不同交割净额次序下的费用下界。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "DRB-HEDGE",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "DRB-HEDGE-G1@1",
+            "label": "以不同结算价下的复制恒等式约束两处行权价的净仓与固定余额。",
+            "lemmas": [
+              "Task.reduce"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "DRB-HEDGE-G2@1",
+            "label": "把每个可复制组合带到合法的极端结算状态，给出交割费下界。",
+            "lemmas": [
+              "Task.lower"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "DRB-HEDGE-G3@1",
+            "label": "构造不同行权价可用性下的备选组合，核对全域毛支付。",
+            "lemmas": [
+              "Task.replicate"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "DRB-HEDGE-G4@1",
+            "label": "对整个结算带证明候选组合满足费用预算，计入使用远端腿的增量成本。",
+            "lemmas": [
+              "Task.upper"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "MathFinLib · 静态对冲在行权价处的斜率差",
+            "url": "https://github.com/formal-applied-math/mathfinlib/blob/d54042bd981ae34f05c155136672db21c54758fc/MathFinLib/Models/ModelFree/CarrMadan.lean#L315-L323",
+            "usage": "乘正交割价后按拐点匹配净仓。本题在两个行权价上用整数测试点独立降维，未引入连续可微假设。"
+          }
+        ]
+      },
+      "route_digest": "0c3e5bf0e695a9a3f26e2436f2d1c46fbf1c2f8c7ba9f42b4856d1b845af3220",
+      "model": "DRB",
+      "formalizes": "DRB4",
+      "lead_digest": "405c841dfd7ef724bff081d7bec959dd8a01f28ae85af3a36cb105a4229ae4cb",
+      "engine": "vectors"
+    },
+    {
       "id": "DVS-PAY",
       "root": "ROOT-DVS",
       "family": "DVS",
@@ -869,6 +957,189 @@
       "certificate": "Task.prove",
       "model": "OCX-WINDOW",
       "engine": "evm"
+    },
+    {
+      "id": "OIF-PATH",
+      "root": "ROOT-OIF",
+      "family": "OIF",
+      "live": true,
+      "title": "逐仓双向持仓的最低预存额与两次账单之间的风险",
+      "question": "两笔独立逐仓反向持仓的四次资金费净额均为零。只检查每次核算前后，或连同其间任意合格标记价也要严格高于风险线，各需预存多少？给定任意总预算，哪些事前分配能覆盖全部路径？",
+      "anchor": "OKX 英文公开规则 2026-12-29 指纹，资金费 10-28、逐仓 09-30、保证金 12-28、风险线 12-22。合成规则投影 v1",
+      "scope": "独立 USDT 线性逐仓各持反向 10 单位至四次实际核算。预先分配，逐仓分别检查。费率和标记价是条件输入。",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 97,
+      "keywords": [
+        "OKX",
+        "逐仓",
+        "资金费",
+        "标记价",
+        "垫资",
+        "事前分配"
+      ],
+      "spec_digest": "35c28c8fbae57d4811733725baa645c151a022522c62bd8e12ff3ee9787c239a",
+      "semantic": "79241ce6e054dc968183af62b7b763f79be3d6b63451a6d401e047d4952f44f5",
+      "premises": "f5b34ef2b57528173b13506b4018e7622608ada695a13490894d21e66c8e69b0",
+      "core": "3213ac4c568d26cd61f414f795f25a20c35fed8a037992c7ab6e74e1ec98202d",
+      "source": "f6ea0ccb95dfd5c2119f5f872eeee8f3f635fb22f3c6d7d55cf5f7fa96df6cd4",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "合成压力情景中，仅覆盖四次核算前后，最低额为 5056.02 USDT，多仓 2437.01、空仓 2619.01。还要覆盖三段间隔的所有允许标记价，最低额为 5112.02，多仓 2493.01、空仓 2619.01。两个最低预算下的分配都唯一。平均分配即使花满第二个预算，空仓也可能不足。",
+      "digest": {
+        "name": "把两次核算之间的标记价纳入保证，多仓还需预存 56 USDT",
+        "next": "改变每个核算间隔允许的最大标记价偏离，刻画多仓额外预存从零增至 56 的分段条件。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "OIF-PATH",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "OIF-PATH-G1@1",
+            "label": "用合法且前后净额为零的路径确定两个方向在账单时刻的必要余额。",
+            "lemmas": [
+              "Task.billFloor"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "OIF-PATH-G2@1",
+            "label": "保持账单不变，考察两笔之间的额外标记价并给出所需资金下界。",
+            "lemmas": [
+              "Task.gapFloor"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "OIF-PATH-G3@1",
+            "label": "把各期资金费累计的上界与两侧最差权益相连，覆盖全部扣收事件。",
+            "lemmas": [
+              "Task.billReserve"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "OIF-PATH-G4@1",
+            "label": "证明预先存入两侧的资金能覆盖全部允许的中间状态。",
+            "lemmas": [
+              "Task.gapReserve"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "mathlib · 先选后验与逐态改选",
+            "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Order/CompleteLattice/Basic.lean#L248-L253",
+            "usage": "选择在路径揭晓前固定。两侧分仓各自覆盖最坏情形，取等路径不必相同。用构造和上界独立证明。"
+          },
+          {
+            "title": "Lean 4 · 整数序与乘法",
+            "url": "https://github.com/leanprover/lean4/blob/v4.37.0/src/Init/Data/Int/Order.lean",
+            "usage": "采用 Init 中的整数序引理核对累积扣款和逐时最低余额，未接入交易所私有引擎。"
+          }
+        ]
+      },
+      "route_digest": "92d656fa78225f55b086c36a5babe4ad7ae901fca5cdd78e363364e9e02d2b7b",
+      "model": "OIF",
+      "formalizes": "OIF",
+      "lead_digest": "066e2474814b8a62ffcd2ceda590391bfde83378de6c7976d14500d1807dadf7",
+      "engine": "vectors"
+    },
+    {
+      "id": "OPO-EDGE",
+      "root": "ROOT-OPO-RETRY",
+      "family": "OPO",
+      "live": true,
+      "title": "零成交后重报一次的保底回款和费用上限",
+      "question": "合成甲乙两簿事前不可区分。必须买满1000枚并保留至少1枚。相同资金下，一次固定卖出、预先拆单、OPO自动定量和确认FOK零成交后有权再卖一次，各能保证多少净回款？哪一种重报能严格改善？",
+      "anchor": "Binance Spot API docs 0bdd70b9b4dc52631819a1cb57be5949602e0770 · conditional book v1",
+      "scope": "币安现货公开规则的条件模型。X/Y合成双档余量，买足后按卖出到账和总库存联合比较。",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 98,
+      "keywords": [
+        "币安现货",
+        "条件成交",
+        "重报",
+        "最低名义额",
+        "库存",
+        "现金保底"
+      ],
+      "spec_digest": "a31d3fc19e596e12ee9e2ec9cdc25a3474cb127571fe31c7647fa7038ce60345",
+      "semantic": "4687019e33a72dc86ab0168a60e4ae3f24a8c2ecda7314a482173dd3dfb9926c",
+      "premises": "a559fa8038d224ac7947b490a55af1c6bdc30dca58b58243bc2776c80eb75c6d",
+      "core": "76648e30a11f66c5da1ad4823153ac36a7dad240304384d282f95d7278a1c9e0",
+      "source": "18ec02fba8d8a08f67fb15ef270b2139117e87fb243e5100fa339a6323112bdc",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "限定六档价和两簿、零重报费。只有首卖高档999枚FOK，零成交确认后改报低档1000枚IOC，才能严格超过固定卖单。甲实际卖999枚，乙首卖全成。保证98.800还要求重报费至多0.05194910且截止前可完成。费用达到0.09890100时优势消失。旧币锁定或自由两种OPO选择均不能改善固定保底。",
+      "digest": {
+        "name": "及时释放资金时，重报可把保底从98.75304810提高至98.85194910",
+        "next": "将余量消失、补单和结算延迟同时纳入反例，重新确定重报的适用条件。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "OPO-EDGE",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "OPO-EDGE-G1@1",
+            "label": "给定同一笔首买和旧库存，求事前固定卖单的最坏回款。",
+            "lemmas": [
+              "Task.fixedEdge"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "OPO-EDGE-G2@1",
+            "label": "逐张应用最低金额与冻结约束，判定同时拆单能否优于单笔。",
+            "lemmas": [
+              "Task.parallelEdge"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "OPO-EDGE-G3@1",
+            "label": "计入佣金来源与旧余额锁定，比较自动定量与自主定量。",
+            "lemmas": [
+              "Task.autoEdge"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "OPO-EDGE-G4@1",
+            "label": "只用第一笔回报决定后续动作，刻画释放期限与重报费的联合边界。",
+            "lemmas": [
+              "Task.retryEdge"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "mathlib · iInf_iSup_eq",
+            "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Order/CompleteBooleanAlgebra.lean#L311-L313",
+            "usage": "借鉴按可观察回报分组的策略选择。组内必须共用一个后续动作，不能先看隐藏买盘。这里只证两簿的离散结论。"
+          }
+        ]
+      },
+      "route_digest": "1bf0e5f28a823bc924ebe59ad8a7788466ee18136c8795232a7a96d06e8e5455",
+      "model": "OPO",
+      "formalizes": "OPO-RETRY",
+      "lead_digest": "e41b8b28740431e57baabe930bed2a6f8e36f5675ad0d2d352a40b7bbafd524e",
+      "engine": "vectors"
     },
     {
       "id": "PF-BOUND",
@@ -1331,6 +1602,85 @@
       "engine": "evm"
     },
     {
+      "id": "VPR-FREE",
+      "root": "ROOT-VPR",
+      "family": "VPR",
+      "live": true,
+      "title": "连续保留配对资产的最低锁量",
+      "question": "初存 100 E、锁 1000 P。自首个季度末起持续锁定至多 L 个 P，365 天前一秒累计到账至少 49 C。允许任意领取和全退，额外正额存款至多一至四次时最低整数 L 各是多少？",
+      "anchor": "GMX Vester fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8",
+      "scope": "固定 GMX Vester 与合成资产 · 任意领取间隔、全退与正额补存 · 首季末后持续配对上限",
+      "receiptScope": "REFERENCE",
+      "goal": "PROVE",
+      "priority": 96,
+      "keywords": [
+        "归属",
+        "补存",
+        "配对约束",
+        "提前领取"
+      ],
+      "spec_digest": "322e82d9d344cb7a6cbb5ee20cae2e3823a56a6b5bd1cd7e78fd32ee45096e95",
+      "semantic": "27714e9a3677310c4631107c460aedf48c8223a0b0dd1638432710400ca85d27",
+      "premises": "aa717e1f361ae1c1046ce4e3c4541bf66740e882f8c38d32abc4c625f48eefd1",
+      "core": "84a11a2f5992652e450d3caa9826237122512151e4e77d951c5f9ff05ff6cc0e",
+      "source": "007ca89f45317d77fffc24c6bacf4f98d4dfe4f041459ef5785522f28d74a1aa",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "同一持有人先预充 100 C。按季度末退出后等时补足未归属余额，允许再存四次可持续留用 757 P。三次最多留用 748 P，因此至少留用 750 P 的要求能区分这两种预算。一次再存且锁量 320 P 时要等到完整到期日才能收到 49 C。",
+      "digest": {
+        "name": "最多再存 1、2、3、4 次时，须分别允许锁住至少 321、270、252、243 P",
+        "next": "将额度扩展至不限次数，计入每次补存费用与可执行时间偏差后再求边界。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "VPR-FREE",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "VPR-FREE-G1@1",
+            "label": "构造给定补存次数下的合法释放路径，核对按时到账与持续锁量。",
+            "lemmas": [
+              "Task.hit"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "VPR-FREE-G2@1",
+            "label": "将任意合法调用历史压缩为时间与剩余余额的整数约束。",
+            "lemmas": [
+              "Task.pack"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "VPR-FREE-G3@1",
+            "label": "用分段乘积上界排除低一档锁量仍能按期达标的情形。",
+            "lemmas": [
+              "Task.ban"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "mathlib · 实数算术与几何平均不等式",
+            "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Analysis/MeanInequalities.lean",
+            "usage": "等时分配提示补存候选。实数界不能直接处理逐次向下取整，这里对最多四次补存独立证明整数乘积界。"
+          }
+        ]
+      },
+      "route_digest": "b8a202fe0597ce65add2d162b6a4c01a2bebf21e2fcf15755836ce7cc13262f7",
+      "model": "VPR",
+      "formalizes": "VPR",
+      "lead_digest": "09cc7aacb026fb0d9074a4ba2a8d6bf7fdd2fe20e5bb31b973c5cc9cdc76a05e",
+      "engine": "evm"
+    },
+    {
       "id": "WQ-CLIP",
       "root": "ROOT-WQ",
       "family": "WQ",
@@ -1782,6 +2132,38 @@
       "group": "交易路由",
       "question": "何时宁可留库存也不要强制卖完？",
       "reason": "给定余货价值和保管成本后，可用分段边界选择清仓或留货。余货估值不是现金，需单列外部条件。"
+    },
+    {
+      "claim": "OPO-EDGE",
+      "spec_digest": "a31d3fc19e596e12ee9e2ec9cdc25a3474cb127571fe31c7647fa7038ce60345",
+      "grade": "KEEP",
+      "group": "联动订单",
+      "question": "余额及时释放后的一次重报值多少？",
+      "reason": "比较所有合格固定卖单、同时拆单和自动定量。余额释放与两档剩余深度是外加条件。"
+    },
+    {
+      "claim": "DRB-HEDGE",
+      "spec_digest": "be3be3abf3486e15fe9c0e12956a934f5f911be53df18152898b3708fd0574c0",
+      "grade": "KEEP",
+      "group": "到期交割",
+      "question": "相同毛支付能否换一种复制法降低最坏交割费？",
+      "reason": "把期货抵销和新增远端腿的成本放入同一预算。仅比较给定行权价、交割区间和计费假设。"
+    },
+    {
+      "claim": "OIF-PATH",
+      "spec_digest": "35c28c8fbae57d4811733725baa645c151a022522c62bd8e12ff3ee9787c239a",
+      "grade": "KEEP",
+      "group": "逐仓资金",
+      "question": "账单时点足额是否能覆盖两次结算之间的波动？",
+      "reason": "在指定费率和标记价范围内选择两边预存额。余额缺口的方向决定新增资金应投向哪一仓。"
+    },
+    {
+      "claim": "VPR-FREE",
+      "spec_digest": "322e82d9d344cb7a6cbb5ee20cae2e3823a56a6b5bd1cd7e78fd32ee45096e95",
+      "grade": "KEEP",
+      "group": "锁仓再投入",
+      "question": "增加一次合法补存能释放多少配对资产？",
+      "reason": "允许重复领取、补存和主动退出，考察有限次正额存入的真实机会成本。预充款转回不等于净利润。"
     }
   ]
 }

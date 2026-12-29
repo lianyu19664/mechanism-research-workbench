@@ -1,0 +1,43 @@
+{
+  "claim": "OIF-PATH",
+  "target": "Task.prove",
+  "branches": [
+    {
+      "lemmas": [
+        "Task.billFloor"
+      ],
+      "label": "用合法且前后净额为零的路径确定两个方向在账单时刻的必要余额。"
+    },
+    {
+      "lemmas": [
+        "Task.gapFloor"
+      ],
+      "label": "保持账单不变，考察两笔之间的额外标记价并给出所需资金下界。"
+    },
+    {
+      "lemmas": [
+        "Task.billReserve"
+      ],
+      "label": "把各期资金费累计的上界与两侧最差权益相连，覆盖全部扣收事件。"
+    },
+    {
+      "lemmas": [
+        "Task.gapReserve"
+      ],
+      "label": "证明预先存入两侧的资金能覆盖全部允许的中间状态。"
+    }
+  ],
+  "body": "  intro w b\n  have splitLaw (x y : Nat) : IsoPath.funded w b x y ↔ IsoPath.floorLong w ≤ x ∧ 261901 ≤ y ∧ x + y ≤ b := by\n    constructor\n    · intro h\n      have hb := Task.billFloor w x y h.2\n      cases w with\n      | false => exact ⟨hb.1,hb.2,h.1⟩\n      | true => exact ⟨Task.gapFloor x y h.2,hb.2,h.1⟩\n    · intro h\n      have hx : 243701 ≤ x := by\n        have hp := h.1\n        cases w with\n        | false => exact hp\n        | true =>\n          change 249301 ≤ x at hp\n          omega\n      refine ⟨h.2.2,?_⟩\n      intro a t c d ht\n      have hb := Task.billReserve x y hx h.2.1 a t c d ht\n      refine ⟨hb.1,hb.2,?_⟩\n      intro hw\n      subst w\n      exact Task.gapReserve x y h.1 h.2.1 a t c d ht\n  refine ⟨?_,splitLaw⟩\n  have sum : IsoPath.cost w = IsoPath.floorLong w + 261901 := by\n    cases w\n    all_goals rfl\n  constructor\n  · intro h\n    obtain ⟨x,y,hh⟩ := h\n    have hb := (splitLaw x y).mp hh\n    omega\n  · intro h\n    refine ⟨IsoPath.floorLong w,261901,?_⟩\n    exact (splitLaw _ _).mpr ⟨Nat.le_refl _,Nat.le_refl _,by omega⟩",
+  "basis": [
+    {
+      "title": "mathlib · 先选后验与逐态改选",
+      "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Order/CompleteLattice/Basic.lean#L248-L253",
+      "usage": "选择在路径揭晓前固定。两侧分仓各自覆盖最坏情形，取等路径不必相同。用构造和上界独立证明。"
+    },
+    {
+      "title": "Lean 4 · 整数序与乘法",
+      "url": "https://github.com/leanprover/lean4/blob/v4.37.0/src/Init/Data/Int/Order.lean",
+      "usage": "采用 Init 中的整数序引理核对累积扣款和逐时最低余额，未接入交易所私有引擎。"
+    }
+  ]
+}

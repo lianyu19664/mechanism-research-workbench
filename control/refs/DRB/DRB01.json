@@ -1,0 +1,94 @@
+{
+  "id": "DRB01",
+  "url": "https://support.deribit.com/hc/en-us/articles/31424939096093-Inverse-Options",
+  "title": "Inverse Options",
+  "effective": "2026-08-01及其后到期，按到期日判断。原文未列终止日。",
+  "updated_display": "2026-11-16 21:26",
+  "section": "Settlement Process Change / What is changing / Delivery fees / Inverse Option Contract specifications",
+  "rule": "实值合约以行权价乘份数形成同期美元期货并立即结算。卖出看涨转空，卖出看跌转多。按实值期权收交割费，转换仓本身免重复收费，抵销后原仓减收。",
+  "parameters": {
+    "btcMultiplier": 1,
+    "fromExpiry": "2026-08-01"
+  },
+  "fingerprint_method": "NFKC lowercase, non-[a-z0-9] runs to single spaces, trim, UTF-8 SHA256 of the indicated word window",
+  "fingerprints": [
+    {
+      "section": "Settlement Process Change",
+      "locator": "首段末句",
+      "words": 13,
+      "sha256": "09b061da2d253952bea3a5e7316b01fa283e6f1a8eff63717cc1b4fdc893fd26"
+    },
+    {
+      "section": "Settlement Process Change",
+      "locator": "首段第二句",
+      "words": 20,
+      "sha256": "50c3f5a8bd919c4cac6d398a0d335063fed86758a99711c6d526c24215685d46"
+    },
+    {
+      "section": "What is changing",
+      "locator": "美元仓位公式前一句",
+      "words": 11,
+      "sha256": "bbda9a9665208ef4df043a9fef3aa0b035e2e4c8c2da52dadbdb7493c4eac75c"
+    },
+    {
+      "section": "What is changing",
+      "locator": "美元仓位公式后一句",
+      "words": 16,
+      "sha256": "2ad5850a25ed598e776609b0b9d45b93689e848e3910f0cf1965c6c27283ccc7"
+    },
+    {
+      "section": "What is changing",
+      "locator": "末条第一句",
+      "words": 18,
+      "sha256": "a73c9b830a22b61c2ee06a4cf16405b28184ce78ebf8c4c1a9d1fab5021726fa"
+    },
+    {
+      "section": "Delivery fees",
+      "locator": "首段第一句",
+      "words": 17,
+      "sha256": "673795d8b283135d7eba6e5dc75467fbc7ffe27d4303ed6e730e16c057a9fb94"
+    },
+    {
+      "section": "Delivery fees",
+      "locator": "首段第二句",
+      "words": 16,
+      "sha256": "9dfd982cad2e4c102b928c5a1592f1325ece8292abd2bbf7dc03fda198e408fe"
+    },
+    {
+      "section": "Delivery fees",
+      "locator": "第二段第一句后半",
+      "words": 17,
+      "sha256": "0bc2aa08c475211ae47d8e6f97be3b8566b3047c4478315f6ec71faa3bb84d72"
+    },
+    {
+      "section": "Delivery fees",
+      "locator": "第二段第二句",
+      "words": 14,
+      "sha256": "209308099d1b3431bb86f32169d6c716108d69157b60be46719d018afa55c78e"
+    },
+    {
+      "section": "Inverse Option Contract specifications",
+      "locator": "行权结算价值行",
+      "words": 10,
+      "sha256": "90670bf91b766baa6b6753eb2d3741a5f54678273d97925745ed5a35987a31a5"
+    },
+    {
+      "section": "Inverse Option Contract specifications",
+      "locator": "合约规模行",
+      "words": 6,
+      "sha256": "790c05e92f424c0b2a19886d61c2358d4c100e6f077fb4d6f8369f4ee82ad3b3"
+    },
+    {
+      "section": "Inverse Option Contract specifications",
+      "locator": "最小订单行",
+      "words": 10,
+      "sha256": "410408301c1199881837b3f5fc7cd7f72be938e178f35dfcce77a34452e1011e"
+    },
+    {
+      "section": "Inverse Option Contract specifications",
+      "locator": "持仓上限行的BTC列",
+      "words": 12,
+      "sha256": "7809de100f527896b9335230b0f283c2db752d613bf9766577bf00034a582d47"
+    }
+  ]
+}

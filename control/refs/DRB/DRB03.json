@@ -1,0 +1,35 @@
+{
+  "id": "DRB03",
+  "url": "https://support.deribit.com/hc/en-us/articles/29734325712413-Settlement",
+  "title": "Settlement",
+  "effective": "最终交割的公开规则，未列生效起止日。",
+  "updated_display": "2026-09-15 10:26",
+  "section": "Delivery overview / Final expiry days",
+  "rule": "最终交割价使用到期前半小时的指数时间均价。样本端点不作推定。",
+  "parameters": {
+    "startUtc": "07:30",
+    "endUtc": "08:00",
+    "sampleSeconds": 4
+  },
+  "fingerprint_method": "NFKC lowercase, non-[a-z0-9] runs to single spaces, trim, UTF-8 SHA256 of the indicated word window",
+  "fingerprints": [
+    {
+      "section": "Delivery overview",
+      "locator": "最终到期日条目第一句",
+      "words": 20,
+      "sha256": "95984471d2bac4338157e65a0126bfd607702cf03c7ee030f0e5c38ad2677d40"
+    },
+    {
+      "section": "Delivery overview",
+      "locator": "同条第二句",
+      "words": 10,
+      "sha256": "3c3f2cd950567067816908dd9ae85bbbf0d59732057f485bdf607f7eaef959b2"
+    },
+    {
+      "section": "Delivery overview",
+      "locator": "期权概述条目",
+      "words": 6,
+      "sha256": "9b66de9aa74665b0f8e475f83a486f4cf03654b8eaa8c9daa38ffa487a7968a3"
+    }
+  ]
+}

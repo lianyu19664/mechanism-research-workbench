@@ -1,0 +1,214 @@
+{
+  "entry": "settleSpot",
+  "revision": "0bdd70b9b4dc52631819a1cb57be5949602e0770",
+  "facts": [
+    {
+      "id": "OPO01",
+      "url": "https://raw.githubusercontent.com/binance/binance-spot-api-docs/0bdd70b9b4dc52631819a1cb57be5949602e0770/faqs/opo.md",
+      "heading": "One Pays the Other (OPO)",
+      "body": "11c876de1d2ecdede1bfe65796fc0cf388d99145d566d23de922ed750149afd2",
+      "fact": "OPO的买入所得锁给待卖单。首单全成后定量并检查。非BNB且旧自由余额足额时先用旧余额付费。",
+      "regions": [
+        [
+          5,
+          14,
+          "43e1206e240c4a5121aafa11005a67099940d48930b12373bb1202a2ba186349"
+        ],
+        [
+          26,
+          45,
+          "980a05d26ae4396480aefdd416918879cb83e88aadfa0524bf33d99d2e04be29"
+        ]
+      ]
+    },
+    {
+      "id": "OPO02",
+      "url": "https://raw.githubusercontent.com/binance/binance-spot-api-docs/0bdd70b9b4dc52631819a1cb57be5949602e0770/rest-api.md",
+      "heading": "New order (TRADE) / New Order list - OTO / New Order List - OPO",
+      "body": "4929c0b0b48f59f636997304364a22a974da331223b7f7ab43fc2989669a5740",
+      "fact": "普通限价单和OTO预设卖量。OPO按实收确定卖量。前后时效可分别申报。",
+      "regions": [
+        [
+          2140,
+          2187,
+          "1446928ad2e1ab15a13d4659684cb141528e96ddb497d6974f0abc31f58ddf57"
+        ],
+        [
+          3445,
+          3455,
+          "07693ccf7aa47ab4e8ebab1deff6f65b4dcf10455407786218e9d55bd1bddb17"
+        ],
+        [
+          3472,
+          3492,
+          "556f803bd634b53145a222154ce833d7dc3314d3c15caec6b7b2bd5fa4ce4102"
+        ],
+        [
+          3769,
+          3811,
+          "231803ae5725d3257d5b0dd018e90098f0c8220e1ef9cb2c86894341cbc46052"
+        ]
+      ]
+    },
+    {
+      "id": "OPO03",
+      "url": "https://raw.githubusercontent.com/binance/binance-spot-api-docs/0bdd70b9b4dc52631819a1cb57be5949602e0770/enums.md",
+      "heading": "Time in force / Expiry Reasons",
+      "body": "ec2d9443edac38dc58be1c81a2415bc302ebed85157e2a144d62403263671782",
+      "fact": "IOC按可成量成交并使余量失效。FOK无法全成则过期。后单未通过资格与首卖过期分开处理。",
+      "regions": [
+        [
+          56,
+          56,
+          "de52348926f7765df9582f9410d74fe1c688122b6b8736908e33606820f31901"
+        ],
+        [
+          121,
+          129,
+          "17ad18bcf4cccb15ab7427aba8ae7759f1ce748c01034112334af50fe801890c"
+        ],
+        [
+          209,
+          220,
+          "5d6a61b2c41255e11e39c0231d8baa523f0d516f3281f5c7a3acf953e2eddecd"
+        ]
+      ]
+    },
+    {
+      "id": "OPO04",
+      "url": "https://raw.githubusercontent.com/binance/binance-spot-api-docs/0bdd70b9b4dc52631819a1cb57be5949602e0770/filters.md",
+      "heading": "PRICE_FILTER / LOT_SIZE / MIN_NOTIONAL / NOTIONAL",
+      "body": "6dd26bcb117d08b3d4d0b95870a3781e0ae287c7773c7be3d196d5f809f9d23b",
+      "fact": "限价与数量按档位和整手过滤。最低名义额比较每张委托的申报价乘申报量。",
+      "regions": [
+        [
+          38,
+          52,
+          "7a7e65e90dff71b206c49c4e606074df8a8e99a0a124ecd64c0681591d6b68c8"
+        ],
+        [
+          129,
+          142,
+          "38a21ff66447ca44c7ba7ecfdabed5f2400e8c3165f73e18e2625082b8479cd4"
+        ],
+        [
+          155,
+          171,
+          "f7fcadb6cae5430883b1786b1333cf24e3d547dbf95bf3c9810b2552fa84c58a"
+        ],
+        [
+          184,
+          200,
+          "ab61f074c9923651c9b5f1d24c06b5d86feec24905ea550cfc3af335d3717663"
+        ]
+      ]
+    },
+    {
+      "id": "OPO05",
+      "url": "https://raw.githubusercontent.com/binance/binance-spot-api-docs/0bdd70b9b4dc52631819a1cb57be5949602e0770/faqs/commission_faq.md",
+      "heading": "How is the commission calculated?",
+      "body": "0fdcc70c6ebfe2b064498582b3d597f6ff92f74660a21dec6db5db74d32e1974",
+      "fact": "买入按收到的基础币计费。卖出按成交计价币金额计费。实际费率另作假设。",
+      "regions": [
+        [
+          5,
+          7,
+          "5c4a0a00fea5e180a0108a203a09e9f06e4fdbcea6b930055422eff113dda238"
+        ],
+        [
+          149,
+          153,
+          "b73d6c350b336c885c834fec4cecd8e78e9e38d5cf9605c613dc309704a713e3"
+        ],
+        [
+          180,
+          181,
+          "b5302e2a866f8f0ea2b11a74452110a72b490c4acdfdc2b74e60a7bf9e7e6a59"
+        ]
+      ]
+    },
+    {
+      "id": "OPO06",
+      "url": "https://raw.githubusercontent.com/binance/binance-spot-api-docs/0bdd70b9b4dc52631819a1cb57be5949602e0770/faqs/spot_glossary.md",
+      "heading": "SPOT API Glossary / free / locked",
+      "body": "906a9798b8bb8cb0b5f7b02f27744ac36b5dbfd587ef4c28d0a4f8b2bac04317",
+      "fact": "现有锁定余额不作自由资金。总库存包含锁定数量。",
+      "regions": [
+        [
+          171,
+          174,
+          "e65c8974ec003d247ee238a690454637c8f42a96d5f83e476bda69456bb2ff56"
+        ],
+        [
+          268,
+          271,
+          "5ef0cb03270234635c5ef1838fb0ac13489516e6803658a5f6d597f4a0a1d934"
+        ]
+      ]
+    }
+  ],
+  "synthetic": {
+    "startQuote": 10000000000,
+    "existing": 1,
+    "buyPrice": 10000,
+    "buyQty": 1000,
+    "priceTickAtoms": 1000,
+    "feePerThousand": 1,
+    "lotStep": 1,
+    "minTicks": 9895000,
+    "bidHigh": 9905,
+    "bidLow": 9900,
+    "resting": [
+      2000,
+      2000
+    ],
+    "externalLow": 1999,
+    "externalHigh": [
+      1002,
+      1001
+    ],
+    "cutoff": 2,
+    "feeChoices": [
+      0,
+      5194909,
+      5194910,
+      5194911,
+      9890099,
+      9890100,
+      9890101
+    ],
+    "target": 9880000000,
+    "backup": [
+      [
+        0,
+        0,
+        false
+      ],
+      [
+        0,
+        1000,
+        false
+      ],
+      [
+        0,
+        1000,
+        true
+      ],
+      [
+        5,
+        999,
+        false
+      ],
+      [
+        0,
+        999,
+        false
+      ],
+      [
+        5,
+        1000,
+        false
+      ]
+    ]
+  }
+}

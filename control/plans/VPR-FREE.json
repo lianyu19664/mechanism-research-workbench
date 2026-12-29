@@ -1,0 +1,32 @@
+{
+  "claim": "VPR-FREE",
+  "target": "Task.prove",
+  "branches": [
+    {
+      "lemmas": [
+        "Task.hit"
+      ],
+      "label": "构造给定补存次数下的合法释放路径，核对按时到账与持续锁量。"
+    },
+    {
+      "lemmas": [
+        "Task.pack"
+      ],
+      "label": "将任意合法调用历史压缩为时间与剩余余额的整数约束。"
+    },
+    {
+      "lemmas": [
+        "Task.ban"
+      ],
+      "label": "用分段乘积上界排除低一档锁量仍能按期达标的情形。"
+    }
+  ],
+  "body": "  intro n hn hu\n  refine ⟨Task.hit n hn hu,?_⟩\n  intro L h\n  exact Nat.le_of_not_gt fun lt => Task.ban n hn hu (Task.pack n L h lt)",
+  "basis": [
+    {
+      "title": "mathlib · 实数算术与几何平均不等式",
+      "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Analysis/MeanInequalities.lean",
+      "usage": "等时分配提示补存候选。实数界不能直接处理逐次向下取整，这里对最多四次补存独立证明整数乘积界。"
+    }
+  ]
+}

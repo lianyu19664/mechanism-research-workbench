@@ -1,0 +1,58 @@
+{
+  "schema": "route/2",
+  "id": "COMPOSE-OPO-EDGE",
+  "parent": "OPO-EDGE@1",
+  "parent_digest": "7263216a37815b10d75412d70b0f01668e06dfcf99fc71e5b79341da26f89a59",
+  "mode": "COMPOSE",
+  "edges": [
+    {
+      "child": "OPO-EDGE-G1@1",
+      "child_digest": "1deff8495d4fc94da44685658cebd97a78a9f355fdeb4f9256051e692b5796dc",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g1"
+    },
+    {
+      "child": "OPO-EDGE-G2@1",
+      "child_digest": "4b887458ff0dd9a434fe1f1e10fd6a6b7b72640681475b8bbfbcacf19e59fd8a",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g2"
+    },
+    {
+      "child": "OPO-EDGE-G3@1",
+      "child_digest": "805755c0b2d1bf83d53a761c3c79acef2e29b26e6113e4b0444b0613d8354074",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g3"
+    },
+    {
+      "child": "OPO-EDGE-G4@1",
+      "child_digest": "518e15b47769efaee12819c66c1324e849c50b689accac526cf7a1ec23356341",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g4"
+    }
+  ],
+  "compose": "Task.compose",
+  "coverage": null,
+  "obligation_digest": "0382fa370623e8e845cdd80a3e219b682f72a1968f9e7a7c855e78a41ef899ba",
+  "rank_before": [
+    4,
+    4,
+    0,
+    0
+  ],
+  "rank_worst_after": [
+    1,
+    1,
+    0,
+    0
+  ],
+  "gain_artifact": "569b6f2ccca21718b665bfd65d795fb4f9a4c93133a3f593193f236b79af9086",
+  "scope_digest": "5810a4a2cd85f4b4a89585c48180875da41be794bf05ad85765d135e0554921b"
+}

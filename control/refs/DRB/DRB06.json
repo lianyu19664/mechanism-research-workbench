@@ -1,0 +1,39 @@
+{
+  "id": "DRB06",
+  "url": "https://support.deribit.com/hc/en-us/articles/31424960796061-Account-order-and-size-limits-default",
+  "title": "Account order and size limits (default)",
+  "effective": "默认设置，另行获批的额度不在本题。",
+  "updated_display": "2026-10-22 10:02",
+  "section": "Standard margin limits",
+  "rule": "标准账户 BTC 期权空头默认总限额为一千 BTC。不同账户额度可能调整。",
+  "parameters": {
+    "optionShortLimitBtc": 1000
+  },
+  "fingerprint_method": "NFKC lowercase, non-[a-z0-9] runs to single spaces, trim, UTF-8 SHA256 of the indicated word window",
+  "fingerprints": [
+    {
+      "section": "Account order and size limits (default)",
+      "locator": "引言的额度调整句",
+      "words": 12,
+      "sha256": "20f28aaa52734c96473c46a7f55d50696cfa7673a89c63f825b88ce3fc334057"
+    },
+    {
+      "section": "Standard margin limits",
+      "locator": "表头末列",
+      "words": 6,
+      "sha256": "fb66bee811b41884230e1b9fd9a883a6871f6896a1e154d8b0781aad5a1811d4"
+    },
+    {
+      "section": "Standard margin limits",
+      "locator": "BTC行",
+      "words": 6,
+      "sha256": "fe910885188619bd4c60becd69048300f0ce68815d55baac6058b79d3ac87fb8"
+    },
+    {
+      "section": "Standard margin limits",
+      "locator": "表后首句",
+      "words": 8,
+      "sha256": "9decd112a7d8b5ac7cf5beb6a91db6e1a2d8d2bc9417e491d8a0c5a8b8e4b16f"
+    }
+  ]
+}

@@ -1,4 +1,8 @@
 from common import *
+from refs.OIF import projection as oif
+from refs.OPO import projection as opo
+import vpr_diff as vpr
+import drb_diff as drb
 from kernel import project
 from composition import validate as validate_route
 from diff import MUTANTS, reference
@@ -59,7 +63,10 @@ def verify():
             lock=load(C/'refs/BA.lock.json');item=next(q for q in lock['sources'] if q['id']==n)
             require(item['raw_sha256']==src[n]['raw_sha256'] and item['url']==src[n]['url'] and item['excerpts'],'RULE_SOURCE')
             require(h((C/'refs/BA.sol').read_bytes())==lock['fixture_sha256']==raw['source'] and h((C/'refs/BA.lock.json').read_bytes())==raw['files']['BA.lock.json'],'RULE_PIN')
-        elif family=='VEST':
+        elif family=='OIF':oif.check_source(src[n],raw)
+        elif family=='DRB':drb.check_source(src[n],raw)
+        elif family=='OPO':opo.check_source(src[n],raw)
+        elif family in ('VEST','VPR'):
             require(h((C/'refs/VEST/upstream'/src[n]['locator']).read_bytes())==src[n]['raw_sha256'],'VEST_PIN')
         elif family=='CT':ct.source_pin(raw,src[n])
         elif family=='YRD':
@@ -67,7 +74,16 @@ def verify():
         elif family=='LP' and n=='LP03':
             require(h((C/'refs/LP/lp/SqrtPriceMath.sol').read_bytes())==src[n]['raw_sha256'],'LP_SECONDARY')
         else:require(h((C/'refs'/(n+'.sol')).read_bytes())==src[n]['raw_sha256'],'SOURCE_BODY')
-    if family=='VE':ve.verify(raw,v,dom,src)
+    if family in ('DRB','OIF','OPO'):
+        catalog={'OPO':('OPO-EDGE','Opo.law','Opo.failure','OPO-RETRY'),
+                 'OIF':('OIF-PATH','IsoPath.frontier','IsoPath.failure','OIF'),
+                 'DRB':('DRB-HEDGE','Drb.frontier','Drb.failure','DRB4')}
+        require((i,spec['target'],spec['negation'],a['formalizes'])==catalog[family] and
+                a['engine']=='vectors' and a['goal']=='PROVE' and a['root']=='ROOT-'+a['formalizes'] and
+                spec['primary_anchor']['kind']=='RULE' and dom['entry'] in raw['programs'],'PUBLIC_RULE_SCOPE')
+        if family=='OIF':oif.audit(j,a,dom,raw,v,k,spec)
+        require(v==reference(j,dom,raw),'PUBLIC_RULE_REPLAY')
+    elif family=='VE':ve.verify(raw,v,dom,src)
     elif family=='ECP':
         ecp_targets={'ECP-PEN':('Electra.same','Electra.failure'),'ECP-RESERVE':('Electra.reserveLaw','Electra.reserveFailure')}
         require(a['engine']=='vectors' and dom['entry'] in raw['programs'] and ecp_targets.get(i)==(spec['target'],spec['negation']),'ECP_TARGET')
@@ -78,7 +94,7 @@ def verify():
             require({'Task.regression','Task.joint','Task.negation'}<=set(k['targets']),'ECP_RESERVE_ADMISSION')
         require(v==reference(j,dom,raw),'ECP_REPROJECTION')
     else:
-        require(dom['entry'] in raw['programs'] and ({'RT':'0.6.6','WQ':'0.8.9','CT':'0.8.10','VEST':'0.6.12','ROLL':roll.COMPILER,'CJX':'0.8.10+commit.fc410830','SR':'0.5.16'}.get(family,'0.7.6')) in raw['compiler'],'EXECUTABLE_REFERENCE')
+        require(dom['entry'] in raw['programs'] and ({'RT':'0.6.6','WQ':'0.8.9','CT':'0.8.10','VEST':'0.6.12','VPR':'0.6.12','ROLL':roll.COMPILER,'CJX':'0.8.10+commit.fc410830','SR':'0.5.16'}.get(family,'0.7.6')) in raw['compiler'],'EXECUTABLE_REFERENCE')
     if family=='YRD':
         if i=='YRD-CAP':
             parent=metadata('YRD-GRID')
@@ -135,6 +151,15 @@ def verify():
         from refs.OCX.window import verify_window
         verify_window(a,dom,raw,v,k,m)
     elif family=='OCX':ocx.verify_release(a,dom,raw,v)
+    if family in ('VPR','OIF','DRB','OPO'):
+        declared=load(C/'obligations.json')[i]
+        required=set(declared['admit'])|({'Task.compose'} if a.get('decomposition') else set())
+        if m['phase']!='ADMIT':required.update(declared['final'])
+        require(required<=set(k['targets']),'PORTFOLIO_TARGETS')
+    if family=='VPR':
+        require(i=='VPR-FREE' and spec['target']=='VPR.frontier' and
+                spec['negation']=='VPR.failure' and a['goal']=='PROVE','VPR_GOAL')
+        require(v==reference(j,dom,raw),'VPR_FULL_REPLAY')
     if family=='VEST':
         vest_diff.check_sources(dom,raw)
         require(vest_diff.coverage(v['rows'],v['expected'])==v['coverage'],'VEST_OBSERVED')
@@ -274,13 +299,21 @@ def build():
     pins={x['path']:x['digest'] for x in m['paths']}
     source=spec['sources_digest'];witness=h(v['mandatory'])
     if j['family']=='ECP':ref=ecp.vector_reference(source,raw,dom,pins)
+    elif j['family']=='OPO':ref=opo.vector_reference(source,raw,dom,pins)
+    elif j['family']=='DRB':ref=drb.vector_reference(source,raw,dom,pins)
+    elif j['family']=='OIF':
+        family_files=[(p,v) for p,v in sorted(pins.items()) if p.startswith('control/refs/OIF/')]
+        ref=dict(mode='VECTORS',source_digest=source,artifact_digest=h(raw['programs']),
+                 fixture_digest=h([raw['files']['OIF/known.json'],raw['source']]),evm_fork=None,
+                 reference_entry=dom['entry'],build_lock=h(family_files),
+                 vector_provenance=h([source,raw['files'],raw['source'],raw['compiler'],pins['control/diff.py']]))
     else:ref={'mode':'BYTECODE','source_digest':source,'artifact_digest':h(raw['programs']),'build_lock':pins['control/refs/package-lock.json'],'fixture_digest':h(raw['setup']),'evm_fork':raw['fork'],'reference_entry':dom['entry'],'vector_provenance':None}
     if j['family']=='VE':ref['build_lock']=ve.build_lock(pins)
     if j['family']=='CJX':
         ref['build_lock']=h([ref['build_lock'],pins['control/refs/cjx/solc-lock.json'],raw['files']['solc-linux-amd64']])
     strata=[dict(id=name,min_in_scope=32,obligations=[name,'JOINT'] if name!='REVERT' or j['family'] in ['ST','LQ','YRD','CT','VEST','RP','ROLL','CJX','VE','SR','DVS'] else ['CONTROL','JOINT']) for name in pol['mandatory']]
     mutations=[dict(id=z[0],field=dom['observations'][z[2]],trigger_vector=z[3],expected=sr.SR_TYPES[z[0]] if j['family']=='SR' else 'STATE') for z in v['mutations']]
-    harness=[(path,val) for path,val in sorted(pins.items()) if path.startswith('control/refs/') or path in {'control/diff.py','control/diff_extra.py','control/LP_diff.py','control/wq_decode.py','control/ct_projection.py','control/vest_diff.py','control/rp_projection.py','control/ecp_diff.py','control/cjx_diff.py','control/sr_projection.py'}]
+    harness=[(path,val) for path,val in sorted(pins.items()) if path.startswith('control/refs/') or path in {'control/diff.py','control/diff_extra.py','control/LP_diff.py','control/wq_decode.py','control/ct_projection.py','control/vest_diff.py','control/rp_projection.py','control/ecp_diff.py','control/cjx_diff.py','control/sr_projection.py','control/vpr_diff.py','control/drb_diff.py'}]
     if j['family']=='YRD':
         yrd_locks=['control/toolchain/yrd/'+file for file in yrd.LOCKS]
         ref['build_lock']=h([(p,pins[p]) for p in ['control/refs/package-lock.json']+yrd_locks])
@@ -292,6 +325,11 @@ def build():
            compared_field_digest=h([dom['observations'],spec['economic_endpoint']]),behavior_partition_digest=h(dom['controls']),projection_bijection='Task.trace0',exclusions=[],
            strata=strata,mutants=mutations,max_mismatch=0,regression_set_digest=h(m['regressions']),retained_set_digest=h(m['priorSeeds']),agreement='Task.trace0')
     if j['family']=='ECP':ecp.manifest(d)
+    if j['family']=='OPO':opo.manifest(d)
+    if j['family']=='DRB':drb.manifest(d)
+    if j['family']=='OIF':
+        for item,tag in zip(strata,('INVALID','BILL_BREACH','GAP_BREACH','FULL_COVER'),strict=True):
+            item['obligations'].append(tag)
     check('diff',d)
     core=h({x:y for x,y in d.items() if x not in {'seed_commit','regression_set_digest','retained_set_digest'}})
     sub=dict(schema='subject/2',task=m['ticket'],claim=spec['claim'],root=m['root'],epoch='wave-'+str(m['wave']),attempt=m['attempt'],phase=m['phase'],

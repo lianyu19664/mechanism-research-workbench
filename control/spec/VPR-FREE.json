@@ -1,0 +1,144 @@
+{
+  "schema": "claim/2",
+  "claim": "VPR-FREE@1",
+  "root": "ROOT-VPR",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "初存 100 E、锁 1000 P。自首个季度末起持续锁定至多 L 个 P，365 天前一秒累计到账至少 49 C。允许任意领取和全退，额外正额存款至多一至四次时最低整数 L 各是多少？",
+  "economic_endpoint": {
+    "actor": "VestingHolder",
+    "asset": "ClaimableToken",
+    "event": "WalletInflow",
+    "usability": "LEDGER_ONLY",
+    "horizon": "BeforeMaturity",
+    "comparator": "DepositBudget",
+    "minimum_effect": "1",
+    "unit": "Atom"
+  },
+  "primary_anchor": {
+    "source_id": "VEST01",
+    "uri": "https://raw.githubusercontent.com/gmx-io/gmx-contracts/fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8/contracts/staking/Vester.sol",
+    "version": "GMX Vester fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8",
+    "locator": "contracts/staking/Vester.sol",
+    "raw_sha256": "5f234f5988b82dc677426cb547f011fd555db11f0e21076ab0f5449798d68fdd",
+    "kind": "CODE"
+  },
+  "sources_digest": "007ca89f45317d77fffc24c6bacf4f98d4dfe4f041459ef5785522f28d74a1aa",
+  "model_digest": "52956ecd5aefe10290827d0d8f844ff950656dda8cf973de146c083398a32e16",
+  "domain_digest": "cce47712ca18738cab24261fe8a382ac2101f7c3153ddeac917510219d90c17c",
+  "typed_ir_digest": "7e13b881d0202636bec4000a5d5ea85070090f83301330d39ff0a67170700d63",
+  "quantifier_digest": "1af7a477ce49c2ab8cb3fad0e9a9a9d61257f2775844565014fbb6f0d63b9c21",
+  "visibility_digest": "2c83c5e8452e41a51cd3c22f5905d52f7bab5e93e49859a36773bb12408afe3b",
+  "unit_clock_digest": "4c8f7d7ac7e38b58328afcb56f7bda7cabde4bf76c610afd3291150d450a264c",
+  "step": "VPR.step",
+  "entry": "VPR.admissible",
+  "target": "VPR.frontier",
+  "negation": "VPR.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "VPR.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "E、C、P 按 10⁻¹⁸ 原子，L 为整份 P，时间为秒。观测按十亿原子分商余。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "VPR.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "E、C、P 按 10⁻¹⁸ 原子，L 为整份 P，时间为秒。观测按十亿原子分商余。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "VPR.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "E、C、P 按 10⁻¹⁸ 原子，L 为整份 P，时间为秒。观测按十亿原子分商余。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "VPR.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "E、C、P 按 10⁻¹⁸ 原子，L 为整份 P，时间为秒。观测按十亿原子分商余。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "VPR.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "E、C、P 按 10⁻¹⁸ 原子，L 为整份 P，时间为秒。观测按十亿原子分商余。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "predicate": "VPR.SCOPE6",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "E、C、P 按 10⁻¹⁸ 原子，L 为整份 P，时间为秒。观测按十亿原子分商余。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S7",
+      "predicate": "VPR.SCOPE7",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "E、C、P 按 10⁻¹⁸ 原子，L 为整份 P，时间为秒。观测按十亿原子分商余。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "VPR.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "E、C、P 按 10⁻¹⁸ 原子，L 为整份 P，时间为秒。观测按十亿原子分商余。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "VPR.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "E、C、P 按 10⁻¹⁸ 原子，L 为整份 P，时间为秒。观测按十亿原子分商余。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "VPR.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "E、C、P 按 10⁻¹⁸ 原子，L 为整份 P，时间为秒。观测按十亿原子分商余。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "ba23a69fab78fd060827da456d41b64fe75d63e7ee7d89ea3426d8080763177b",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "54988133d52ad353ad6e3ff4312fcaec3fa05ee3d3f89fbfac52203d73b50be3",
+  "payoff_bridge_digest": "cbb23e2d30ed796ee68e056afa15564b51f4e995287ec6b75b845ba7ef992a59",
+  "budget": {
+    "root": "ROOT-VPR",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

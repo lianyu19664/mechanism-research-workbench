@@ -854,5 +854,76 @@
       "Task.kink": "∀ h : Int, ∀ q x : Nat, Routing.optimum 1000 968 h q x ↔ (q = 235 ∧ x = 235 ∧ h ≤ 5288) ∨ (q = 351 ∧ x = 200 ∧ 5288 ≤ h)",
       "Task.triple": "∀ q x : Nat, Routing.optimum 115 111 571 q x ↔ (q = 235 ∧ x = 235) ∨ (q = 350 ∧ x = 0) ∨ (q = 351 ∧ x = 200)"
     }
+  },
+  "OPO-EDGE": {
+    "admit": {
+      "Task.admit": "Opo.admissible",
+      "Task.negation": "Opo.failure ↔ ¬ Opo.law",
+      "Task.tiers": "∀ o : Opo.Sell, Opo.legal o ↔ o.tick ≤ 5 ∧ ((o.qty = 999 ∧ o.tick = 5) ∨ o.qty = 1000)",
+      "Task.receipts": "Opo.step 2999 51022 = [1000,0,0,999,2,0,998,1,1000,3,999,1,1,9885194910,5194910,1] ∧ Opo.step 2999 51122 = [1000,0,0,999,4,999,0,1,1,0,0,1,1,9885199905,0,1] ∧ Opo.step 2999 51032 = [1000,0,0,999,2,0,998,1,1,0,0,1000,1,0,0,0]",
+      "Task.settlement": "∀ h n : Nat, Opo.cash h n = (9905 * min h n + 9900 * (n - h)) * 999",
+      "Task.expiry": "∀ (h wallet t d : Nat) (o : Opo.Sell), Opo.legal o → o.qty ≤ wallet → (Opo.fires h t d o ↔ Opo.code h 1 wallet o = 2 ∧ t ≤ d)"
+    },
+    "final": {
+      "Task.books": "∀ o : Opo.Sell, Opo.legal o → (Opo.fill 998 1 o ≤ 998 ∨ (o.qty = 1000 ∧ o.tick = 0 ∧ o.fok = false ∧ Opo.fill 999 1 o = 1000)) ∧ (Opo.fill 999 1 o = 0 → Opo.fill 998 1 o = 0) ∧ (o.qty = 1000 → Opo.fill 998 1 o = 0 → Opo.fill 999 1 o = 0 ∨ Opo.fill 999 1 o = 1000)",
+      "Task.fixedEdge": "∀ x : Nat, Opo.fixed x ↔ x ≤ 9875304810",
+      "Task.single": "∀ os : List Opo.Sell, Opo.reserve os ≤ 1000 → (∀ o ∈ os, Opo.legal o) → os = [] ∨ ∃ o, os = [o]",
+      "Task.parallelEdge": "∀ x : Nat, Opo.parallel x ↔ Opo.fixed x",
+      "Task.idle": "∀ (c t d x : Nat) (o r : Opo.Sell), Opo.legal o → Opo.twoStage c t d x o r → ¬ Opo.fires 998 t d o → Opo.fixed x",
+      "Task.selection": "∀ c t d x : Nat, Opo.selection c t d x",
+      "Task.autoEdge": "∀ c t d x : Nat, Opo.autoSale c t d x ↔ Opo.fixed x",
+      "Task.retryEdge": "∀ c t d x : Nat, Opo.selection c t d x ∧ (Opo.retry c t d x ↔ x ≤ 9875304810 ∨ (t ≤ d ∧ x + c ≤ 9885194910))",
+      "Task.prove": "Opo.law"
+    }
+  },
+  "DRB-HEDGE": {
+    "admit": {
+      "Task.admit": "Drb.admissible",
+      "Task.negation": "Drb.failure ↔ ¬ Drb.frontier"
+    },
+    "final": {
+      "Task.reduce": "∀ x : Drb.Book, Drb.replica x → Drb.shape x",
+      "Task.lower": "∀ (q : Bool) (x : Drb.Book) (a : Int), Drb.shape x → Drb.fits q x a → Drb.base q x ≤ a",
+      "Task.replicate": "∀ (q l : Bool) (d : Int), Drb.access l (Drb.pick q l d) ∧ Drb.replica (Drb.pick q l d)",
+      "Task.upper": "∀ (q l : Bool) (d a : Int), Drb.price q l d ≤ a → Drb.fits q (Drb.pick q l d) (a - Drb.extra (Drb.pick q l d) d)",
+      "Task.prove": "Drb.frontier"
+    }
+  },
+  "VPR-FREE": {
+    "admit": {
+      "Task.admit": "VPR.admissible",
+      "Task.deadline": "(VPR.step 1 320).take 4 = [31535999,680,320,0] ∧ (VPR.step 13 320).take 4 = [31536000,680,320,1]",
+      "Task.negation": "VPR.failure ↔ ¬ VPR.frontier"
+    },
+    "final": {
+      "Task.accrual": "∀ (x : Nat) (ts : List Nat), VPR.release x ts * VPR.D ≤ x * VPR.ticks ts",
+      "Task.leg": "∀ (stock m k : Nat) (s : VPR.State) (p : VPR.Leg), VPR.good stock m s p = true → m ≤ k → (VPR.nextS s p).paid * VPR.D ≤ s.paid * VPR.D + stock * VPR.span p ∧ (k + (VPR.nextS s p).paid) * VPR.D ≤ (k+s.paid) * (VPR.D+VPR.span p)",
+      "Task.past": "∀ (xs : List VPR.Leg) (s : VPR.State), VPR.valid (100*VPR.U) (100*VPR.U) s xs = true → (VPR.run s xs).paid*VPR.D ≤ s.paid*VPR.D + (100*VPR.U)*VPR.elapsed xs",
+      "Task.join": "∀ k x y r u v : Nat, (k+y)*VPR.D ≤ (k+x)*r → (k+x)*u ≤ k*v → (k+y)*(u*VPR.D) ≤ k*(v*r)",
+      "Task.pack": "∀ n L : Nat, VPR.works n L → L < VPR.cut n → VPR.Box n",
+      "Task.pair": "∀ a b : Nat, 4*(a*b) ≤ (a+b)*(a+b)",
+      "Task.quad": "∀ a b c d t : Nat, a+b+c+d ≤ 4*t → a*b*c*d ≤ t*t*t*t",
+      "Task.cube": "∀ a b c t : Nat, a+b+c ≤ t → 0 < t → 27*(a*b*c) ≤ t*t*t",
+      "Task.power": "∀ a b c d t : Nat, a+b+c+d ≤ t → 256*(a*b*c*d) ≤ t*t*t*t",
+      "Task.slope": "∀ x y k e : Nat, x ≤ k → y ≤ k → x ≤ y+e → x*x ≤ y*y + 2*k*e ∧ x*x*x ≤ y*y*y + 3*k*k*e ∧ x*x*x*x ≤ y*y*y*y + 4*k*k*k*e",
+      "Task.ban": "∀ n : Nat, 1 ≤ n → n ≤ 4 → ¬ VPR.Box n",
+      "Task.hit": "∀ n : Nat, 1 ≤ n → n ≤ 4 → VPR.works n (VPR.cut n)",
+      "Task.prove": "VPR.frontier"
+    }
+  },
+  "OIF-PATH": {
+    "admit": {
+      "Task.admit": "IsoPath.admissible",
+      "Task.negation": "IsoPath.failure ↔ ¬ IsoPath.frontier"
+    },
+    "final": {
+      "Task.payment": "∀ a : IsoPath.Tick, IsoPath.valid a → -20 * a.m ≤ IsoPath.pay a ∧ IsoPath.pay a ≤ 20 * a.m ∧ -202800 ≤ IsoPath.pay a ∧ IsoPath.pay a ≤ 202800",
+      "Task.extremes": "∀ x y : Nat, ∀ a b c : IsoPath.Tick, (0 < IsoPath.gaps (IsoPath.long x) a b c 9860 ∧ 0 < IsoPath.gaps (IsoPath.short y) a b c 10140) ↔ ∀ m : Int, IsoPath.band m → 0 < IsoPath.gaps (IsoPath.long x) a b c m ∧ 0 < IsoPath.gaps (IsoPath.short y) a b c m",
+      "Task.billReserve": "∀ x y : Nat, 243701 ≤ x → 261901 ≤ y → ∀ a b c d : IsoPath.Tick, IsoPath.legal a b c d → 0 < IsoPath.bills (IsoPath.long x) a b c d ∧ 0 < IsoPath.bills (IsoPath.short y) a b c d",
+      "Task.gapReserve": "∀ x y : Nat, 249301 ≤ x → 261901 ≤ y → ∀ a b c d : IsoPath.Tick, IsoPath.legal a b c d → ∀ m : Int, IsoPath.band m → 0 < IsoPath.gaps (IsoPath.long x) a b c m ∧ 0 < IsoPath.gaps (IsoPath.short y) a b c m",
+      "Task.billFloor": "∀ w : Bool, ∀ x y : Nat, IsoPath.covered w x y → 243701 ≤ x ∧ 261901 ≤ y",
+      "Task.gapFloor": "∀ x y : Nat, IsoPath.covered true x y → 249301 ≤ x",
+      "Task.prove": "IsoPath.frontier"
+    }
   }
 }
