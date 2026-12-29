@@ -46,6 +46,8 @@ def expected_links(r):
     }
     if r["phase"] != "ADMIT":
         links["proof"] = candidate + "Proof.lean"
+    if r.get("archive_commit") is not None:
+        links["archive"] = REPO + "/tree/" + str(r["archive_commit"]) + "/evidence"
     return links
 
 
@@ -76,6 +78,9 @@ def check(doc):
                 and matches(r"[0-9]+", r["run"]), "IDENTITY " + rid)
         require(all(matches(r"[0-9a-f]{40}", r[k]) for k in ("baseline", "head")), "COMMIT " + rid)
         require(all(matches(r"[0-9a-f]{64}", r[k]) for k in HASHES), "DIGEST " + rid)
+        if r.get("archive_commit") is not None:
+            require(matches(r"[0-9a-f]{40}", r["archive_commit"]) and
+                    r["archive_commit"] not in (r["baseline"], r["head"]), "ARCHIVE_PIN " + rid)
         require(r["links"] == expected_links(r), "PERMALINK " + rid)
         require(r["phase"] in GOALS and GOALS[r["phase"]] == r["polarity"] and
                 r["variant"] == "NORMAL" and r["job_state"] == "ALL_GREEN" and
@@ -119,6 +124,9 @@ def check(doc):
         for key in SETS:
             require(isinstance(doc[key], list) and type(counts[key]) is int and
                     len(doc[key]) == counts[key], "COUNT_" + key)
+        if "archived" in counts:
+            pins = [r["archive_commit"] for r in doc["proofs"] + doc["withdrawn"] if r.get("archive_commit") is not None]
+            require(len(pins) == len(set(pins)) == counts["archived"], "ARCHIVE_PINS")
         for kind in GOALS.values():
             require(counts[kind.lower()] == summary["activeByPolarity"].get(kind, 0), "COUNT_" + kind)
         require(sum(counts[k.lower()] for k in GOALS.values()) == counts["proofs"], "ACTIVE_TOTAL")

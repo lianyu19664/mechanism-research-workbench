@@ -19,3 +19,23 @@ GitHub 保存实现、输入、证明及证据工件，Cloudflare Worker 负责�
 所有向量均为合成场景。ST 使用固定 Staker 合约与模拟 NFT、恒定流动性和奖励代币。LQ 使用 Aave 指定源码的清算比例与最低余额守卫，限整数偿还网格。PF 保留上游资金费函数体，环境为两段各整日的固定条件。RT 以 V2 计价库配合合成的容量与固定成本。每条结论的范围都受 `control/bindings` 约束。完整实施状态以线上工作台为准，`design` 目录中的原始设计及演示收据不作为正式结果。
 
 预算字段记录保守核销的 token 配额和各作业运行秒数。账单未由代理自行声明。代理对外部条件的独立审查封存在候选中，七个角色的程序检查以独立的签名密钥签收。单线程先行验收只使用程序审核。
+
+## 在线核对
+
+[全量登记簿](https://mech-research-workbench.38bexosol7mxms5a.workers.dev/api/state?archive=1) 包括全部有效与已撤回结果。每条记录都保留执行时的基线、候选提交和核销状态。归档完成后，`links.archive` 固定到独立证据提交，包含工作流附件和清单。`counts.archived` 统计已通过登记服务复查的归档数。检查收据绑定、引用、队列与图谱的一致性可运行以下命令。
+
+```sh
+curl --fail --silent --show-error 'https://mech-research-workbench.38bexosol7mxms5a.workers.dev/api/state?archive=1' | python3 ops/check_archive.py
+node ops/check-ui.mjs --all-evidence
+```
+
+第二条命令使用 Node.js 22 及 Chrome，逐条读取公开证据接口，并比对桌面和窄屏页面。两者仅读取登记结果。Lean 编译、内核检查和参考差分均由 GitHub Actions 执行。
+
+## 线索与研究范围
+
+`FORMALIZES` 边记录原始线索如何成为范围更窄的可检验命题。已核销题目的依赖关系与原始题面都保留在各自的执行基线。策略指令只调整后续研究的排序。涉及范围、假设或目标变化时，使用新的题号。
+
+- `BA-FAIR` 采用固定 CoW 规则的 Solidity 特化，考察中选报价。原始规则位置见 [来源锁](control/refs/BA.lock.json)。
+- `WQ-CLIP` 采用 Lido 已终结提款队列的双请求情形，衡量可领权，未覆盖实际转账。
+- `LP-JOINT` 比较四个独立的 SwapMath 报价步。手续费上界不代表 LP 仓位实际可提取的金额。
+- `LQ-EDGE`、`PF-BOUND`、`RT-FEES` 与 `ST-CASH` 沿用各自父题的参考轨迹，并在新限定条件下检验边界。外部成交、融资和定价条件见各题的 [绑定文件](control/bindings)。
