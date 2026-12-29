@@ -99,6 +99,13 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
 .relations .ancestry{font-size:12px;color:var(--muted)}
 .further .relations{border:0;margin:0;padding-top:7px}
 .further summary{padding-block:4px}
+#composition{margin-top:16px;padding-top:4px;border-top:1px solid var(--line)}
+#composition h4{font-size:14px;margin:12px 0 5px}
+#composition ol,#composition ul{padding-left:21px;margin:8px 0}
+#composition li{margin:8px 0;font-size:13px}
+#composition ol code{display:inline-block;max-width:100%;padding:1px 5px;background:#1c2937;border-radius:4px;color:var(--blue)}
+#composition .bridge{color:var(--fg)}
+#composition>small{display:block;margin-top:6px}
 #node .row{align-items:baseline}
 #node .row small{overflow-wrap:anywhere}
 #node .row code{word-break:break-all}
@@ -172,6 +179,21 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
 }
 #pendingDirections{font-size:12px;color:var(--muted);margin-top:12px;overflow-wrap:anywhere}#pendingDirections .row{border-top:1px solid var(--line);padding-top:8px}#pendingDirections button{flex-shrink:0}.digest summary{cursor:pointer;font-size:13px;color:var(--blue);margin-top:9px}.digest p,.digest summary,.digest span{overflow-wrap:anywhere}.digest b{color:var(--fg)}.digest .mono{display:block}
 
+#decisionList{max-height:clamp(240px,34vh,360px);overflow-wrap:anywhere}
+#decisionList .decisionMeta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;margin:0}
+.decisionMeta .label{margin-left:auto}
+#decisionList h3{font-size:15px}
+#decisionList p{color:var(--fg);margin-bottom:5px}
+#assessment{border-left:3px solid #677e97;background:#162231;border-radius:0 8px 8px 0;margin:14px 0;padding:12px}
+#assessment h4{font-size:12px;font-weight:500;color:var(--muted);margin:0 0 4px}
+#assessment strong{font-size:14px}
+#assessment .group{margin-left:8px}
+#assessment .reason{color:var(--fg)}
+#assessment p{margin:5px 0}
+#strategyPanel>details>summary,#digestPanel>summary{cursor:pointer;padding:12px 18px;font-size:15px}
+#strategyPanel>details[open]>summary,#digestPanel[open]>summary{border-bottom:1px solid var(--line)}
+#strategyPanel summary:focus-visible,#digestPanel summary:focus-visible{outline:2px solid var(--cyan);outline-offset:-3px}
+@media(max-width:950px){#decisionPanel{order:0}#decisionList{max-height:34svh}}
 #strategyPanel .digest{max-height:520px}
 #strategyPanel .digest .verified{margin:10px 0;color:var(--fg);border-left:2px solid var(--cyan);padding-left:10px}
 #strategyPanel .digest article>div.proposal{padding:10px 12px;background:#292621;color:var(--gold);border-radius:8px}
@@ -241,6 +263,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
  <div class="h"><button id="archiveToggle" aria-pressed="false">读取完整档案</button>
  <a id="archiveSave" href="/api/state?archive=1" download="mechanism-archive.json">下载完整 JSON ↓</a></div>
  <div id="archiveState" role="status" aria-live="polite"></div>
+ <small id="runStageNote">在途按工作台登记阶段统计。待绑定的任务可能仍在 GitHub 排队，绑定后进入验证阶段。实时排队与执行状态请查看对应的 Actions 运行。</small>
 </div>
 <div id="evidenceTools" hidden>
  <label for="evidenceFilter">问题族与研究目标</label>
@@ -252,9 +275,13 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
 <div id="records" class="scroller" role="region" aria-label="证据与队列记录"></div></section>
 <section id="ledgerPanel" class="panel"><div class="h"><h2>资源账本</h2><small>同一问题族共享额度</small></div><div id="budget" class="scroller"></div></section>
 </div><aside class="stack">
+<section id="decisionPanel" class="panel" hidden aria-labelledby="decisionTitle">
+ <div class="h wrap"><h2 id="decisionTitle">有独立决策价值的核销结果</h2><small id="decisionCount" role="status"></small></div>
+ <div class="digest scroller" id="decisionList"></div>
+</section>
 <section id="detailPanel" class="panel"><div class="h wrap"><h2>节点详情</h2><span id="nodebadge"></span><button id="returnMap">返回图谱</button></div><div class="details pad" id="node"></div></section>
-<section id="strategyPanel" class="panel" hidden aria-labelledby="strategyTitle"><div class="h wrap"><h2 id="strategyTitle">战略简报</h2><small>事实与待检验假说分列</small></div><div id="withdrawals" class="pad sub" hidden aria-live="polite"></div><div class="digest scroller" id="strategyCards"></div></section>
-<section id="digestPanel" class="panel"><div class="h"><h2>逐题核销记录</h2><small>保留原始简报与下一步</small></div><div class="digest scroller" id="digests"></div></section>
+<section id="strategyPanel" class="panel" hidden aria-labelledby="strategyTitle"><div id="withdrawals" class="pad sub" hidden aria-live="polite"></div><details><summary id="strategyTitle">按问题族查看证据与假说</summary><div class="digest scroller" id="strategyCards"></div></details></section>
+<details id="digestPanel" class="panel"><summary>全部逐题核销记录</summary><div class="digest scroller" id="digests"></div></details>
 <details id="leadsPanel" class="panel" hidden><summary>发现线索<small id="leadCount"></small></summary><div class="digest scroller" id="leads"></div></details>
 <section id="directionPanel" class="panel"><div class="h"><h2>研究方向</h2><span class="sub" id="mode">只读</span></div>
 <div class="pad"><p class="sub">只调整下一轮的研究优先级。已冻结的条件和结果保持原样。</p><textarea id="note" maxlength="280" placeholder="例如，优先研究第三方提前退出对奖励下限的影响。" aria-label="战略方向"></textarea>
@@ -267,10 +294,11 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
 let data=@@DATA@@,chosen='ST',tab='远程运行',flt='全部',owner=false,waiting=false
 const repo='https://github.com/lianyu19664/mechanism-research-workbench',el=x=>document.getElementById(x),fmt=n=>Number(n).toLocaleString('zh-CN')
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const color={PROVED:'c',REFUTED:'g',ADMITTED:'b',READY:'',OPEN:'r',CONFLICT:'r',RUNNING:'b',PENDING:'b',QUEUED:'b',CERTIFIED:'c',FAILED:'r',EXPIRED:'r'}
-const status={LINKED:'已关联',READMIT:'待再准入',PROVED:'已证明',REFUTED:'已证伪',ADMITTED:'已准入',READY:'待研究',OPEN:'未决',CONFLICT:'冲突',RUNNING:'验证中',PENDING:'待核销',QUEUED:'排队中',CERTIFIED:'已核销',FAILED:'已拒收',EXPIRED:'已超时',REPLAYED:'重放通过',DONE:'完成',DEPENDENCY:'待上游',REPAIR:'待修复',LEASED:'已派发'}
+const color={PROVED:'c',REFUTED:'g',ADMITTED:'b',READY:'',OPEN:'r',CONFLICT:'r',RUNNING:'b',PENDING:'b',QUEUED:'b',BACKLOG:'b',CERTIFIED:'c',FAILED:'r',EXPIRED:'r'}
+const status={LINKED:'已关联',READMIT:'待再准入',PROVED:'已证明',REFUTED:'已证伪',ADMITTED:'已准入',READY:'待研究',OPEN:'未决',CONFLICT:'冲突',RUNNING:'验证阶段',PENDING:'待核销',QUEUED:'待绑定',BACKLOG:'排队中',CERTIFIED:'已核销',FAILED:'已拒收',EXPIRED:'已超时',REPLAYED:'重放通过',DONE:'完成',DEPENDENCY:'待上游',REPAIR:'待修复',LEASED:'已预留'}
 const tag=x=>'<span class="label '+(color[x]||'')+'">'+esc(status[x]||x)+'</span>',empty=s=>'<div class="empty">'+esc(s)+'</div>'
-const active=r=>!r.finished&&!['FAILED','CERTIFIED','EXPIRED','CONFLICT'].includes(r.state)
+const stages=['QUEUED','RUNNING','PENDING']
+const active=r=>!r.finished&&stages.includes(r.state)
 const time=x=>new Date(x*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
 const run=id=>id?'<a target="_blank" rel="noopener" href="'+repo+'/actions/runs/'+esc(id)+'">#'+esc(id)+'</a>':'—'
 const pick=id=>'<button data-pick="'+esc(id)+'">'+esc(id)+'</button>'
@@ -295,9 +323,13 @@ const normalize=x=>String(x).normalize('NFKC').toLowerCase()
 const zooms=[.7,.85,1,1.15,1.3,1.5]
 let mode='graph',zoomStep=2,visible=[],matches=[],graphCache='',model,rover='',graphFrame=0
 function graphIndex(){
- const running=new Set(data.runs.filter(r=>r.variant==='NORMAL'&&active(r)).map(r=>r.claim))
+ // The recent runs window can be smaller than the in-flight population.
+ // tracking includes every in-flight reservation plus historical rows.
+ const tracked=data.tracking?.filter(active)
+ const current=tracked?.length===data.counts.busy?tracked:data.runs.filter(active)
+ const running=new Map(current.filter(r=>r.variant==='NORMAL').map(r=>[r.claim,r.state]))
  const rows=data.nodes.map((n,i)=>{
-  const display=running.has(n.id)&&!isFinal(n)&&n.stage!=='CONFLICT'?'RUNNING':staleAdmission(n)?'READMIT':n.stage
+  const display=running.has(n.id)&&!isFinal(n)&&n.stage!=='CONFLICT'?running.get(n.id):staleAdmission(n)?'READMIT':n.stage
   return {...n,i,display,parents:[],children:[],search:normalize([n.id,n.root,n.title,n.anchor,n.scope,n.question,status[display]].join(' '))}
  })
  const byId=new Map(rows.map(n=>[n.id,n])),roots=new Map(),values=new Map(),links=[]
@@ -312,8 +344,9 @@ function graphIndex(){
   if(!values.has(p.claim))values.set(p.claim,[])
   values.get(p.claim).push(p)
  }
- model={snapshot:data,rows,byId,links,invalid,values,outcomes:new Map(allResults().map(p=>[p.id,p]))}
+ model={snapshot:data,current,rows,byId,links,invalid,values,outcomes:new Map(allResults().map(p=>[p.id,p]))}
  indexEvidence()
+ indexAssessments()
  const select=el('family'),family=select.value
  const opts=[...roots].sort(([a],[b])=>String(a).localeCompare(String(b))).map(([id,size])=>'<option value="'+esc(id)+'">'+esc(String(id).replace(/^ROOT-/,''))+' · '+fmt(size)+'</option>')
  const html='<option value="">全部问题族</option>'+opts.join('')
@@ -323,7 +356,7 @@ function graphIndex(){
  const closed=rows.filter(isFinal).length
  const percent=rows.length?Math.round(closed*1000/rows.length)/10:0
  el('outcome').textContent='已得结论 '+fmt(closed)+' / '+fmt(rows.length)+'  ·  '+percent+'%'
- el('outcomeLegend').innerHTML=[['c','证明'],['g','证伪'],['b','验证中或准入'],['r','未决或冲突'],['linked','已关联'],['other','待启动']].filter(([k])=>totals[k]>0).map(([k,t])=>'<span class="'+k+'">'+t+' '+fmt(totals[k])+'</span>').join('　')
+ el('outcomeLegend').innerHTML=[['c','证明'],['g','证伪'],['b','在途或已准入'],['r','未决或冲突'],['linked','已关联'],['other','待启动']].filter(([k])=>totals[k]>0).map(([k,t])=>'<span class="'+k+'">'+t+' '+fmt(totals[k])+'</span>').join('　')
  let x=0,s=''
  for(const [key,count] of Object.entries(totals)){
   if(count)s+='<rect x="'+x+'" width="'+count+'" height="1" fill="'+(tones[key]||'#384a61')+'"/>'
@@ -334,7 +367,7 @@ function graphIndex(){
 function filterGraph(context=mode==='graph'&&!model.invalid){
  const terms=normalize(el('findClaim').value).trim().split(/\s+/).filter(Boolean)
  const family=el('family').value
- const live=n=>n.display==='RUNNING'||n.display==='ADMITTED'||n.display==='PENDING'
+ const live=n=>stages.includes(n.display)||n.display==='ADMITTED'
  matches=model.rows.filter(n=>(!family||n.root===family)&&terms.every(t=>n.search.includes(t))&&
   (flt==='全部'||(flt==='已验证'?isFinal(n):flt==='进行中'?live(n):!isFinal(n)&&n.stage!=='LINKED')))
  const hits=new Set(matches.map(n=>n.id)),keep=new Set(hits)
@@ -849,6 +882,48 @@ function evidenceRows(items,key){
  return rows
 }
 const detail=(k,v)=>'<div class="row"><span>'+esc(k)+'</span><small>'+v+'</small></div>'
+// The Worker publishes only routes in scope for this snapshot. Never attach a
+// current route to a result from another baseline, a replay or a withdrawn ID.
+function decomposition(n,r){
+ if(!Array.isArray(data.decompositions))return ''
+ const rows=data.decompositions.filter(x=>x?.claim===n.id),d=rows[0]
+ const c=data.catalog?.find(x=>x.id===n.id),base=data.baseline
+ const text=x=>typeof x==='string'&&x.trim().length>0
+ const target={PROVE:'Task.prove',REFUTE:'Task.refute'}[c?.goal]
+ if(rows.length!==1||!c?.live||!target||n.root!==c.root||n.spec_digest!==c.spec_digest||
+    !/^[a-f0-9]{40}$/.test(base)||d.mode!=='COMPOSE'||d.compose!=='Task.compose'||d.target!==target||
+    !/^[a-f0-9]{64}$/.test(d.route_digest)||d.baseline!=null&&d.baseline!==base||
+    [c,n].some(v=>v.route_digest!=null&&v.route_digest!==d.route_digest))return ''
+ const bound=v=>v?.active===1&&v.claim===n.id&&v.baseline===base&&v.spec_digest===c.spec_digest&&
+  v.scope===n.scope&&v.state==='CERTIFIED'&&v.roles===7&&v.mismatch===0&&!v.issues?.length&&
+  (v.route_digest==null||v.route_digest===d.route_digest)
+ const a=model.outcomes.get(n.admitted)
+ if(r){
+  if(!bound(r)||!bound(a)||a.polarity!=='ADMITTED'||a.phase!=='ADMIT'||n.admission_current!==1)return ''
+  if(r.id!==a.id&&(r.id!==n.result_id||r.polarity!==n.stage||r.phase!==c.goal||
+     r.polarity!==(c.goal==='PROVE'?'PROVED':'REFUTED')||!r.prior||r.prior!==a.subject_hash||r.core_hash!==a.core_hash))return ''
+ }else if(n.stage!=='READY'||n.result_id||n.admitted)return ''
+ if(!Array.isArray(d.branches)||!d.branches.length||!d.branches.every(b=>text(b?.id)&&text(b.label)&&
+    b.back==='ROUTE_ONLY'&&Array.isArray(b.lemmas)&&b.lemmas.length&&b.lemmas.every(k=>text(k)&&/^Task\.[A-Za-z_][A-Za-z0-9_']*$/.test(k)))||
+    new Set(d.branches.map(b=>b.id)).size!==d.branches.length||!Array.isArray(d.basis))return ''
+ const basis=d.basis.map(b=>{
+  if(!text(b?.title)||!text(b.url)||!text(b.usage))return ''
+  try{const u=new URL(b.url);if(u.protocol!=='https:'||u.username||u.password)return ''}catch{return ''}
+  return '<li><a target="_blank" rel="noopener noreferrer" href="'+esc(b.url)+'">'+esc(b.title)+'</a><p>'+esc(b.usage)+'</p></li>'
+ }).join('')
+ const stage=r?.polarity||'READY'
+ const wording={READY:'待核销 · 以下为计划采用的引理和合成步骤。',ADMITTED:'已准入 · 本次仅确认分解与合成关系闭合，未核销目标结论。',
+  PROVED:'已证明 · 结论限于本题列明的适用范围。',REFUTED:'已证伪 · 反例限于本题列明的适用范围。'}
+ const groups=d.branches.map(b=>'<li data-branch="'+esc(b.id)+'"><strong>'+esc(b.label)+'</strong><div>'+
+  b.lemmas.map(k=>'<code>'+esc(k)+'</code>').join(' ')+'</div></li>').join('')
+ return '<section id="composition" aria-labelledby="compositionTitle" data-stage="'+stage+'"><h4 id="compositionTitle">命题分解</h4>'+
+  '<p class="verdict '+(color[stage]||'')+'">'+wording[stage]+'</p><ol>'+groups+'</ol>'+
+  '<p class="bridge">合成步骤　<code>Task.compose</code> → <code>'+target+'</code></p>'+
+  '<p class="limit">分支反例只适用于该分支，不能据此判定本题或上游命题为假。</p>'+
+  (basis?'<h4>社区方法与用途</h4><ul>'+basis+'</ul>':'')+
+  '<small>'+linkFile(repo+'/blob/'+base+'/control/routes/'+n.id+'.json','路线文件 · '+base.slice(0,10))+
+  '</small><small>路线摘要 <code>'+d.route_digest+'</code></small></section>'
+}
 function evidence(r){
  const files={spec:'题面',bindings:'适用条件',sources:'源码索引',obligations:'形式义务',admission:'准入证明',proof:'结论证明',model:'模型',vectors:'提交向量',evidence:'证据 JSON'}
  const links=Object.entries(files).map(([key,label])=>linkFile(r.links?.[key],label)).filter(Boolean)
@@ -880,6 +955,55 @@ function archiveBar(){
  msg.className=a.issues.length||(a.full&&!a.complete)?'r':'sub'
  msg.textContent=state+' · 运行 '+shown('runs')+' · 简报 '+shown('digests')+' · 验收 '+shown('controls')
  el('certifiedTotals').textContent='历史核销 '+fmt(c.certified)+' · 当前有效 '+fmt(c.proofs)+'（准入 '+fmt(c.admitted)+'、证明 '+fmt(c.proved)+'、证伪 '+fmt(c.refuted)+'、重放 '+fmt(c.replayed)+'） · 撤回 '+fmt(c.withdrawn)
+}
+const assessmentLabels={KEEP:'有独立决策价值',MERGE:'合并为引理',REDESIGN:'需补机制',DROP:'停止扩展'}
+function indexAssessments(){
+ const assessments=model.assessments=new Map()
+ const fields=['grade','group','reason','question']
+ for(const row of Array.isArray(data.assessments)?data.assessments:[]){
+  const n=model.byId.get(row?.claim)
+  if(!n||!/^([a-f0-9]{64})$/.test(n.spec_digest)||row.spec_digest!==n.spec_digest)continue
+  // Identical repeats are harmless. A conflicting assessment cannot select a result.
+  const prior=assessments.get(n.id)
+  const valid=Object.hasOwn(assessmentLabels,row.grade)&&typeof row.reason==='string'&&row.reason.trim()&&
+   fields.every(k=>row[k]==null||typeof row[k]==='string')&&
+   (prior===undefined||prior&&fields.every(k=>prior[k]===row[k]))
+  assessments.set(n.id,valid?row:null)
+ }
+ const proofs=new Map(),gone=new Set((data.withdrawn||[]).map(r=>r.id))
+ for(const r of data.proofs)proofs.set(r.id,proofs.has(r.id)?null:r)
+ const cases=new Map(data.counterexamples.map(g=>[g.origin,g]))
+ const keep=[]
+ for(const [id,q] of assessments){
+  if(q?.grade!=='KEEP')continue
+  const n=model.byId.get(id),r=proofs.get(n.result_id),a=proofs.get(n.admitted)
+  const valid=v=>v?.claim===id&&v.spec_digest===n.spec_digest&&v.active===1&&!gone.has(v.id)&&
+   v.state==='CERTIFIED'&&v.roles===7&&!v.issues?.length&&v.mismatch===0&&v.verified_at<=data.asof
+  if(!isFinal(n)||!valid(r)||r.polarity!==n.stage||!valid(a)||a.polarity!=='ADMITTED'||
+     r.prior!==a.subject_hash||r.baseline!==a.baseline||r.core_hash!==a.core_hash)continue
+  const g=cases.get(r.id)
+  if(r.polarity==='REFUTED'&&(g?.claim!==id||g.trace_hash!==r.trace_hash))continue
+  keep.push({n,q,r})
+ }
+ keep.sort((a,b)=>b.r.verified_at-a.r.verified_at||a.n.id.localeCompare(b.n.id))
+ const panel=el('decisionPanel'),list=el('decisionList')
+ panel.hidden=![...assessments.values()].some(Boolean)
+ const count=fmt(keep.length)+' 项'
+ if(el('decisionCount').textContent!==count)el('decisionCount').textContent=count
+ const body=keep.map(({n,q,r})=>'<article data-claim="'+esc(n.id)+'"><div class="decisionMeta"><code>'+esc(n.id)+
+  '</code><small>'+esc(q.group)+'</small>'+tag(r.polarity)+'</div><h3>'+linkResult(r.id,q.question||n.title)+'</h3>'+
+  '<p>'+esc(q.reason)+'</p><small>适用范围　'+esc(r.scope)+'</small></article>').join('')||
+  (panel.hidden?'':empty('暂无符合条件的有效证明或反例。'))
+ if(list.lastContent!==body){list.innerHTML=body;list.lastContent=body}
+}
+function assessment(n,r){
+ const q=model.assessments.get(n.id)
+ if(!q||r&&(r.active!==1||r.claim!==n.id||r.spec_digest!==n.spec_digest))return ''
+ return '<section id="assessment" data-grade="'+q.grade+'" aria-labelledby="assessmentTitle">'+
+  '<h4 id="assessmentTitle">决策价值评估</h4><strong>'+assessmentLabels[q.grade]+'</strong>'+
+  (q.group?'<small class="group">'+esc(q.group)+'</small>':'')+
+  '<p class="reason">'+esc(q.reason)+'</p>'+(q.question?'<p class="question">'+esc(q.question)+'</p>':'')+
+  '<small>评估用于研究取舍，不改变核销状态。</small></section>'
 }
 function strategicCards(snapshot){
  const index=(rows,key='id')=>{
@@ -942,11 +1066,12 @@ function render(){
  chosen=n?.id||''
  const matches=model.values.get(chosen)||[]
  const res=explicit||matches.find(v=>v.id===n?.result_id)||matches.find(v=>v.id===n?.admitted)||matches[0]
- const busy=c.busy??data.runs.filter(active).length,done=c.proved??data.nodes.filter(v=>v.stage==='PROVED').length,bad=c.refuted??data.nodes.filter(v=>v.stage==='REFUTED').length
- const metrics=[['研究命题',data.nodes.length,'依赖关系 '+data.links.length,''],['已证明',done,'形式化命题','c'],['已证伪',bad,'完整反例','g'],['在途运行',busy,'并发上限 '+(data.phase===2?8:1),'b'],['待研究',data.queue.filter(v=>!['DONE','OPEN','CONFLICT'].includes(v.state)).length,'待核销 '+(c.pending??data.runs.filter(r=>r.state==='PENDING').length),'']]
+ const busy=c.busy??model.current.length,done=c.proved??data.nodes.filter(v=>v.stage==='PROVED').length,bad=c.refuted??data.nodes.filter(v=>v.stage==='REFUTED').length
+ const breakdown=model.current.length===busy?stages.map(s=>status[s]+' '+fmt(model.current.filter(r=>r.state===s).length)).join(' · '):'阶段明细不全'
+ const metrics=[['研究命题',data.nodes.length,'依赖关系 '+data.links.length,''],['已证明',done,'形式化命题','c'],['已证伪',bad,'完整反例','g'],['在途运行',busy,breakdown,'b'],['待研究',data.queue.filter(v=>!['DONE','OPEN','CONFLICT'].includes(v.state)).length,'已预留 '+fmt(data.queue.filter(q=>q.state==='LEASED').length),'']]
  el('metrics').innerHTML=metrics.map(([k,v,s,t])=>'<div class="tile"><div>'+esc(k)+'</div><strong class="'+t+'">'+fmt(v)+'</strong><small>'+esc(s)+'</small></div>').join('')
  el('sha').textContent=data.baseline?'main / '+data.baseline.slice(0,10):'基线待登记'
- el('live').textContent=['部署中','单线程验收','研究队列'][data.phase]+' · '+(data.asof?time(data.asof).slice(-8):'连接正常')
+ el('live').textContent=['部署中','验收阶段','研究队列'][data.phase]+' · '+(data.asof?time(data.asof).slice(-8):'连接正常')
  el('integrity').textContent='固定文件 '+(c.paths||0)+'　核销收据 '+(c.receipts||0)+'　回归 '+(c.replays||0)+'　冲突 '+(c.conflicts||0)
  const sameNode=el('node').dataset.selected===chosen+'|'+(res?.id||'')
  if(!sameNode)rover=chosen
@@ -962,9 +1087,9 @@ function render(){
  const content=missing?empty(id&&data.archive&&!data.archive.full?'当前快照未列出此结果，正在核对档案。':'档案中没有此记录。'):
   n?'<a href="#claim='+esc(n.id)+'"><code>'+esc(n.id)+'</code></a><h3>'+esc(n.title)+'</h3><p>'+esc(n.question)+'</p>'+
   lineage(n)+detail('机制依据',esc(n.anchor))+detail('适用范围',esc(n.scope))+(n.reason?'<p>'+esc(n.reason)+'</p>':'')+
-  (staleAdmission(n)?'<p class="g">原准入属于旧基线，继续研究前须在当前基线重新准入。</p>':'')+
+  assessment(n,res)+(staleAdmission(n)?'<p class="g">原准入属于旧基线，继续研究前须在当前基线重新准入。</p>':'')+
   (!res?.summary&&counter?'<div class="fact">'+esc(counter.summary)+'</div>':'')+
-  (res?evidence(res):'')+(other.length?'<div class="sep"></div><small>本题其他有效记录</small><div class="evidence-links">'+other.join('')+'</div>':''):empty('尚无节点')
+  (res?evidence(res):'')+decomposition(n,res)+(other.length?'<div class="sep"></div><small>本题其他有效记录</small><div class="evidence-links">'+other.join('')+'</div>':''):empty('尚无节点')
  if(node.lastContent!==content){
   node.innerHTML=content
   node.lastContent=content
@@ -972,7 +1097,7 @@ function render(){
  }
  node.scrollTop=offset
  showStrategy(n)
- el('digests').innerHTML=data.digests.map(d=>'<article><span class="mono">'+linkResult(d.id,d.claim)+' · '+time(d.created)+'</span><h3>'+esc(d.name)+'</h3><p>'+esc(d.body)+'</p><div>下一步 · '+esc(d.next_move)+'</div></article>').join('')||empty('暂无已核销的战略发现')
+ el('digests').innerHTML=data.digests.map(d=>'<article><span class="mono">'+linkResult(d.id,d.claim)+' · '+time(d.created)+'</span><h3>'+esc(d.name)+'</h3><p>'+esc(d.body)+'</p><div>下一步 · '+esc(d.next_move)+'</div></article>').join('')||empty('暂无逐题核销记录')
  const meter=(v,t)=>'<progress value="'+Number(v)+'" max="'+Number(t)+'"></progress>'
  el('budget').innerHTML=table(['问题族','已核销 token 额度','在途保留','已核销计算秒','在途保留'],data.budgets.map(b=>['<code>'+esc(b.root)+'</code>',fmt(b.tokens_spent)+' / '+fmt(b.token_limit)+'<br>'+meter(b.tokens_spent,b.token_limit),fmt(b.token_hold),fmt(b.cpu_spent)+' / '+fmt(b.cpu_limit)+'<br>'+meter(b.cpu_spent,b.cpu_limit),fmt(b.cpu_hold)]))
  renderRecords()
@@ -987,15 +1112,16 @@ function renderRecords(){
  for(const option of tabsEl.children)option.setAttribute('aria-current',String(option.dataset.tab===tab))
  const filtered=['有效核销','定理','已撤回','反例','回归'].includes(tab)
  el('evidenceTools').hidden=!filtered
+ el('runStageNote').hidden=tab!=='远程运行'
  let title,rows
- if(tab==='远程运行'){title=['命题','任务','状态','诊断','Actions','证据','时间'];rows=data.runs.map(v=>[pick(v.claim),esc(v.variant==='NORMAL'?v.phase:v.variant),tag(v.state),'<code>'+esc(v.code||'—')+'</code>',run(v.run),resultLinks(v.result_id,v.active===0?'已撤回':'查看',v),time(v.created)])}
+ if(tab==='远程运行'){title=['命题','任务','登记阶段','诊断','Actions','证据','时间'];rows=data.runs.map(v=>[pick(v.claim),esc(v.variant==='NORMAL'?v.phase:v.variant),tag(v.state),'<code>'+esc(v.code||'—')+'</code>',run(v.run),resultLinks(v.result_id,v.active===0?'已撤回':'查看',v),time(v.created)])}
  if(['定理','有效核销','已撤回'].includes(tab)){
   const list=tab==='已撤回'?data.withdrawn:tab==='定理'?data.proofs.filter(x=>x.polarity==='PROVED'):data.proofs
   title=['命题','结论','差分轨迹','审核','Actions','证据','时间'];rows=evidenceRows(list,'id').map(v=>[certifiedClaim(v),tag(v.polarity),fmt(v.cases),fmt(v.roles),run(v.run),certifiedLinks(v.id),time(v.verified_at)])
  }
  if(tab==='反例'){title=['命题','证据','反例摘要','时间'];rows=evidenceRows(data.counterexamples,'origin').map(v=>[certifiedClaim(model.outcomes.get(v.origin),v.claim),certifiedLinks(v.origin),esc(v.summary),time(v.created)])}
  if(tab==='回归'){title=['结果','回归处置','反例编号'];rows=evidenceRows(data.replays||[],'result').map(v=>[certifiedLinks(v.result),esc(v.disposition),esc(v.regression)])}
- if(tab==='队列'){title=['命题','优先级','阶段','状态'];rows=data.queue.map(v=>[pick(v.claim),fmt(v.rank),esc(v.phase),tag(v.state)])}
+ if(tab==='队列'){title=['命题','优先级','阶段','状态'];rows=data.queue.map(v=>[pick(v.claim),fmt(v.rank),esc(v.phase),tag(v.state==='QUEUED'?'BACKLOG':v.state)])}
  if(tab==='验收'){title=['验收阶段','时间'];rows=data.controls.map(v=>[esc(v.kind),time(v.created)])}
  const scope=filtered?el('evidenceFilter').value:''
  const records=el('records'),body=scope&&!rows.length?empty('当前筛选没有匹配的记录。可选择全部问题族与目标。'):table(title,rows)
@@ -1060,7 +1186,7 @@ async function refresh(full=!!data.archive?.full){
   const gone=[...new Set(strategicCards(data).flatMap(d=>d.evidence.filter(p=>!current.has(p.result)).map(p=>p.claim)))]
   const notice=el('withdrawals')
   notice.hidden=!gone.length
-  notice.textContent=gone.length?gone.join('、')+' 的原核销依据在本次战略简报中已停止引用。请查看相关节点的当前状态。':''
+  notice.textContent=gone.length?gone.join('、')+' 的原记录已从问题族材料中移除。请查看节点的当前核销状态。':''
   // Invalidate stale markup before rendering a snapshot that retracts evidence.
   if(gone.length){const box=el('strategyCards');box.lastContent='';box.innerHTML=''}
   data=next;render();if(waiting||owner)await me()

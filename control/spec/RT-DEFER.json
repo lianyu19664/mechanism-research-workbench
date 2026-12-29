@@ -1,0 +1,144 @@
+{
+  "schema": "claim/2",
+  "claim": "RT-DEFER@1",
+  "root": "ROOT-RT",
+  "previous": "RT-FEES@1",
+  "origin": "REVISION",
+  "decision": "持有 351 单位，第二条卖出路径最多接收 350。余货有独立净估值，留货另付一次固定费用。一次决策中哪些卖出数量和分配最优，何时强制全部卖出不会损失价值？",
+  "economic_endpoint": {
+    "actor": "Seller",
+    "asset": "Quote",
+    "event": "InventoryAdjustedValue",
+    "usability": "LEDGER_ONLY",
+    "horizon": "oneWindow",
+    "comparator": "ForcedLiquidation",
+    "minimum_effect": "1",
+    "unit": "subunits"
+  },
+  "primary_anchor": {
+    "source_id": "RT02",
+    "uri": "https://raw.githubusercontent.com/Uniswap/v2-periphery/69617118cda519dab608898d62aaa79877a61004/contracts/libraries/UniswapV2Library.sol",
+    "version": "Uniswap V2 6961711",
+    "locator": "getAmountOut",
+    "raw_sha256": "4f83e9334f833568fa47b36e9ceca435f6c2962760a0596b043c4e538d0fd9f2",
+    "kind": "CODE"
+  },
+  "sources_digest": "34912465bda264436d2407ef34305d8db27c9353d752eda18c6db98830287967",
+  "model_digest": "44b7cbb9b9c1c45b0756aa784707d8e188573631e40fd214a917bce9e34746be",
+  "domain_digest": "dfaf0a2269faf9813070c44f629a5f1d6916f0b2860e88d9895783623474ad6b",
+  "typed_ir_digest": "1987f1b0610d11ed08ba172abd099e408f2d47907e0fb019845b457c72673399",
+  "quantifier_digest": "25c00ff50a48817098bdaff782f4faaaf2b776c21ef4a673f657e5ce745e84a1",
+  "visibility_digest": "e2f8ad9ab212bf0102921f3566cb0d8aab213f6e55f1c5e018576b71702e6b4c",
+  "unit_clock_digest": "d1b9951781a7004dd3516cec30028601f28fee305aabffd3a557e7f49e024902",
+  "step": "Routing.step",
+  "entry": "Routing.feeAdmissible",
+  "target": "Routing.deferLaw",
+  "negation": "Routing.deferFailure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Routing.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Routing.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Routing.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Routing.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Routing.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Routing.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Routing.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Routing.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Routing.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E5",
+      "predicate": "Routing.EXTERNAL5",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "d186a9a0d4639bf534f76f0e1cfa2d21016a1a645b7e929f5b12f23a13f8ceaa",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "17d79db8d89c4300f5059cf840193b74d970087a71518feb63aa56d19f86839a",
+  "payoff_bridge_digest": "5d9a77a1ca17d51553a8b03941add31e6cf6c417b286f34cf576a99960fc0914",
+  "budget": {
+    "root": "ROOT-RT",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

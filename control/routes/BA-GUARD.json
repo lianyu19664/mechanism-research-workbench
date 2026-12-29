@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-BA-GUARD",
+  "parent": "BA-GUARD@1",
+  "parent_digest": "87977c299dca14e890391d14419c38e38bcd33fad16e73c13267c01d5aa8efd4",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "c0058ce0c19413b8c7a6598d1bca86d3b3ace6c17d510f67d45da51840de7f99",
+  "rank_before": [
+    5,
+    2,
+    11,
+    13
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "fed38f11ee6da414112b4a5f31fafbf14d84bc50e382379aab1c0e4cda81489e"
+}

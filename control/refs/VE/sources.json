@@ -1,0 +1,35 @@
+[
+  {
+    "id": "VEEXP01",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/curvefi/curve-dao-contracts/5ae86d1c65be511264da226cc458ed2e107319b0/contracts/gauges/LiquidityGaugeV3.vy",
+    "locator": "gauges/LiquidityGaugeV3.vy",
+    "checked_date": "2026-12-29",
+    "bytes": 29341,
+    "raw_sha256": "b6c01107ed3ac19f7c290ecedfb1f19feb7e81e4148310d84acb74849a23d8ab",
+    "usage": "主合约",
+    "access": "正文可读"
+  },
+  {
+    "id": "VEEXP02",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/curvefi/curve-dao-contracts/5ae86d1c65be511264da226cc458ed2e107319b0/contracts/Minter.vy",
+    "locator": "Minter.vy",
+    "checked_date": "2026-12-29",
+    "bytes": 2795,
+    "raw_sha256": "722da2e8799c41ac84b24d1d39d5dd598103928bec1e84d776ac86fe39f8ee4f",
+    "usage": "主合约",
+    "access": "正文可读"
+  },
+  {
+    "id": "VEEXP03",
+    "kind": "源码",
+    "url": "https://raw.githubusercontent.com/curvefi/curve-dao-contracts/5ae86d1c65be511264da226cc458ed2e107319b0/contracts/VotingEscrow.vy",
+    "locator": "VotingEscrow.vy",
+    "checked_date": "2026-12-29",
+    "bytes": 22558,
+    "raw_sha256": "74155a1ffee9bed06b3b4f3bc89d840ef2e376675b9974520cd5860a9803dc43",
+    "usage": "主合约",
+    "access": "正文可读"
+  }
+]

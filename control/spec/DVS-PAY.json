@@ -1,0 +1,168 @@
+{
+  "schema": "claim/2",
+  "claim": "DVS-PAY@1",
+  "root": "ROOT-DVS",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "同标的、同到期的高区间多头与低区间空头各 100 份。两池按各自报告时钟完成确认后，合计回款一定不超过同值报告时的上限 99.70 吗？",
+  "economic_endpoint": {
+    "actor": "Buyer",
+    "asset": "Collateral",
+    "event": "RedeemBoth",
+    "usability": "LEDGER_ONLY",
+    "horizon": "afterConfirmation",
+    "comparator": "TenTimesCapital",
+    "minimum_effect": "1",
+    "unit": "atoms"
+  },
+  "primary_anchor": {
+    "source_id": "DVS01",
+    "uri": "https://raw.githubusercontent.com/divaprotocol/diva-protocol-v1/1263828cd5c5b2192e876edef90444448e66176d/contracts/facets/SettlementFacet.sol",
+    "version": "DIVA Protocol v1 1263828cd5c5b2192e876edef90444448e66176d",
+    "locator": "12–24, 115–205, 207–239, 292–328, 399–496",
+    "raw_sha256": "9537c8d7d45d3699afae1eeea7c77ff7a8c471da85e9ac2069220b5b6f0cc4bf",
+    "kind": "CODE"
+  },
+  "sources_digest": "606c2338d750f86d981f273f7ca1bfe432706e4e31ba4a580d3e1bff744fd37e",
+  "model_digest": "77405ed47eef23b6783e4b1eb888571a3baafb0d5aa7742d4e03a4894ccf628a",
+  "domain_digest": "9b9e4b6ee15dc37924826f9f1f368bfbbc7a8fda5d688837a3d2528809b96d29",
+  "typed_ir_digest": "24a4d4117f3829447ab195f882fc28ca5262ea2d649434d84961d25443b036a3",
+  "quantifier_digest": "f52ccf1696e3fe9e1caf2dd74a470f127cdc575673f13f4460c55eb91039096b",
+  "visibility_digest": "9331077d3bcf96e749e2e8941d64bbe231b937e3557cbd153178a369992ea9c7",
+  "unit_clock_digest": "b941a3c51142e5e1a4d63d230c152782b43b1324d4198c9a79e25910c66c8afb",
+  "step": "ReportPair.step",
+  "entry": "ReportPair.admissible",
+  "target": "ReportPair.preserved",
+  "negation": "ReportPair.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "ReportPair.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "ReportPair.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "ReportPair.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "ReportPair.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "ReportPair.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "predicate": "ReportPair.SCOPE6",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S7",
+      "predicate": "ReportPair.SCOPE7",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "ReportPair.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "ReportPair.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "ReportPair.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "ReportPair.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E5",
+      "predicate": "ReportPair.EXTERNAL5",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E6",
+      "predicate": "ReportPair.EXTERNAL6",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "collateral 1e-6, x in 0.01, report x*1e16, time seconds after expiry, 100 tokens per leg",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "REVERT"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "e3502ac2117b231566117da25bd0aa8a81a1ab7f4a4d9b64c11daae0455c88af",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "2cc5a04a05a41a2b63d6e55c6704bcfea84b23d61b0c82cf8ed859900b8ce72c",
+  "payoff_bridge_digest": "c006a1cf2eca29a50cbde067b0da50c42cc0f396db4bc275940718455c6010e4",
+  "budget": {
+    "root": "ROOT-DVS",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

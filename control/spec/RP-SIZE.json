@@ -1,0 +1,184 @@
+{
+  "schema": "claim/2",
+  "claim": "RP-SIZE@1",
+  "root": "ROOT-RP-SWEEP",
+  "previous": "RP-BURN@1",
+  "origin": "REVISION",
+  "decision": "若须保留指定数量的 rETH，折价出售有深度和交割限制，观察队列能提高保底到账吗？覆盖账单与成本最少要处置多少凭证？",
+  "economic_endpoint": {
+    "actor": "holder-A",
+    "asset": "ETH",
+    "event": "GuaranteedBill",
+    "usability": "LEDGER_ONLY",
+    "horizon": "SettlementDeadline",
+    "comparator": "FixedVersusObserved",
+    "minimum_effect": "1",
+    "unit": "TenThousandthETH"
+  },
+  "primary_anchor": {
+    "source_id": "RP01",
+    "uri": "https://raw.githubusercontent.com/rocket-pool/rocketpool/8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee/contracts/contract/token/RocketTokenRETH.sol",
+    "version": "Rocket Pool 8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee with OpenZeppelin 3.4.2",
+    "locator": "L32–47、51–61、72–82、87–102、106–132、136–153、157–172 估值、抵押和回流",
+    "raw_sha256": "ae2d961e7ba87bf26b65ce1dcb02353393f3ef8944490e1a0f6ce941e4a25b7e",
+    "kind": "CODE"
+  },
+  "sources_digest": "d004ab85df0f4a5dbe23049169968e40911869bf7ea53752b862aa2b32d8571e",
+  "model_digest": "bb97c56f14e40ac10bcb879981893b2e23a167523493f6ee4636991ecd3ce1c9",
+  "domain_digest": "3530b87d03bbe7a8e24300d655a36da5988cddaa5499ef899ccc70cc906b4e45",
+  "typed_ir_digest": "8d3c86c29870d46a8667e3f1e76da6c429df1112c45d5ace527eca524cf64310",
+  "quantifier_digest": "1d20af407b5b68ab80307e773ac13d06a474c685f8327ab63017fe79fb05ffe9",
+  "visibility_digest": "1639ac0b0c39b155eeb59d947bc57caf2d5da60af5fc548b006bd0f238186928",
+  "unit_clock_digest": "3d4dfb620485c5a6b5d01c55d4cf5abb671082679763bdc3e01b063e246d62e0",
+  "step": "RocketSweep.step",
+  "entry": "RocketSweep.sizeAdmissible",
+  "target": "RocketSweep.sizeLaw",
+  "negation": "RocketSweep.sizeFailure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "RocketSweep.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "RocketSweep.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "RocketSweep.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "RocketSweep.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "RocketSweep.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "predicate": "RocketSweep.SCOPE6",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "RocketSweep.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "RocketSweep.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "RocketSweep.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "RocketSweep.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E5",
+      "predicate": "RocketSweep.EXTERNAL5",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E6",
+      "predicate": "RocketSweep.EXTERNAL6",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E7",
+      "predicate": "RocketSweep.EXTERNAL7",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E8",
+      "predicate": "RocketSweep.EXTERNAL8",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E9",
+      "predicate": "RocketSweep.EXTERNAL9",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "REVERT"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "a7a96daac551765677c1d3d09b49396e3e684caa6b8c93f6844c4ffca8f94f71",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "67b134a97008499407c4e456ee08e0221e7f944b07dc6b3b81838ddf0958db77",
+  "payoff_bridge_digest": "6e6800e4b7a898211792ffce7dec987d281205170435dd74113548116056cd33",
+  "budget": {
+    "root": "ROOT-RP-SWEEP",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

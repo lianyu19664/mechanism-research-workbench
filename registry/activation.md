@@ -43,7 +43,7 @@
 可离线调用 `ops/planner.py`，输入由控制端提供。它不联网、不读取密钥、不领取租约。旧版快照缺少 `catalog` 时，需在快照路径后传入同基线的 `control/index.json`。新版快照也可同时传入该索引做一致性检查。
 
 ```sh
-python3 -B ops/planner.py snapshot-a.json --window 8 \
+python3 -B ops/planner.py snapshot-a.json \
   --ceilings '{"BA-FAIR":{"ADMIT":12000,"REFUTE":14000}}' > wave-a.json
 python3 -B ops/planner.py snapshot-b.json --previous wave-a.json > wave-b.json
 ```

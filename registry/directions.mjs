@@ -84,7 +84,11 @@ function factors(rows) {
 /** Rank only controller-approved, currently feasible, first-attempt candidates. This does not grant a lease. */
 export function rankDirections(eligible, rows, wave, catalog) {
   if (!known(wave) || !wave) throw new TypeError('BAD_WAVE')
-  const factorsByRoot = factors(activeRows(rows, wave))
+  return scoreDirections(eligible,activeRows(rows,wave),catalog)
+}
+
+function scoreDirections(eligible,rows,catalog) {
+  const factorsByRoot = factors(rows)
   const approved = new Map(live(catalog).map(c => [c.id, c]))
   const result = [], seen = new Set()
   for (const task of eligible) {
@@ -108,28 +112,59 @@ export function rankDirections(eligible, rows, wave, catalog) {
 export const PENDING_DIRECTIONS_SQL = `SELECT rowid AS ordinal,id,status,until_wave,weight
   FROM directives WHERE status='RECORDED' AND until_wave=? ORDER BY rowid`
 
-/** Read-only preview for a trusted controller. eligible excludes in-flight, blocked and unaffordable tasks. */
-export async function rankDirectionsD1(db, control, eligible, limit = 8) {
-  if (!known(limit) || limit > 8 || control.phase !== 2 || !known(control.wave) ||
-      !/^[a-f0-9]{40}$/.test(control.current_sha)) throw new RangeError('BAD_WAVE')
-  const wave = control.wave + 1
-  const data = await db.prepare(PENDING_DIRECTIONS_SQL).bind(wave).all()
-  const rows = data.results
-  const catalog = typeof control.policy === 'string' ? JSON.parse(control.policy) : control.policy
-  const ranked = rankDirections(eligible, rows, wave, catalog)
-  const members = ranked.slice(0, limit)
-  const plan = {wave, baseline: control.current_sha, directiveIds: rows.map(r => r.id), members}
-  // This fence never leaves the trusted control process.
-  const fence = rows.map(r => [r.ordinal,r.id,r.weight])
-  return {plan, fence, ranked}
-}
-
-
-// A fresh batch is the nonempty interval of overlapping first-attempt research leases.
-// Retries, gates and replays are not new decision opportunities.
+// A batch spans overlapping first attempts. Controls, retries and replays do
+// not consume a direction or keep an interval open. The opening task may finish
+// before the other participants, so it is not the test for an active interval.
+const research = `t.state IN ('QUEUED','RUNNING','PENDING') AND t.variant='NORMAL'
+    AND t.attempt=1 AND t.phase IN ('ADMIT','PROVE','REFUTE')`
 const otherActive = `EXISTS (SELECT 1 FROM subjects t
-  WHERE t.id<>? AND t.state IN ('QUEUED','RUNNING','PENDING') AND t.variant='NORMAL'
-    AND t.attempt=1 AND t.phase IN ('ADMIT','PROVE','REFUTE'))`
+  WHERE t.id<>? AND ${research} AND t.baseline=(SELECT current_sha FROM control WHERE id=1))`
+const intervalSQL = `WITH current AS (
+    SELECT c.current_sha,c.wave,
+      EXISTS(SELECT 1 FROM subjects t WHERE ${research}) AS active,
+      EXISTS(SELECT 1 FROM subjects t WHERE ${research} AND t.baseline<>c.current_sha) AS stale
+    FROM control c WHERE c.id=1 AND c.phase=2 AND c.current_sha=?
+  )
+  SELECT c.*,e.detail FROM current c LEFT JOIN direction_waves e
+    ON c.active=1 AND e.kind='DIRECTION_WAVE'
+    AND json_extract(e.detail,'$.baseline')=c.current_sha AND json_extract(e.detail,'$.wave')=c.wave
+  LIMIT 2`
+const consumedSQL = `SELECT rowid AS ordinal,id,status,until_wave,weight
+  FROM directives WHERE status='CONSUMED' AND until_wave=? ORDER BY rowid`
+const validKey = key => typeof key==='string' && /^[a-f0-9]{64}$/.test(key)
+
+/** No default cap. An explicit nonnegative size only restricts the selected prefix.
+ * The first lease pins the interval key. A later join reuses the same key and
+ * consumed weights, even if additional claims have since become eligible. */
+export async function rankDirectionsD1(db, control, eligible, limit) {
+  if ((limit!==undefined && !known(limit)) || control.phase!==2 || !known(control.wave) ||
+      !/^[a-f0-9]{40}$/.test(control.current_sha)) throw new RangeError('BAD_WAVE')
+  const baseline=control.current_sha
+  const state=await db.prepare(intervalSQL).bind(baseline).all()
+  const current=state.results[0]
+  // A concurrent opener may have won after the caller read control.
+  if (state.results.length!==1 || current.stale || !known(current.wave) ||
+      (current.wave!==control.wave && !(current.active && current.wave===control.wave+1)))
+    throw new RangeError('STALE_WAVE')
+  const active=current.active===1
+  const wave=current.wave+(active?0:1)
+  if (!known(wave) || !wave) throw new RangeError('BAD_WAVE')
+  const {results:rows}=await db.prepare(active?consumedSQL:PENDING_DIRECTIONS_SQL).bind(wave).all()
+  const catalog=typeof control.policy==='string'?JSON.parse(control.policy):control.policy
+  const ranked=scoreDirections(eligible,rows,catalog)
+  const members=ranked.slice(0,limit)
+  const plan={wave,baseline,directiveIds:rows.map(r=>r.id),members}
+  if (active) {
+    const prior=JSON.parse(current.detail)
+    if (!validKey(prior?.key) || prior.wave!==wave || prior.baseline!==baseline ||
+        !Array.isArray(prior.directiveIds) || prior.directiveIds.length!==rows.length ||
+        rows.some((r,i)=>r.id!==prior.directiveIds[i])) throw new RangeError('STALE_WAVE')
+    plan.key=prior.key
+  }
+  // The pending fence is private. A join must not read or spend next-wave notes.
+  const fence=active?[]:rows.map(r=>[r.ordinal,r.id,r.weight])
+  return {plan,fence,ranked,active}
+}
 
 const openWave = `INSERT INTO direction_waves(task,kind,detail)
   SELECT ?,'DIRECTION_WAVE',?
@@ -152,8 +187,14 @@ const verify = `INSERT INTO guards(id,ok)
   VALUES(?,CASE WHEN EXISTS (
     SELECT 1 FROM control c JOIN subjects s ON s.id=? AND s.baseline=c.current_sha
       AND s.variant='NORMAL' AND s.attempt=1 AND s.phase IN ('ADMIT','PROVE','REFUTE')
-      AND s.state='QUEUED' WHERE c.id=1 AND c.phase=2 AND c.current_sha=?
-  ) AND (${opened} OR ${otherActive}) THEN 1 ELSE 0 END)`
+      AND s.state='QUEUED'
+    JOIN work_queue w ON w.claim=s.claim AND w.phase=s.phase AND w.state='QUEUED' AND w.lease IS NULL AND w.closed IS NULL
+    JOIN json_each(?,'$.members') m ON json_extract(m.value,'$.claim')=s.claim
+      AND json_extract(m.value,'$.phase')=s.phase AND json_extract(m.value,'$.root')=s.root
+      AND json_extract(m.value,'$.rank')=w.rank
+    WHERE c.id=1 AND c.phase=2 AND c.current_sha=?
+      AND ((c.wave+1=? AND ${opened}) OR (c.wave=? AND ${otherActive}))
+  ) THEN 1 ELSE 0 END)`
 
 /** Append after the subject insert in the same D1 batch. Preview is server-generated only. */
 export function directionLeaseStatements(db, preview, ticket, requestedKey=null) {
@@ -161,37 +202,43 @@ export function directionLeaseStatements(db, preview, ticket, requestedKey=null)
   const {wave, baseline} = plan
   if (!ticket) throw new TypeError('MISSING_SUBJECT')
   const payload = JSON.stringify(plan), expected = JSON.stringify(fence)
-  const ops = [
-    db.prepare(openWave).bind(ticket,payload,baseline,wave,ticket,expected,expected),
-    db.prepare(verify).bind('direction:'+ticket,ticket,baseline,ticket,ticket),
+  const ops = []
+  if (!preview.active) ops.push(db.prepare(openWave).bind(ticket,payload,baseline,wave,ticket,expected,expected))
+  ops.push(db.prepare(verify).bind('direction:'+ticket,ticket,payload,baseline,wave,ticket,wave,ticket))
+  if (!preview.active) ops.push(
     db.prepare('UPDATE control SET wave=? WHERE id=1 AND wave=?-1 AND '+opened).bind(wave,wave,ticket),
     db.prepare("UPDATE directives SET status='CONSUMED' WHERE status='RECORDED' AND until_wave=? AND "+opened)
       .bind(wave,ticket)
-  ]
-  // Ranked callers pin their selection. Concurrent participants reuse the first winner's key.
-  if (requestedKey!==null) {
-    if (!/^[a-f0-9]{64}$/.test(requestedKey)) throw new TypeError('BAD_DIRECTION_KEY')
+  )
+  // Pin a join even for a direct caller that did not send a key.
+  if (requestedKey!==null || preview.active || plan.key!=null) {
+    const key=requestedKey??plan.key
+    if (!validKey(key)) throw new TypeError('BAD_DIRECTION_KEY')
     ops.push(db.prepare(`INSERT INTO guards(id,ok) VALUES(?,CASE WHEN EXISTS(
       SELECT 1 FROM direction_waves e JOIN control c ON c.id=1 WHERE e.kind='DIRECTION_WAVE'
         AND json_extract(e.detail,'$.baseline')=c.current_sha
         AND json_extract(e.detail,'$.wave')=c.wave AND json_extract(e.detail,'$.key')=?
-    ) THEN 1 ELSE 0 END)`).bind('rank:'+ticket,requestedKey))
+    ) THEN 1 ELSE 0 END)`).bind('rank:'+ticket,key))
   }
   return ops
 }
 
 /** Candidate selection is advisory. Existing D1 guards still check the actual requested envelopes. */
-export async function previewDirections(db, c, limit = 8) {
+export async function previewDirections(db, c, limit) {
   const {results} = await db.prepare(`SELECT w.claim,w.rank,w.phase,q.root,k.parent,k.relation,rp.polarity AS parent_outcome
     FROM work_queue w JOIN claims q ON q.id=w.claim JOIN budgets b ON b.root=q.root
     LEFT JOIN routes k ON k.child=q.id AND k.relation!='FORMALIZES' LEFT JOIN claims qp ON qp.id=k.parent
-    LEFT JOIN results rp ON rp.id=qp.result_id AND rp.active=1
-    WHERE w.state='QUEUED' AND q.result_id IS NULL AND b.blocked=0 AND b.no_gain<2
+    LEFT JOIN results rp ON rp.id=qp.result_id AND rp.active=1 AND rp.claim=qp.id
+      AND rp.semantic=qp.semantic AND qp.root=q.root AND k.back='ROUTE_ONLY'
+    WHERE w.state='QUEUED' AND w.closed IS NULL AND w.lease IS NULL
+      AND q.result_id IS NULL AND b.blocked=0 AND b.no_gain<2
       AND ((w.phase='ADMIT' AND (q.stage='READY' OR (q.stage='ADMITTED' AND NOT EXISTS(
           SELECT 1 FROM results a JOIN subjects z ON z.id=a.task JOIN control u ON u.id=1
           WHERE a.id=q.admitted AND a.active=1 AND a.polarity='ADMITTED' AND z.baseline=u.current_sha)))) OR (w.phase IN ('PROVE','REFUTE') AND q.stage='ADMITTED'
         AND EXISTS(SELECT 1 FROM results r JOIN subjects s ON s.id=r.task
-          WHERE r.id=q.admitted AND r.active=1 AND r.polarity='ADMITTED' AND s.baseline=?)))
+          WHERE r.id=q.admitted AND r.active=1 AND r.polarity='ADMITTED' AND s.baseline=?
+            AND r.claim=q.id AND r.semantic=q.semantic AND s.claim=q.id AND s.phase='ADMIT'
+            AND s.variant='NORMAL' AND s.state='CERTIFIED')))
       AND b.token_limit-b.tokens_spent-b.token_hold>=CASE WHEN w.phase='ADMIT' THEN 6000 ELSE 2000 END
       AND b.cpu_limit-b.cpu_spent-b.cpu_hold>=CASE WHEN w.phase='ADMIT' THEN 7200 ELSE 3600 END
       AND (b.hard_end IS NULL OR b.hard_end>=unixepoch()+CASE WHEN w.phase='ADMIT' THEN 9600 ELSE 4800 END)

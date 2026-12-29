@@ -1,0 +1,136 @@
+{
+  "schema": "claim/2",
+  "claim": "CJX-CLOCK@1",
+  "root": "ROOT-CJX",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "借款本金、还款区块、现金预算与利率模型均固定。中途只多做一次公开计息，原本足额的预算一定还够清偿吗？",
+  "economic_endpoint": {
+    "actor": "Borrower",
+    "asset": "Underlying",
+    "event": "FullRepayment",
+    "usability": "DISPOSABLE",
+    "horizon": "TerminalBlock",
+    "comparator": "AccrualSchedule",
+    "minimum_effect": "1",
+    "unit": "TenthAsset"
+  },
+  "primary_anchor": {
+    "source_id": "CJX02",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/CToken.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L26-L57 L199-L209 L243-L267 L318-L319 L327-L378 L387-L445 L555-L613 L619-L623 L643-L690 L901-L957 L1092-L1119",
+    "raw_sha256": "b64790f41ef851b09856af286ce8253b95ef34fda4ae836f924a519e8f792785",
+    "kind": "CODE"
+  },
+  "sources_digest": "082492a243b4ce3bee72661659a0c640c0fd1c4a89d008a3ab4cea606cbd5e08",
+  "model_digest": "1fd03eb4009141cd8481d1c115c5722c2fcc32ddf06a93bad8d1e2adc5e59950",
+  "domain_digest": "4f221a8995603d4288413372bb845320198afcdfc041852012b2ca74692b2b4e",
+  "typed_ir_digest": "eb7f763c98c5495cb617bdf077a1f9718ddd84484c2c4a173d05313a93d34b8b",
+  "quantifier_digest": "efb06bc47feeb599ca9e3258bed7555a1a5afc88ebc56873ebddf18be199bbe1",
+  "visibility_digest": "8c7f92e3dc1f374ca5ed5a75969f0ae2db8d6798fdf04a2e420a7175d7a21d9c",
+  "unit_clock_digest": "e242803ee08fcc8ed7893314b941b39fb3f2f8399144a38db5f4bad14bd6c71d",
+  "step": "Checkpoint.step",
+  "entry": "Checkpoint.admissible",
+  "target": "Checkpoint.preserved",
+  "negation": "Checkpoint.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Checkpoint.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Checkpoint.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Checkpoint.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Checkpoint.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Checkpoint.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Checkpoint.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Checkpoint.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Checkpoint.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Checkpoint.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "REVERT"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "487417fa659ddfb646a0888cec9daa68369b2b320ebab39f3cdb33bc4ec0f2ed",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "4032480d573d345c5d98bc5b92954e2e07e14177fe08f2fe1ec7c3645145cb48",
+  "payoff_bridge_digest": "2498b349d0aaadb37ed3ed36772e80c00cac6f079126e691ff0877d6ef4c5702",
+  "budget": {
+    "root": "ROOT-CJX",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

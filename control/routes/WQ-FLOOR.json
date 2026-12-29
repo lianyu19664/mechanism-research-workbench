@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-WQ-FLOOR",
+  "parent": "WQ-FLOOR@1",
+  "parent_digest": "af697f0a96eda7407791e14bd2b06c273c408b237eb8719aa9d7d34b38a21ee1",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "31f29b6e52182920d17725aa010fb1f42ee0860500097c9c63cae2f62a588e50",
+  "rank_before": [
+    5,
+    2,
+    10,
+    6
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "428cc185469d8f1550c5801f6db5d5d2dd361b15f83932076d317882b82bd1bb"
+}

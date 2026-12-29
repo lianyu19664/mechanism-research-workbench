@@ -11,8 +11,14 @@ import ecp_diff as ecp
 import rp_projection as rp
 from refs import ROLL as roll
 from refs.LRC import diff_lrc as lrc
-EXTENDED={'CT':ct,'VEST':vest_diff,'OCX':ocx,'ECP':ecp,'RP':rp,'ROLL':roll,'LRC':lrc}
+import cjx_diff as cjx
+import sr_projection as sr
+from refs import VE as ve
+from refs.DVS import diff_dvs as dvs
+EXTENDED={'DVS':dvs,'CT':ct,'VEST':vest_diff,'OCX':ocx,'ECP':ecp,'RP':rp,'ROLL':roll,'LRC':lrc}
 def generated(f,seed,domain):
+    if f=='CJX':return cjx.generated(seed,domain)
+    if f=='SR':return sr.sr_generated(seed,domain)
     if f in EXTENDED:return EXTENDED[f].generated(seed,domain)
     if f=='YRD':return yrd.generated(seed,domain)
     if f=='LP':return lp.generated(seed,domain)
@@ -61,10 +67,13 @@ def inputs(job,dom):
     if job['id']=='CT-SIZE':
         groups.extend(tuple(x[:2]) for x in load(C/'refs/ct-size.json')['cases'])
     groups+=list(map(tuple,job['extra']))
+    if f=='CJX':groups,cov=cjx.paired_inputs(groups)
     if f=='ECP':groups+=ecp.paired(groups)
     return [list(v) for v in dict.fromkeys(groups)],cov
 
 def predict(f,w,mut=''):
+    if f=='CJX':return cjx.predict_checkpoint(w,mut)
+    if f=='SR':return sr.sr_predict(w,mut)
     if f in EXTENDED:return EXTENDED[f].predict(w,mut)
     if f=='YRD':return yrd.predict(w,mut)
     if f=='LP':return lp.predict(w,mut)
@@ -106,6 +115,7 @@ def predict(f,w,mut=''):
     return [a,b,c,max(0,a+b-(0 if mut=='NET' else c)),int(b<(350 if mut=='BOUND' else 351))]
 MUTANTS={'ST':'VETO ORDER DEN TO ROUND LEDGER STOP REFUND','LQ':'CLOSE CAP DUST EQUAL BONUS HEALTH FEE','PF':'SIGN VELOCITY ORDER PRICE SIZE OMIT','RT':'CEIL CURVE INACTIVE FEE NET BOUND'}
 MUTANTS.update(diff_extra.MUTANTS)
+MUTANTS.update(CJX=cjx.MUTATIONS,SR=sr.SR_MUTANTS,VE=ve.MUTANTS)
 MUTANTS['LP']=lp.MUTANTS
 MUTANTS['YRD']=yrd.MUTANTS
 MUTANTS.update({family:module.MUTANTS for family,module in EXTENDED.items()})
@@ -124,6 +134,7 @@ def kill(f,rows,outs):
 
 def check_reference(q,w,row):
     f=q['family']
+    if f=='SR':return sr.sr_trace(w,row,require)
     if f=='LRC':return lrc.check_reference(row,w)
     if f in EXTENDED:return EXTENDED[f].check_reference(w,row)
     ops=row['log']
@@ -175,6 +186,12 @@ def check_reference(q,w,row):
             out=[gross,b,fee,max(gross+b-fee,0),int(x<=q0 and b<=350)]
         require(out==row['result'],'REFERENCE_PROJECTION')
 def reference(job,dom,raw):
+    if job['family']=='VE':return ve.reference(job,dom,raw)
+    if job['family']=='SR':sr.sr_setup(raw,require)
+    if job['family']=='DVS':dvs.check_envelope(raw)
+    if job['family']=='CJX':
+        cjx.check_assets(raw,dom,{z['id']:z for z in load(C/'sources.json')})
+        cjx_ctx=cjx.check_cjx_setup(raw)
     if job['family']=='CT':ct.check_setup(raw)
     if job['family']=='VEST':vest_diff.check_sources(dom,raw)
     if job['family']=='OCX':ocx.check_envelope(raw)
@@ -187,6 +204,7 @@ def reference(job,dom,raw):
     outs=[];used=set()
     for i,(w,r) in enumerate(zip(rows,raw['raw'],strict=True)):
         if yrd_ctx is not None:yrd.check_reference(w,r,yrd_ctx)
+        elif job['family']=='CJX':cjx.check_checkpoint(w,r,cjx_ctx)
         elif job['family']=='ROLL':roll.check_reference(roll_setup,w,r)
         else:check_reference(job,w,r)
         got=r['result'];want=predict(job['family'],w)
@@ -205,7 +223,12 @@ def reference(job,dom,raw):
         require(len(rowsIn)==300 and sum(s[0] for s in rowsIn)==270 and sum(s[10] for s in rowsIn)==242 and sum(s[10]*s[11] for s in rowsIn)==56 and sum(s[10]*s[11]*(1-s[9]) for s in rowsIn)==49,'BA_CENSUS')
     if job['family']=='WQ':
         require(len(rows)==441 and sum(s[5] for s in outs)==100 and sum(s[0]+s[1]>=2002 and not s[5] for s in outs)==90,'WQ_CENSUS')
-    if job['family']=='RP':require(rp.coverage(rows,outs,dom,raw)==cov,'RP_OBSERVED_COVERAGE')
+    if job['family']=='CJX':
+        require(cjx.coverage(rows,outs)==cov,'CJX_OBSERVED_COVERAGE')
+        cjx.check_triggers(rows,outs)
+    elif job['family']=='SR':cov=sr.sr_coverage(rows,outs,require)
+    elif job['family']=='DVS':cov=dvs.coverage(rows,outs,raw,dom)
+    elif job['family']=='RP':require(rp.coverage(rows,outs,dom,raw)==cov,'RP_OBSERVED_COVERAGE')
     elif job['family']=='LRC':require(lrc.coverage(job['seed'],rows,outs)==cov,'LRC_OBSERVED_COVERAGE')
     elif job['family']=='ROLL':require(roll.coverage(rows,outs)==cov,'ROLL_OBSERVED_COVERAGE')
     elif job['family'] in EXTENDED:cov=EXTENDED[job['family']].coverage(rows,outs)
@@ -218,9 +241,10 @@ def reference(job,dom,raw):
     return dict(rows=rows,expected=outs,mandatory=must,mutations=hits,coverage=cov,reports=reports)
 def run():
     job=load(OUT/'job.json');dom=load(C/'bindings'/f"{job['id']}.json")
+    if job['family']=='VE':return ve.run(job,dom)
     rows,_=inputs(job,dom)
     save(OUT/'inputs.json',rows)
-    runner={'LP':'LP/run.cjs','OCX':'OCX/run.cjs','CT':'run-ct.cjs','RP':'RP/run-rp.cjs','ROLL':'ROLL/run.cjs','LRC':'LRC/run.cjs'}.get(job['family'],'run.cjs')
+    runner={'LP':'LP/run.cjs','OCX':'OCX/run.cjs','CT':'run-ct.cjs','CJX':'cjx/cjx_ref.cjs','SR':'run-sr.cjs','DVS':'DVS/run.cjs','RP':'RP/run-rp.cjs','ROLL':'ROLL/run.cjs','LRC':'LRC/run.cjs'}.get(job['family'],'run.cjs')
     command=[sys.executable,'-I','-B','ECP/ecp_ref.py'] if job['family']=='ECP' else ['node',runner,job['family']]
     ref=subprocess.run([*command,str(OUT/'inputs.json'),str(OUT/'reference.json')],cwd=C/'refs',capture_output=True,timeout=900)
     require(ref.returncode==0,'REFERENCE_ENGINE '+ref.stderr.decode(errors='replace')[:1600])

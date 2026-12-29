@@ -1,0 +1,193 @@
+{
+  "family": "SR",
+  "claim": "SR-SAFE",
+  "solc": "solc0516",
+  "version": "0.5.16",
+  "entry": "Fixture.sol",
+  "sources": {
+    "Fixture.sol": {
+      "path": "SRFixture.sol",
+      "bytes": 1716,
+      "sha256": "d3755aa1286e434f5e83442501a411e8b4f83edddfac94e413c741df684fb58a",
+      "imports": [
+        {
+          "line": 3,
+          "specifier": "./sr/StakingRewards.sol",
+          "unit": "sr/StakingRewards.sol"
+        }
+      ]
+    },
+    "openzeppelin-solidity-2.3.0/contracts/math/SafeMath.sol": {
+      "path": "oz23/math/SafeMath.sol",
+      "bytes": 3528,
+      "sha256": "469b57d4f3c4e1d39e117ea6839a987e2a6e5b2fde6cce7a72e609df8b7b1443",
+      "imports": [],
+      "id": "SR06",
+      "url": "https://cdn.jsdelivr.net/npm/openzeppelin-solidity@2.3.0/contracts/math/SafeMath.sol"
+    },
+    "openzeppelin-solidity-2.3.0/contracts/token/ERC20/ERC20Detailed.sol": {
+      "path": "oz23/token/ERC20/ERC20Detailed.sol",
+      "bytes": 1562,
+      "sha256": "edbc6746642b1fdb6066c5dacd1c3756f04c4af57521594fbcb8864c61e5b648",
+      "imports": [
+        {
+          "line": 3,
+          "specifier": "./IERC20.sol",
+          "unit": "openzeppelin-solidity-2.3.0/contracts/token/ERC20/IERC20.sol"
+        }
+      ],
+      "id": "SR08",
+      "url": "https://cdn.jsdelivr.net/npm/openzeppelin-solidity@2.3.0/contracts/token/ERC20/ERC20Detailed.sol"
+    },
+    "openzeppelin-solidity-2.3.0/contracts/token/ERC20/IERC20.sol": {
+      "path": "oz23/token/ERC20/IERC20.sol",
+      "bytes": 2734,
+      "sha256": "23221a896472eeee23d71500d71f40bcce31112b9198389310d2e7ff7d0be093",
+      "imports": [],
+      "id": "SR07",
+      "url": "https://cdn.jsdelivr.net/npm/openzeppelin-solidity@2.3.0/contracts/token/ERC20/IERC20.sol"
+    },
+    "openzeppelin-solidity-2.3.0/contracts/token/ERC20/SafeERC20.sol": {
+      "path": "oz23/token/ERC20/SafeERC20.sol",
+      "bytes": 3719,
+      "sha256": "0af26422827359c470ab739ebb7e68496fee7b734a4cd0094ead0c649d1342e7",
+      "imports": [
+        {
+          "line": 3,
+          "specifier": "./IERC20.sol",
+          "unit": "openzeppelin-solidity-2.3.0/contracts/token/ERC20/IERC20.sol"
+        },
+        {
+          "line": 4,
+          "specifier": "../../math/SafeMath.sol",
+          "unit": "openzeppelin-solidity-2.3.0/contracts/math/SafeMath.sol"
+        },
+        {
+          "line": 5,
+          "specifier": "../../utils/Address.sol",
+          "unit": "openzeppelin-solidity-2.3.0/contracts/utils/Address.sol"
+        }
+      ],
+      "id": "SR09",
+      "url": "https://cdn.jsdelivr.net/npm/openzeppelin-solidity@2.3.0/contracts/token/ERC20/SafeERC20.sol"
+    },
+    "openzeppelin-solidity-2.3.0/contracts/utils/Address.sol": {
+      "path": "oz23/utils/Address.sol",
+      "bytes": 958,
+      "sha256": "61a3b17ecec60de6d5e07c89e7017bd3b400649a42f42f5f12c3117d07af5b68",
+      "imports": [],
+      "id": "SR11",
+      "url": "https://cdn.jsdelivr.net/npm/openzeppelin-solidity@2.3.0/contracts/utils/Address.sol"
+    },
+    "openzeppelin-solidity-2.3.0/contracts/utils/ReentrancyGuard.sol": {
+      "path": "oz23/utils/ReentrancyGuard.sol",
+      "bytes": 1469,
+      "sha256": "8f5324a14a6095a55205d4e6f6e888a151d2bfae5998761fa283d9c423e26615",
+      "imports": [],
+      "id": "SR10",
+      "url": "https://cdn.jsdelivr.net/npm/openzeppelin-solidity@2.3.0/contracts/utils/ReentrancyGuard.sol"
+    },
+    "sr/Owned.sol": {
+      "path": "sr/Owned.sol",
+      "bytes": 1078,
+      "sha256": "5655f27a456c49596ee8095ab29373b910a8572929fb37add62dcf7fa518ab7e",
+      "imports": [],
+      "id": "SR03",
+      "url": "https://cdn.jsdelivr.net/npm/synthetix@2.51.0/contracts/Owned.sol"
+    },
+    "sr/Pausable.sol": {
+      "path": "sr/Pausable.sol",
+      "bytes": 1243,
+      "sha256": "dcfb3f93e4151f3775db4226fd42edc0ba20408cc1cd366432c9b72632bc8741",
+      "imports": [
+        {
+          "line": 4,
+          "specifier": "./Owned.sol",
+          "unit": "sr/Owned.sol"
+        }
+      ],
+      "id": "SR04",
+      "url": "https://cdn.jsdelivr.net/npm/synthetix@2.51.0/contracts/Pausable.sol"
+    },
+    "sr/RewardsDistributionRecipient.sol": {
+      "path": "sr/RewardsDistributionRecipient.sol",
+      "bytes": 602,
+      "sha256": "e9170bd6317ec4085a343ce26d88b96f3f8752e1b14511fdd13b418be6a7e117",
+      "imports": [
+        {
+          "line": 4,
+          "specifier": "./Owned.sol",
+          "unit": "sr/Owned.sol"
+        }
+      ],
+      "id": "SR02",
+      "url": "https://cdn.jsdelivr.net/npm/synthetix@2.51.0/contracts/RewardsDistributionRecipient.sol"
+    },
+    "sr/StakingRewards.sol": {
+      "path": "sr/StakingRewards.sol",
+      "bytes": 6443,
+      "sha256": "f6cffd81fce353a4e3e8c56e75016970bd7fa11eff936e45e74608a15335a44a",
+      "imports": [
+        {
+          "line": 3,
+          "specifier": "openzeppelin-solidity-2.3.0/contracts/math/SafeMath.sol",
+          "unit": "openzeppelin-solidity-2.3.0/contracts/math/SafeMath.sol"
+        },
+        {
+          "line": 4,
+          "specifier": "openzeppelin-solidity-2.3.0/contracts/token/ERC20/ERC20Detailed.sol",
+          "unit": "openzeppelin-solidity-2.3.0/contracts/token/ERC20/ERC20Detailed.sol"
+        },
+        {
+          "line": 5,
+          "specifier": "openzeppelin-solidity-2.3.0/contracts/token/ERC20/SafeERC20.sol",
+          "unit": "openzeppelin-solidity-2.3.0/contracts/token/ERC20/SafeERC20.sol"
+        },
+        {
+          "line": 6,
+          "specifier": "openzeppelin-solidity-2.3.0/contracts/utils/ReentrancyGuard.sol",
+          "unit": "openzeppelin-solidity-2.3.0/contracts/utils/ReentrancyGuard.sol"
+        },
+        {
+          "line": 9,
+          "specifier": "./interfaces/IStakingRewards.sol",
+          "unit": "sr/interfaces/IStakingRewards.sol"
+        },
+        {
+          "line": 10,
+          "specifier": "./RewardsDistributionRecipient.sol",
+          "unit": "sr/RewardsDistributionRecipient.sol"
+        },
+        {
+          "line": 11,
+          "specifier": "./Pausable.sol",
+          "unit": "sr/Pausable.sol"
+        }
+      ],
+      "id": "SR01",
+      "url": "https://cdn.jsdelivr.net/npm/synthetix@2.51.0/contracts/StakingRewards.sol"
+    },
+    "sr/interfaces/IStakingRewards.sol": {
+      "path": "sr/interfaces/IStakingRewards.sol",
+      "bytes": 867,
+      "sha256": "b01eeb717adf3d070c85ae7727160a3b93b2713dd76381794a1ad70b12489ca9",
+      "imports": [],
+      "id": "SR05",
+      "url": "https://cdn.jsdelivr.net/npm/synthetix@2.51.0/contracts/interfaces/IStakingRewards.sol"
+    }
+  },
+  "licenses": [
+    {
+      "path": "sr/LICENSE",
+      "bytes": 1066,
+      "sha256": "756aa56af315c29c3078972d6184238c2b94457b63da23698ea8ecff0b5073cc",
+      "url": "https://cdn.jsdelivr.net/npm/synthetix@2.51.0/LICENSE"
+    },
+    {
+      "path": "oz23/LICENSE",
+      "bytes": 1090,
+      "sha256": "c1d40fd33e6ee0c399316bc06d4332d9c93bc8cbf0b49e6aab73eedda9e40815",
+      "url": "https://cdn.jsdelivr.net/npm/openzeppelin-solidity@2.3.0/LICENSE"
+    }
+  ]
+}

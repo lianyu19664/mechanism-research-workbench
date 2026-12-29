@@ -1,0 +1,298 @@
+[
+  {
+    "claim": "ST",
+    "spec_digest": "1de68c6e41211b386d673144dc249e2c1e9194ee32cd3ece3761700d11989db0",
+    "grade": "MERGE",
+    "group": "抢先结算",
+    "question": "相同投入能否因结算次序改变入账？",
+    "reason": "可以。被反驳的是“次序无关”。具体路径并入 ST-GUAR，避免把同一发现计两次。"
+  },
+  {
+    "claim": "ST-GUAR",
+    "spec_digest": "d55dfba8d778087ee148eec997c56b9d5ff398bc43e9f8149a3b5210719c3485",
+    "grade": "KEEP",
+    "group": "抢先结算",
+    "question": "持有人在合成双仓池可承诺多少奖励？",
+    "reason": "两种退出顺序下能取到 21 和 28，决定保底承诺。不能把最好顺序视为持有人单方可选。"
+  },
+  {
+    "claim": "ST-MULT",
+    "spec_digest": "a8e22977298555d60f60e5a60c31d6d69796dfac5c9757f459bed100daf3b5ca",
+    "grade": "DROP",
+    "group": "抢先结算",
+    "question": "十倍回款是否有独立的机制支持？",
+    "reason": "已假设成交收入足够，再用 28 的数量上界反推单价。替换为任何配额都成立，保留计算即可。"
+  },
+  {
+    "claim": "ST-CASH",
+    "spec_digest": "b3174b6a15c5107672c94aa18d5d6bc9e40fa89dfb9d9e07e35c71ecf4d3fddd",
+    "grade": "REDESIGN",
+    "group": "抢先结算",
+    "question": "第三方能提前解押时，谁能选到最晚时点？",
+    "reason": "可取到 27 需要换一条结算路径。原最晚路径遇一秒到账滞后已不能出售，夹具没有真实买方。"
+  },
+  {
+    "claim": "LQ",
+    "spec_digest": "6f5b578f6cd7f72954d31915a0fa3ee6ef665024da9e95d47bbf69c4968882ec",
+    "grade": "MERGE",
+    "group": "清算残债",
+    "question": "较高本金的罚金何时更低？",
+    "reason": "两点反例被 LQ-EDGE 的网格边界覆盖。将它作为回归例，勿重复计数。"
+  },
+  {
+    "claim": "LQ-EDGE",
+    "spec_digest": "071cf0ff01d2665a8ca98ba1200f6995dbc36e6b0b6275d4fdb346c229452245",
+    "grade": "KEEP",
+    "group": "清算残债",
+    "question": "残债限制何时改变下一笔最低补款？",
+    "reason": "恢复健康且满足剩余债务约束时，3110 与 3112 的罚金相差 79.84。仅限指定偶数网格，超额请求还需按合约截断核对。"
+  },
+  {
+    "claim": "PF",
+    "spec_digest": "d81a77e4269cf927d0030c835016303e4838d174865ab9a5b9a32210a3b5726e",
+    "grade": "DROP",
+    "group": "资金费路径",
+    "question": "相同终点费率足以决定资金流吗？",
+    "reason": "构造令终点费率恒为零，资金流是 30s(p+2000)。适合说明积分有路径依赖，缺少能改变持仓选择的新内容。"
+  },
+  {
+    "claim": "PF-BOUND",
+    "spec_digest": "8d73fdc4df67251f6a8368678af1639a3c1e07dab7bf8156b809f6f2b7830ebb",
+    "grade": "REDESIGN",
+    "group": "资金费路径",
+    "question": "两日合计上限能否由可存续的仓位获得？",
+    "reason": "75 是限定矩形上的费用分项极值。账户在首日可能已无力维持仓位。需要逐时校验权益和抵押，再谈可得回款。"
+  },
+  {
+    "claim": "RT",
+    "spec_digest": "64db07021f865ed63f18b42ac9b17e384758753637395588c444636707888ac2",
+    "grade": "MERGE",
+    "group": "交易路由",
+    "question": "多卖一份一定多收钱吗？",
+    "reason": "第二条路的启用费造成台阶。用作费用边界的最小反例，不把特定容量当作普遍结论。"
+  },
+  {
+    "claim": "RT-FEES",
+    "spec_digest": "a8f9261e5fc5b14bd5c8a0d2deaa3d7cae767c393432435ddc83182a89d53c80",
+    "grade": "MERGE",
+    "group": "交易路由",
+    "question": "启用费何时改变路由选择？",
+    "reason": "正净额区域有用。340 的最大降幅依赖净额截零，允许实付负净额时不再成立。"
+  },
+  {
+    "claim": "BA-FAIR",
+    "spec_digest": "850e384d5a5ad744ff4f236d988da6423a754f96183bab8784970e9ee2071774",
+    "grade": "MERGE",
+    "group": "批量竞价",
+    "question": "报价总剩余提高能保证甲多收吗？",
+    "reason": "合法报价给出反例。把总量和个体的缺口作为后续选单约束，单独计值不能说明谁能改选。"
+  },
+  {
+    "claim": "WQ-CLIP",
+    "spec_digest": "7cdf19edaa3641b72650889538371d9376c0eead469af7cdab9a82cdc19d2614",
+    "grade": "MERGE",
+    "group": "提款分配",
+    "question": "同额申请是否给出相同可领额？",
+    "reason": "逐笔取小再相加有信息，仍缺同一持有人从登记到领款的轨迹。适合做提现研究的局部约束。"
+  },
+  {
+    "claim": "LP-JOINT",
+    "spec_digest": "9a041c6ed32c8a707136c699e2f41e508ded5577f6bfc78578973a739ab3b15d",
+    "grade": "MERGE",
+    "group": "做市退出",
+    "question": "两种手续费上界能同时实现吗？",
+    "reason": "同路径联合上界比逐项相加紧，但给定路径族没有覆盖真实可执行流动性与卖出过程。"
+  },
+  {
+    "claim": "CT-LIQ",
+    "spec_digest": "ca52afb380439b37ea31414e754041e7d8edc51373fb1be8ab1a7f0f41139f39",
+    "grade": "MERGE",
+    "group": "赎回流动性",
+    "question": "账面升值能否掩盖当期取款下降？",
+    "reason": "示例中现金与可取额恰好都少 3 个原子。现金上限与全赎边界有用，微幅下降本身不另立主线。"
+  },
+  {
+    "claim": "CT-SIZE",
+    "spec_digest": "dbdf7634acd585b597821b11b27e947cb2679479d2b727d7fae1d356b95f8a77",
+    "grade": "REDESIGN",
+    "group": "赎回流动性",
+    "question": "观察借款后再选份数是否值 5055 个原子？",
+    "reason": "只限按份额指令。允许原生按金额赎回后，固定请求 190000 已覆盖整个示例区间。应比较完整操作集及剩余资产。"
+  },
+  {
+    "claim": "YRD-GRID",
+    "spec_digest": "770f3dc1d6bcbbe9c87de5423252e16561daf654cd6d995cb1877fd88bbed7f2",
+    "grade": "KEEP",
+    "group": "提款次序",
+    "question": "哪种取款量和次序满足容损限制？",
+    "reason": "在给定策略账面和容损下，可取量集合断开。使用者能选顺序，需分清可选最佳和固定顺序。"
+  },
+  {
+    "claim": "YRD-CAP",
+    "spec_digest": "70a41139cd3cb0181a61aa88ce7c220865dfc8bf0fb4f526edb4bcbd686960dd",
+    "grade": "MERGE",
+    "group": "提款次序",
+    "question": "额度上限如何影响可保证回款？",
+    "reason": "主要反解原有容损曲线。若持有人能自行选择提款路径，就不能把另一顺序当成外部强加的风险。"
+  },
+  {
+    "claim": "VEST-CAP",
+    "spec_digest": "9c81774e652d521f99bf31f27d21ae583d9e2c30c466e71122ded86b4bc18dcb",
+    "grade": "KEEP",
+    "group": "锁仓再投入",
+    "question": "期中释放部分配对凭证需牺牲多少年末到账？",
+    "reason": "一次退出和重存的限定问题有可取到的分段边界。100 份垫资与凭证占用均须保留，不能解释为无成本收益。"
+  },
+  {
+    "claim": "VEST-CASH",
+    "spec_digest": "23a0ea3a7fb59aff7c2fb3a1d1d2fcb4120ce157270e9798f8ece283517adec1",
+    "grade": "REDESIGN",
+    "group": "锁仓再投入",
+    "question": "一秒到账延迟是否真的改变可出售数量？",
+    "reason": "夹具限制中途操作次数和末次领款时点。增加一次到期前领取即可改变上限，且领取不代表成交。"
+  },
+  {
+    "claim": "OCX-BANDS",
+    "spec_digest": "409ac226c33dc76018095da8879b0401fb822935bab4cf0ae928b79e178a1396",
+    "grade": "MERGE",
+    "group": "期权支付",
+    "question": "两个方向的收益能否合成同一到期回款？",
+    "reason": "两腿共用一个结算价，分翼结果可作窗口题的引理。权利金、库存来源和退出费用仍是外部条件。"
+  },
+  {
+    "claim": "OCX-WINDOW",
+    "spec_digest": "3a19421ec83de9c4ecb67ab9d4bd43e1f09cc9392a36bdcb8deef3d755623848",
+    "grade": "KEEP",
+    "group": "期权支付",
+    "question": "哪些成本允许存在完整的达标结算窗口？",
+    "reason": "能据窗口宽度排除过高成本。仅说明存在窗口。须按正权利金和垫资返还约束核算，原固定门槛标志不代表增补费用后的净收益。"
+  },
+  {
+    "claim": "ECP-PEN",
+    "spec_digest": "18bf7380f56ccfdf82df4a13575a6975bbe75f26c55c2e64d5b556fb547a123f",
+    "grade": "MERGE",
+    "group": "罚没分摊",
+    "question": "账面扣款是否能由合计值决定？",
+    "reason": "余额截断解释差异。该时期还不能提款，初始激活期与正式规范的对应也不完整。只保留算术边界。"
+  },
+  {
+    "claim": "RP-BURN",
+    "spec_digest": "0435f269e33b343718f4219c253c037a71df67382e4d5b650514907b893776f8",
+    "grade": "KEEP",
+    "group": "赎回流动性",
+    "question": "同一笔 72 rETH 指令为何从可兑变为拒绝？",
+    "reason": "资产回流与排队优先权改变即时现金。被拒时仍持有原资产，不能记为本金归零。"
+  },
+  {
+    "claim": "ROLL-END",
+    "spec_digest": "c1f3b559878961c373b5eca1b1debd518c0aff2f150e9bdab2193131d49bcee1",
+    "grade": "KEEP",
+    "group": "激励期限",
+    "question": "奖励追加会不会反而降低原截止日的可领额？",
+    "reason": "在固定截止日，延长发放可让 49 降至 40。延后退出可改变排序，适合比较资金占用。"
+  },
+  {
+    "claim": "LRC-ORDER",
+    "spec_digest": "94d2a02cf2625cc077bc268b492d1447ff6b0e2126d00915e809b820e5d6b42e",
+    "grade": "KEEP",
+    "group": "清算次序",
+    "question": "同一组清算目标，次序会怎样改变调用人毛补偿？",
+    "reason": "次序改变可清算集合与补偿。封闭供给 18000 已排除 40000 的目标，应研究调用人真实可交割收入。"
+  },
+  {
+    "claim": "CJX-CLOCK",
+    "spec_digest": "66a18ce5a55b6e9eae28979419ae35c649a67ea1b4bc88bc4f13fb90a9436e01",
+    "grade": "KEEP",
+    "group": "计息时钟",
+    "question": "中途多计一次息会改变足额还款期限吗？",
+    "reason": "同一钱包和借款下出现预算翻转。期限只在百区块网格成立，未推出新增清算权。"
+  },
+  {
+    "claim": "SR-SAFE",
+    "spec_digest": "a7aa47025e57d98a8a9b420e36672b0f39de8bc3a777258fabe39f6a9774b2a4",
+    "grade": "MERGE",
+    "group": "激励期限",
+    "question": "重启分配的追加量何时够补回延期？",
+    "reason": "与 ROLL-END 共用重置时钟。保留协议差异作交叉核验，不再申请一个独立求解名额。"
+  },
+  {
+    "claim": "VE-CLAIM",
+    "spec_digest": "4ee137e4dc6aa3df76ddce55fc925f6aa2c639e9ebd3a733da05ea7da90870ab",
+    "grade": "KEEP",
+    "group": "奖励刷新",
+    "question": "领取与第三方尝试刷新先后能否改变累计额？",
+    "reason": "关键在尝试是否获准。两次都成功时差异可能消失。锁仓资产的成本也须计入。"
+  },
+  {
+    "claim": "DVS-PAY",
+    "spec_digest": "46de20c5bad59a15710965464ccee770c9377f8c86c8431664afa449dc9e9784",
+    "grade": "KEEP",
+    "group": "多池结算",
+    "question": "缺报事件相关性如何限制两池组合付款？",
+    "reason": "同步缺报和单池缺报的组合上界不同。报告状态不可由买方指定，抵押支付与买入成交须分列。"
+  },
+  {
+    "claim": "ECP-RESERVE",
+    "spec_digest": "841452c6c745f67bc2a4a94b899a94b1d343c3f089de74ac754236c1b790f48b",
+    "grade": "REDESIGN",
+    "group": "罚没分摊",
+    "question": "最小准备金和可调拨金额能否覆盖可提现损失？",
+    "reason": "调拨规则为新设想，且上游账面扣款时尚不能提款。需补足真实付款人、调拨权和资金到期日。"
+  },
+  {
+    "claim": "RP-SIZE",
+    "spec_digest": "a94878f1d579edf298db0ca197eb481e999aa3fbd54c2c884835722229c95ae4",
+    "grade": "REDESIGN",
+    "group": "赎回流动性",
+    "question": "看到空队列后能锁定多少赎回现金？",
+    "reason": "相同空队列可能对应不同可兑上限。场外买方交付未锚定，先检验可观察余额下的最佳操作。"
+  },
+  {
+    "claim": "ROLL-HOLD",
+    "spec_digest": "68501f82ce9da9440585aeef586162161311f36f9103229015874edec065dc30",
+    "grade": "REDESIGN",
+    "group": "激励期限",
+    "question": "观察追加金额后选择时机能否节约持有成本？",
+    "reason": "限定两个日期制造了优势，固定第 8 天退出已覆盖示例路径。应让所有合法时点参与比较。"
+  },
+  {
+    "claim": "LRC-FLOOR",
+    "spec_digest": "aa87f0c16c071f4f73a7159118dcc0c6bd5f5f0bf4919d3f6277f89a3cd7ce55",
+    "grade": "REDESIGN",
+    "group": "清算次序",
+    "question": "需要什么交易对手才能兑现清算补偿？",
+    "reason": "封闭供给已排除目标，倒推买价没有解决可成交量。改用实资买方和可达的保本约束。"
+  },
+  {
+    "claim": "BA-GUARD",
+    "spec_digest": "d2eb224ff26c9dff8a132b64cb9078391300704ea21564cc23e357621aeca4ba",
+    "grade": "REDESIGN",
+    "group": "批量竞价",
+    "question": "选单人在只见总量时要预留多少补偿？",
+    "reason": "7 的预算使用完整报价后改选。仅观察总额的示例要 11。先固定真实信息集再优化。"
+  },
+  {
+    "claim": "WQ-FLOOR",
+    "spec_digest": "d2d24ad143e3c77cde46f5bc43bca822a90243955e260d9b6426d22fe737a8f7",
+    "grade": "REDESIGN",
+    "group": "提款分配",
+    "question": "截止前实际能拿到多少现金？",
+    "reason": "把到账笔数当作外部输入后才能反推补款。需要可兑现的登记、顺序和支付时间规则。"
+  },
+  {
+    "claim": "LP-FRONT",
+    "spec_digest": "00ffb0d16f74c93ffbf966a48d7edf43eac4c1e5041b697291de2bb48712adba",
+    "grade": "REDESIGN",
+    "group": "做市退出",
+    "question": "报价上限能否转成 LP 持有人净回款？",
+    "reason": "聚合手续费和理想报价不保证个人收到同额。应同时纳入持仓份额、可成交深度和退出冲击。"
+  },
+  {
+    "claim": "RT-DEFER",
+    "spec_digest": "57b0ada0a7fbed2ee1e675c803b190aeca1a594adaebd7b4d124cab4fc5e4f1f",
+    "grade": "KEEP",
+    "group": "交易路由",
+    "question": "何时宁可留库存也不要强制卖完？",
+    "reason": "给定余货价值和保管成本后，可用分段边界选择清仓或留货。余货估值不是现金，需单列外部条件。"
+  }
+]

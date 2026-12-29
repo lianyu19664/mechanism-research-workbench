@@ -6,6 +6,7 @@ Use allocate() for an ephemeral preview. Never persist its direction key.
 from collections import Counter, defaultdict
 from copy import deepcopy
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -20,7 +21,7 @@ else:
 
 RESEARCH = {"ADMIT", *GOALS}
 FILES = {"Model.lean", "Admission.lean", "Proof.lean", "vectors.json", "audits.json", "proposal.json"}
-MAX_TASKS, MAX_DEPTH, MAX_BRANCHING = 24, 5, 4   # control/policy.json
+MAX_ADDITIONS, MAX_DEPTH, MAX_BRANCHING = 24, 5, 4   # policy.json and design/01
 SCHEMA = "root-budget/1"
 
 
@@ -55,13 +56,20 @@ def _prices(current, old, catalog):
     return book
 
 
-def _ranking(control, baseline, consumed, queue, catalog):
+def _ranking(control, baseline, consumed, queue, catalog, interval, last):
     status, r = control("rank", {})
     if status != 200:
         raise RuntimeError("rank unavailable " + str(status))
-    if (r.get("baseline") != baseline or type(r.get("wave")) is not int or r["wave"] <= consumed or
-            not re.fullmatch("[0-9a-f]{64}", r.get("key", ""))):
+    joining = r.get("active", interval)
+    if type(joining) is not bool or joining != interval:
+        raise ValueError("rank activity changed, refresh snapshot")
+    if (r.get("baseline") != baseline or type(r.get("wave")) is not int or r["wave"]<=0 or
+            r["wave"] < consumed or r["wave"] == consumed and not joining or
+            not isinstance(r.get("key"),str) or not re.fullmatch("[0-9a-f]{64}", r["key"])):
         raise ValueError("stale or unbound rank")
+    fingerprint = hashlib.sha256(r["key"].encode("ascii")).hexdigest()
+    if joining and last and r["wave"]==last["wave"] and fingerprint!=last["fingerprint"]:
+        raise ValueError("changed active rank key")
     by_claim = unique(r["ranked"], "claim")
     order, weights = [], {}
     for c, row in by_claim.items():
@@ -76,7 +84,9 @@ def _ranking(control, baseline, consumed, queue, catalog):
         order.append((-score, c))
     if order != sorted(order):
         raise ValueError("rank order")
-    return r["wave"], r["key"], list(by_claim)
+    details = {c:dict(position=i,**{k:row[k] for k in ("rank","weight_bps","score")})
+               for i,(c,row) in enumerate(by_claim.items(),1)}
+    return r["wave"], r["key"], details, dict(wave=r["wave"],fingerprint=fingerprint)
 
 
 def _validate(state, previous, denied, nodes, budgets, queue):
@@ -93,16 +103,15 @@ def _validate(state, previous, denied, nodes, budgets, queue):
     full = n_runs == len(state["runs"]) or (n_runs is None and len(state["runs"]) < 45)
     if n_runs is not None and n_runs < len(state["runs"]):
         raise ValueError("bad run count")
-    by_root = Counter(nodes[t["claim"]]["root"] for t in state["runs"])
+    node_counts = Counter(n["root"] for n in nodes.values())
     active, history = {}, defaultdict(list)
-    held, hold_cpu, paid, tracked, busy = Counter(), Counter(), Counter(), Counter(), 0
+    held, hold_cpu, paid, busy = Counter(), Counter(), Counter(), 0
     for t in state["tracking"]:
         c = t["claim"]
         root = nodes[c]["root"]
         if (t["cap"] != CPU or not legal_cost(t["charge"]) or type(t["attempt"]) is not int or
                 t["attempt"] not in (1, 2) or t["baseline"] != baseline):
             raise ValueError("tracking mismatch " + c)
-        tracked[root] += 1
         if t["variant"] == "NORMAL" and t["phase"] in RESEARCH:
             history[c, t["phase"]].append(t)
         if t["state"] in ACTIVE:
@@ -154,11 +163,6 @@ def _validate(state, previous, denied, nodes, budgets, queue):
                 or b["tokens_spent"]+b["token_hold"] < before["tokens_spent"]+before["token_hold"]
                 or before["hard_end"] is not None and b["hard_end"] != before["hard_end"]):
             raise ValueError("root renewed or regressed " + root)
-        # A truncated feed cannot lower the root task count. Use a safe upper
-        # bound if possible, otherwise request the full archive for this root.
-        if not full:
-            by_root[root] = max(by_root[root], b["tokens_spent"]//2000 + hold_cpu[root]//CPU)
-        by_root[root] = max(by_root[root], tracked[root])
     prior_requests = unique(prior.get("pending",[]), "claim")
     if isinstance(denied,str) or not set(denied) <= prior_requests.keys():
         raise ValueError("unknown non-issue")
@@ -187,7 +191,7 @@ def _validate(state, previous, denied, nodes, budgets, queue):
         before, after = old[root], budgets[root]
         if after["tokens_spent"]+after["token_hold"] < before["tokens_spent"]+before["token_hold"]+amount:
             raise ValueError("lost charge " + root)
-    return same, history, active, pending, consumed, by_root, full
+    return same, history, active, pending, consumed, node_counts
 
 
 def _graph(c, catalog, nodes, links, proofs, branches, queue):
@@ -300,11 +304,12 @@ def _walk(c, phase, attempt, book, tail, catalog, nodes, queue, links, branches,
 
 
 def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
-             window=8, now=None, previous=None, denied=(), continuations=None, margin=0):
+             window=None, now=None, previous=None, denied=(), continuations=None, margin=0, deadlines=None):
     """Prepare one direction interval OR one repair-only batch.
 
     No caller-supplied or cached preview. A fresh call to control('rank', {})
-    is mandatory for first attempts and prohibited for repairs. 'ready' limits
+    is mandatory for first attempts, including joins, and prohibited for repairs.
+    A missing window allows every affordable eligible candidate. 'ready' limits
     consideration to the supplied materials. Each continuation is a single
     optional, currently dormant dependent whose costs are reserved locally.
     """
@@ -319,7 +324,7 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
     proofs = unique(state["proofs"],"id")
     links = {(k["parent"],k["child"]):k for k in state["links"]}
     branches = Counter(p for (p,c),k in links.items() if k["relation"]!="FORMALIZES")
-    same, history, active, pending, consumed, used, full = _validate(state, previous, denied, nodes, budgets, queue)
+    same, history, active, pending, consumed, node_counts = _validate(state, previous, denied, nodes, budgets, queue)
     old = previous if previous and same else {}
     unissued = {c for c in denied if queue[c]["state"]=="QUEUED" and queue[c]["phase"]=="ADMIT"}
     book = _prices(quotes, {c:v for c,v in old.get("book",{}).items() if c not in unissued}, catalog)
@@ -335,20 +340,24 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
         carry = {**old, "phase":2, "selection":list(pending.values()), "unconfirmed":[]}
     common = dict(window=window,baseline=baseline,now=now,previous=carry)
     empty = plan(state,ceilings={},**common)
+    deadlines = deadlines or {}
+    if not deadlines.keys() <= budgets.keys() or any(type(v) is not int or v<=0 for v in deadlines.values()):
+        raise ValueError("invalid absolute deadlines")
     ledger, gates, obligations, reasons = {}, {}, {}, {}
     for root, projected in empty["projected_roots"].items():
         b = budgets[root]
         end = now+ROOT_TIME if projected["clock_basis"]=="not started" else projected["hard_end"]
-        ledger[root] = dict(tokens=projected["tokens"], cpu=projected["cpu"],
-                            tasks=MAX_TASKS-used[root]-sum(t["root"]==root for t in pending.values()),
+        effective_end = min(end, deadlines.get(root,end))
+        ledger[root] = dict(tokens=projected["tokens"], cpu=projected["cpu"], effective_end=effective_end,
+                            nodes_left=MAX_ADDITIONS-max(0,node_counts[root]-1),
                             hard_end=end, clock_basis=projected["clock_basis"], unknown=[],
                             committed=[0,0,0], added=[0,0,0],
                             stopped=bool(b["blocked"] or b["no_gain"]>=2))
     def charge(root, values, kind):
         bank = ledger[root]
-        for i,k in enumerate(("tokens","cpu","tasks")):
+        for i,k in enumerate(("tokens","cpu")):
             bank[k] -= values[i]
-            bank[kind][i] += values[i]
+        bank[kind] = [prior+new for prior,new in zip(bank[kind],values)]
     def path(c, p, attempt):
         return _walk(c,p,attempt,book,tail,catalog,nodes,queue,links,branches,history)
     # Reserve future work exactly once. Current holds and unconfirmed charges
@@ -394,7 +403,9 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
         obligations[c] = cost
         charge(root,cost,"committed")
     candidates = {}
-    interval = any(t["attempt"]==1 and t["phase"] in RESEARCH for t in (*active.values(),*pending.values()))
+    # Only visible live first leases establish a join. Unconfirmed intents
+    # retain their own root holds and claim exclusivity, never a global lock.
+    interval = any(t["attempt"]==1 and t["phase"] in RESEARCH for t in active.values())
     for c in sorted(desired):
         q, a = queue[c], catalog[c]
         p, root = q["phase"], a["root"]
@@ -407,10 +418,10 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
                 issue = "SEPARATE_BATCH"
             elif bank["stopped"]:
                 issue = "ROOT_STOP"
+            elif bank["nodes_left"]<0 and p=="ADMIT" and not repair:
+                issue = "NODE_LIMIT"
             elif bank["unknown"]:
                 issue = "UNPRICED_COMMITMENT"
-            elif interval and not repair:
-                issue = "DIRECTION_WAVE_ACTIVE"
             elif p not in quotes[c]:
                 issue = "CURRENT_QUOTE_REQUIRED"
         if issue:
@@ -426,7 +437,7 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
         delta = tuple(x-y for x,y in zip(cost,obligations.get(c,(0,0,0))))
         if min(delta)<0:
             raise ValueError("negative commitment " + c)
-        latest = bank["hard_end"]-len(steps)*(TTL+margin)
+        latest = bank["effective_end"]-len(steps)*(TTL+margin)
         if latest < now:
             reasons[c] = "PATH_DEADLINE"
             continue
@@ -434,21 +445,23 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
     def affordable(c):
         info = candidates[c]
         bank = ledger[info["root"]]
-        for i,k in enumerate(("tokens","cpu","tasks")):
+        for i,k in enumerate(("tokens","cpu")):
             if bank[k] < info["delta"][i]:
-                reasons[c] = "FULL_RUNS_REQUIRED" if k=="tasks" and not full else "PATH_"+k.upper()
+                reasons[c] = "PATH_"+k.upper()
                 return False
         return True
     eligible = {c for c in candidates if affordable(c)}
     slots = empty["unfilled"]
     wave = key = None
-    if not slots:
+    last, ranking = old.get("last_rank"), {}
+    if slots == 0:
         order = []
         reasons.update(dict.fromkeys(eligible,"WINDOW_FULL"))
     elif repair:
         order = sorted(eligible,key=lambda c:(-queue[c]["rank"],c))
     elif control is not None and eligible:
-        wave,key,order = _ranking(control,baseline,consumed,queue,catalog)
+        wave,key,ranking,last = _ranking(control,baseline,consumed,queue,catalog,interval,last)
+        order = list(ranking)
         reasons.update(dict.fromkeys(eligible-set(order),"NOT_RANKED"))
     else:
         order = []
@@ -457,7 +470,7 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
     for c in order:
         if c not in eligible:
             continue
-        if len(selected)>=slots:
+        if slots is not None and len(selected)>=slots:
             reasons[c] = "WINDOW_FULL"
         elif affordable(c):
             item = candidates[c]
@@ -468,7 +481,8 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
     rows = unique(checked["selection"],"claim")
     if rows.keys()!=selected.keys():
         raise ValueError("registry planner rejected selection " + ",".join(sorted(selected.keys()-rows.keys())))
-    selection = [{**rows[c],"latest_start":candidates[c]["latest"],"wave":wave} for c in selected]
+    selection = [{**rows[c],"latest_start":candidates[c]["latest"],"wave":wave,
+                  **ranking.get(c,{"rank":queue[c]["rank"]})} for c in selected]
     retained = set(obligations) | set(selected) | set(pending) | set(active)
     for c in tuple(retained):
         while c in tail and tail[c] not in retained:
@@ -480,13 +494,15 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
         if bank["clock_basis"]=="not started":
             bank["hard_end"] = None
     journal = dict(schema=SCHEMA, baseline=baseline, asof=state["asof"], now=now,
-                   balances=budgets, projected_roots=checked["projected_roots"],
+                   balances=budgets, projected_roots=checked["projected_roots"], last_rank=last,
                    pending=list(pending.values())+selection, consumed_wave=consumed,
                    book={c:book[c] for c in retained if c in book},
                    continuations={c:v for c,v in tail.items() if c in retained})
     return dict(baseline=baseline, asof=state["asof"], now=now, selection=selection,
                 unconfirmed=list(pending.values()), deferred=reasons, roots=ledger,
-                obligations=obligations, paths=candidates, unfilled=slots-len(selected),
+                obligations=obligations, paths=candidates, window=window,
+                unfilled=None if slots is None else slots-len(selected),
+                joining=bool(interval and selected and not repair),
                 wave=wave if selected else None, direction_key=key if selected else None,
                 repairs=repair, checkpoint=deepcopy(journal))
 
@@ -528,7 +544,7 @@ def _save(path, checkpoint):
         Path(tmp).unlink(missing_ok=True)
 
 
-def prepare(queue, journal, state, quotes, descriptors, *, baseline, clock=time.time, **options):
+def prepare(queue, journal, state, quotes, descriptors, *, baseline, clock=time.time, window=None, **options):
     """One local write-ahead checkpoint. The caller alone may issue queue_bodies."""
     journal = Path(journal)
     available = unique(descriptors,"claim")
@@ -536,7 +552,7 @@ def prepare(queue, journal, state, quotes, descriptors, *, baseline, clock=time.
         fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
         old = json.loads(journal.read_bytes()) if journal.exists() else None
         batch = allocate(state,quotes,baseline=baseline,control=queue.control,ready=available,
-                         now=int(clock()),window=queue.window,previous=old,**options)
+                         now=int(clock()),window=window,previous=old,**options)
         chosen = [available[t["claim"]] for t in batch["selection"]]
         batch["queue_bodies"] = bodies(batch,chosen,now=int(clock()))
         _save(journal,batch["checkpoint"])

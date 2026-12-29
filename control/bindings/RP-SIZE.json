@@ -1,0 +1,218 @@
+{
+  "name": "RocketSweep",
+  "versions": "Rocket Pool 8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee with OpenZeppelin 3.4.2",
+  "anchors": [
+    "RP01",
+    "RP02",
+    "RP03",
+    "RP04",
+    "RP05",
+    "RP06",
+    "RP07",
+    "RP08",
+    "RP09",
+    "RP10",
+    "RP11",
+    "RP12",
+    "RP13",
+    "RP14",
+    "RP15",
+    "RP16",
+    "RP17",
+    "RP18",
+    "RP19",
+    "RP20",
+    "RP21",
+    "RP22",
+    "RP23",
+    "RP24",
+    "RP25",
+    "RP26",
+    "RP27",
+    "RP28",
+    "RP29",
+    "RP30"
+  ],
+  "entry": "RocketTokenRETH",
+  "scope": "沿用 RP-BURN 同一状态的两次销毁轨迹。回流后可选择一次销毁并按外给折价和深度卖出剩余 rETH。以截止前到账和保留凭证数量为准。",
+  "quantifiers": [
+    "All integers 0 <= n <= k <= 3. The lower queue bound is zero and the upper endpoint k is possible.",
+    "For a known queue n choose q and s. For an unknown queue choose a single pair before n, or observe n and choose afterward. Compare both guarantees over every n <= k.",
+    "All integer liquidation budgets 0 <= l <= 10000, sales depths, settlement lags, deadlines, fixed costs and bills. The maximum and sizing laws use 1 <= p <= 99.",
+    "For each feasible strategy, prove the cash bound, its equality case and the minimum number of units needed. Exact gross receipts at fixed surrender x and equal-rights comparisons also cover p=0 and p=100."
+  ],
+  "units": "Burn and sale in 0.01 rETH, EVM in wei, cash and cost in 0.0001 ETH, lag and deadline in seconds",
+  "external": [
+    "A starts with 100 ETH, B with 56 ETH. C calls depositExcessCollateral in the second branch. No gas, rewards, slashing or outside sales enter the EVM trace.",
+    "The synthetic registry enables deposits with zero fee, minimum 0.01 ETH, maximum pool size 160 ETH, no holder transfer lock. A deposits 100 ETH at zero reported supply.",
+    "B pays 8 ETH per simulated variable minipool. One ETH stays in the minipool and 7 ETH enters vault custody as node credit. The vault holds only deposit pool assets.",
+    "Four initial 31 ETH matches, then three 24 ETH user remittances to the token. No validator eligibility, consensus or timing claim.",
+    "The network reports 100 ETH and 100 rETH after remittances, fixed through both branches. Target collateral 10%. No legacy queue. Socialised assignments 2, maximum 90.",
+    "The post-recycle burn settles before the deadline. A separate buyer can take any integral amount up to depth at p/100 ETH per rETH, the same in every queue state, payable after lag seconds. No sale is sent when lag exceeds the deadline.",
+    "The fixed cost is due by the same deadline and does not depend on quantities. No outside cash, borrowing or proceeds from retained claims count toward the bill. Feasibility requires gross cash >= bill + cost.",
+    "The queue upper bound is known when committing. Under observation the actual queue is known before choosing both quantities. No intervening changes to prices, queue, or depth.",
+    "The buyer, guaranteed execution, timing, quote and cost are conditional hypotheses outside the EVM. No observation of market depth or live protocol conditions is asserted."
+  ],
+  "scope_conditions": [
+    "Integer n in 0..3 further node joins after settlement. At most 25 ETH in the vault prior to recycling, below one 31 ETH assignment.",
+    "Integer q in 1..10000 hundredths of rETH, identical across paths. Both use the same post-join state at block 18200000 and timestamp 1701000000.",
+    "Restore the common snapshot after the direct burn, then recycle once and try the same burn. The parent projection records the ETH balance change on that attempt. Rejection retains all rETH.",
+    "The reference domain remains 1 <= q <= 10000 with the same q in both EVM branches. q=0 in the policy is abstention outside the EVM. A rejected burn destroys zero shares.",
+    "After the burn, at most one outside sale is funded only from unburned shares. Actual burns plus sales may not exceed l. At least 10000-l units must remain. There is no retry or replacement order.",
+    "The price is an integer in cash ticks per token unit. Exact receipts concern gross cash. Equal rights means identical retained rETH quantity, without a valuation of that quantity."
+  ],
+  "roles": [
+    "holder-A",
+    "node-B",
+    "caller-C",
+    "token",
+    "vault",
+    "pool",
+    "queue",
+    "conditional outside buyer"
+  ],
+  "endpoint": [
+    "holder-A",
+    "ETH",
+    "GuaranteedBill",
+    "SettlementDeadline",
+    "FixedVersusObserved",
+    "TenThousandthETH"
+  ],
+  "observations": [
+    "vaultBefore",
+    "nodeBefore",
+    "capacityBefore",
+    "liquidBefore",
+    "okBefore",
+    "paidBefore",
+    "remainingBefore",
+    "drawBefore",
+    "recycled",
+    "matched",
+    "vaultAfter",
+    "nodeAfter",
+    "capacityAfter",
+    "liquidAfter",
+    "okAfter",
+    "paidAfter",
+    "remainingAfter",
+    "drawAfter",
+    "directFinal",
+    "vaultFinal"
+  ],
+  "controls": [
+    "no queue",
+    "exactly funded",
+    "one cent excess",
+    "only direct ETH",
+    "both paths fail",
+    "rollback leaves shares intact",
+    "assignment count clipped",
+    "transfer from vault",
+    "same exchange quote and opening wallet after restore",
+    "same 50 rETH burn succeeds for queues 0 and 1 and fails for queues 2 and 3",
+    "10 rETH survives every queue and 28 rETH is tight for two entries",
+    "equal residual rights at the 50 rETH budget, one tick above the bill limit, exact payment gaps",
+    "lag equals deadline, lag exceeds deadline, zero sale depth, full retention and no burn"
+  ],
+  "witness": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      1000
+    ],
+    [
+      0,
+      1001
+    ],
+    [
+      0,
+      7200
+    ],
+    [
+      0,
+      7201
+    ],
+    [
+      0,
+      7599
+    ],
+    [
+      0,
+      7600
+    ],
+    [
+      0,
+      7601
+    ],
+    [
+      1,
+      5199
+    ],
+    [
+      1,
+      5200
+    ],
+    [
+      1,
+      5201
+    ],
+    [
+      1,
+      7200
+    ],
+    [
+      1,
+      7201
+    ],
+    [
+      2,
+      1001
+    ],
+    [
+      2,
+      2799
+    ],
+    [
+      2,
+      2800
+    ],
+    [
+      2,
+      2801
+    ],
+    [
+      2,
+      7200
+    ],
+    [
+      3,
+      999
+    ],
+    [
+      3,
+      1000
+    ],
+    [
+      3,
+      1001
+    ],
+    [
+      3,
+      7200
+    ],
+    [
+      3,
+      7201
+    ],
+    [
+      3,
+      10000
+    ]
+  ],
+  "risk": "A 最初存入 100 ETH。回流后同一截止期内，先销毁再出售未销毁份额。外部买方、成交深度、价格、交割时间和固定费用均为假设。现金和未出售凭证分列。相同余量只表示相同 rETH 数量，不承诺相同未来价值或可兑能力。"
+}

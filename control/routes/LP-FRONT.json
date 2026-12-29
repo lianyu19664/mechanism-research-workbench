@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-LP-FRONT",
+  "parent": "LP-FRONT@1",
+  "parent_digest": "b12df67ce08bc35178aeceeaa863e96b697aec36be5c1257e0aba9fb8be9772f",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "67240f8917aaa204b568d24c5e3be3801141f80b8e09dfa14a9a138e560900c2",
+  "rank_before": [
+    5,
+    2,
+    7,
+    6
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "9891f6ce3509c24e36d56480042aab9d32a000d85ef9cb9df207e8f3c974c78b"
+}

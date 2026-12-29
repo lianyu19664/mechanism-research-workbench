@@ -1,0 +1,176 @@
+{
+  "schema": "claim/2",
+  "claim": "LP-FRONT@1",
+  "root": "ROOT-LP",
+  "previous": "LP-JOINT@1",
+  "origin": "REVISION",
+  "decision": "四步报价产生两种手续费。若代币 0 的出售深度、价格上限和固定费用已知，同一条合法路径最多能覆盖多少代币 1 支出？把两种手续费的单项最大值相加会在哪些情况下误判？",
+  "economic_endpoint": {
+    "actor": "ActiveLiquidity",
+    "asset": "Token1",
+    "event": "FeeCoverage",
+    "usability": "LEDGER_ONLY",
+    "horizon": "fourEdges",
+    "comparator": "SeparateMaxima",
+    "minimum_effect": "1",
+    "unit": "atoms"
+  },
+  "primary_anchor": {
+    "source_id": "LP02",
+    "uri": "https://raw.githubusercontent.com/Uniswap/v3-core/v1.0.0/contracts/libraries/SwapMath.sol",
+    "version": "Uniswap v3-core v1.0.0",
+    "locator": "computeSwapStep",
+    "raw_sha256": "d6cb9a153be4ea9fb2377ef88641ef7979b5cee6933162f1b732d0289e26e1b6",
+    "kind": "CODE"
+  },
+  "sources_digest": "93d8aa06f56eb2c9b9605a0501ed5399c4c62e18fd89b7e4b845869ad96bddac",
+  "model_digest": "05e8db9cc95936e3abbc6b7cc74568887b5d8cb047ca81adee88e729ba0f2dc5",
+  "domain_digest": "9891f6ce3509c24e36d56480042aab9d32a000d85ef9cb9df207e8f3c974c78b",
+  "typed_ir_digest": "fcf0b5379b4a188f705ae73c7aeeaaa86268dbdbf057931dee20183aadc925c9",
+  "quantifier_digest": "23064aef94fe45bc9d91408948571cb8943d2b319965d2b7a11ceea2d86a9840",
+  "visibility_digest": "c63c01ee592c176b272bfec1bf29d75fe1ba635d63eeb493b58aa74c28a84e70",
+  "unit_clock_digest": "93b8d9f17d09bf28f6939d29f5da0c61d5d061e9f39f458cd755a576f36643e0",
+  "step": "LPJoint.step",
+  "entry": "LPJoint.frontEntry",
+  "target": "LPJoint.front",
+  "negation": "LPJoint.frontFailure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "LPJoint.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "LPJoint.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "LPJoint.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "LPJoint.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "LPJoint.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "predicate": "LPJoint.SCOPE6",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "LPJoint.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "LPJoint.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "LPJoint.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "LPJoint.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E5",
+      "predicate": "LPJoint.EXTERNAL5",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E6",
+      "predicate": "LPJoint.EXTERNAL6",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E7",
+      "predicate": "LPJoint.EXTERNAL7",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E8",
+      "predicate": "LPJoint.EXTERNAL8",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "Q96 levels, fees in atoms, d,n token0 atoms, s,b,c,t token1 atoms, p/q token1 per token0",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "904f10ebe23d1d8351565aed6f6dee3ba3b565eacde25a0194d457d6b2b09cb0",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "1eabe2c7fb3b4cfa9255dfc9f6812ecccfd1a50d354d8bc5836a8be24a147fe6",
+  "payoff_bridge_digest": "696463af29c7a596bb9cb8b940bd19f782edf384b3a87d1bae646fb3b99f0a62",
+  "budget": {
+    "root": "ROOT-LP",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

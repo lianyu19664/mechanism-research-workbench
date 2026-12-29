@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-RP-SIZE",
+  "parent": "RP-SIZE@1",
+  "parent_digest": "1c3a465aa8ee1dd94fa01c8b69488598878afd8cf61d5c51365a680c70c59d55",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "5888cca1979369374be9726528b4e753306d3fea808c115dc17cd8d6d4263a62",
+  "rank_before": [
+    4,
+    2,
+    13,
+    20
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "3530b87d03bbe7a8e24300d655a36da5988cddaa5499ef899ccc70cc906b4e45"
+}

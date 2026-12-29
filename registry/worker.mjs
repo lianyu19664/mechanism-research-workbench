@@ -1,3 +1,4 @@
+import {valueGate, VALUE_REPLAY_SQL} from './value.mjs'
 import {makeArchiveAPI} from './archive-ack.mjs'
 import {synthesizeStrategy, STRATEGY_PROVENANCE_SQL} from './strategy.mjs'
 import {interpretDirection, RECORD_DIRECTION_SQL, REVOKE_DIRECTION_SQL, PENDING_DIRECTIONS_SQL, previewDirections, directionLeaseStatements} from './directions.mjs'
@@ -83,6 +84,13 @@ function catalogOps(e,policy,indexed,sha,prior){
    indexed['control/spec/'+a.id+'.json']?.digest===a.spec_digest&&validateHex(a.semantic),'SPEC_DRIFT')
   ok(typeof a.root==='string'&&a.root.length>0&&Number.isSafeInteger(a.priority)&&
    Number.isSafeInteger(a.tokens)&&a.tokens>0&&Number.isSafeInteger(a.cpu)&&a.cpu>0,'INVALID_CATALOG_ROW')
+  if(a.decomposition){
+   const d=a.decomposition
+   ok(a.live&&validateHex(a.route_digest)&&indexed['control/plans/'+a.id+'.json']&&
+     d.claim===a.id&&d.mode==='COMPOSE'&&d.compose==='Task.compose'&&
+     d.target===({REFUTE:'Task.refute',PROVE:'Task.prove'})[a.goal]&&
+     d.branches.length>=2&&d.branches.length<=4&&d.branches.every(g=>g.back==='ROUTE_ONLY'&&g.lemmas.length),'MISSING_ROUTE')
+  }
   const caps=J([a.tokens,a.cpu])
   ok(!roots.has(a.root)||roots.get(a.root)===caps,'ROOT_CAP_DRIFT')
   roots.set(a.root,caps)
@@ -229,6 +237,8 @@ async function install(e,x,prev){
  ok(await hash(raw)===ix.digest,'INDEX_HASH')
  const policy=JSON.parse(dec.decode(raw))
  ok(policy.claims.length>=7&&policy.repo===REPO&&policy.jobs.join(',')==='PREPARE,DIFF,KERNEL,SEAL','INVALID_POLICY')
+ const gate=valueGate(policy)
+ ok(gate.mode==='ACTIVE','INVALID_ASSESSMENTS')
  const encodedPolicy=J(policy)
  // Leave ample room for the rest of the baseline row below D1's 2 MB limit.
  ok(enc.encode(encodedPolicy).byteLength<=1900000,'POLICY_LIMIT',413)
@@ -284,6 +294,8 @@ async function dispatch(e,c,x){
  ok(c.phase===2?v==='NORMAL':x.claim==='ST','WAVE_LOCK')
  ok(['ADMIT','PROVE','REFUTE','REPLAY'].includes(p)&&/^submit\/[a-z0-9][a-z0-9-]{1,62}$/.test(x.branch)&&validateHex(x.head,40),'BAD_TASK')
  const q=await one(e,'SELECT * FROM claims WHERE id=?',x.claim)
+ const gate=valueGate(c.policy)
+ if(c.phase===2&&p!=='REPLAY')ok(gate.canStart(a.id,q.spec_digest),'VALUE_BLOCKED')
  const prev=await one(e,"SELECT s.*,r.active FROM results r JOIN subjects s ON s.id=r.task WHERE r.id=? AND r.polarity='ADMITTED'",q.admitted)
  if(p!=='ADMIT')ok(prev?.active===1&&prev.baseline===c.current_sha,'ADMISSION_REQUIRED')
  if(v==='NORMAL'){
@@ -309,9 +321,10 @@ async function dispatch(e,c,x){
  sql(e,'INSERT INTO subjects(id,claim,root,semantic,phase,variant,branch,head,baseline,prior,parent_result,attempt,lineage,budget_id,seed_commit,seed,charge,cap,state,expires) VALUES('+args.map(()=>'?').join(',')+')',...args),
  sql(e,'INSERT INTO nonces(nonce_hash,task,expires) VALUES(?,?,?)',await hash(ticket),ticket,expires),
  event(e,ticket,'RESERVE',{phase:p,cap:cost,branch:x.branch})]
+ if(p==='REPLAY')ops.unshift(guard(e,VALUE_REPLAY_SQL,a.id,a.spec_digest,q.result_id))
  if(c.phase===2&&v==='NORMAL'&&p!=='REPLAY'&&!prevs.length){
-  const preview=await previewDirections(e.DB,c)
-  preview.plan.key=await digest([preview.plan,preview.fence,preview.ranked])
+  const preview=await previewDirections(e.DB,{...c,policy:valueGate(c.policy).ranking})
+  if(!preview.active)preview.plan.key=await digest([preview.plan,preview.fence,preview.ranked])
   if(x.direction_key!==undefined)ok(validateHex(x.direction_key),'BAD_DIRECTION_KEY')
   ops.push(...directionLeaseStatements(e.DB,preview,ticket,x.direction_key))
  }
@@ -353,6 +366,12 @@ function validateBundle(t,c,x){
  ok(b.ticket===t.id&&b.pre===t.pre_hash&&b.baseline===t.baseline&&b.head===t.head&&b.run===t.run&&b.claim===t.claim&&b.phase===t.phase&&b.manifest===c.manifest&&b.pins>27&&validateHex(b.subject),'BINDING_ERROR')
  ok(d.mismatches===0&&d.cases>=128&&d.mutants>=6&&d.coverage.every(x=>x>=32)&&d.coverage.length>=4&&d.witnessMatch&&d.source===a.source&&d.core===a.core&&validateHex(d.report)&&validateHex(d.trace)&&validateHex(d.inputs),'DIFF_INCOMPLETE')
  ok(k.comparator===0&&k.check===0&&k.paranoid===true&&k.version==='4.37.0'&&k.sandbox===true&&k.axioms===true&&k.targets.includes(t.phase==='ADMIT'?'Task.admit':t.phase==='PROVE'?'Task.prove':t.phase==='REPLAY'?'Task.replay':'Task.refute')&&k.vectors===d.cases&&k.input_hash===d.inputs,'KERNEL_INCOMPLETE')
+ if(a.decomposition){
+  const d=a.decomposition
+  ok(b.route_digest===a.route_digest&&k.targets.includes(d.compose)&&
+     (t.phase==='ADMIT'||k.targets.includes('Task.assembled')&&k.targets.includes(d.target)&&
+       d.branches.every(g=>g.lemmas.every(k0=>k.targets.includes(k0)))),'INCOMPLETE_COMPOSITION')
+ }
  ok(b.roles.length===7&&new Set(b.roles.map(w=>w.role)).size===7&&new Set(b.roles.map(w=>w.principal)).size===7&&new Set(b.roles.map(w=>w.isolated_context)).size===7,'MISSING_ROLES')
  for(const w of b.roles){
   ok(w.schema==='receipt/2'&&w.aud==='fmw.registry'&&w.run_evidence===b.evidence&&w.decision==='PASS'&&w.scope===a.receiptScope&&w.subject_digest===b.subject&&!w.blocking.length&&validateHex(w.jti,32)&&Object.hasOwn(CHECKS,w.role),'BAD_RECEIPT')
@@ -542,7 +561,7 @@ async function note(req,e,c,x){
     sql(e,REVOKE_DIRECTION_SQL,x.revoke),event(e,null,'DIRECTION_REVOKED',x.revoke)])
   return json({revoked:x.revoke})
  }
- const s=cleanNote(x.body),limits=interpretDirection(s,JSON.parse(c.policy)),id=uuid()
+ const s=cleanNote(x.body),limits=interpretDirection(s,valueGate(c.policy).ranking),id=uuid()
  await e.DB.batch([sql(e,RECORD_DIRECTION_SQL,id,s,J(limits),c.current_sha),
    event(e,null,'DIRECTION',{id,source:'OWNER',baseline:c.current_sha})])
  return json({id,limits},201)
@@ -737,12 +756,19 @@ async function view(e,c,full=false){
  const state={phase:meta[0]?.phase||0,baseline:meta[0]?.current_sha||null,asof:now(),
    ...rows,counts:counts[0],proofs:proofs.map(publicResult),withdrawn:withdrawn.map(publicResult)}
  ok(state.baseline===c.current_sha,'SNAPSHOT_MOVED')
- const fields='id root live goal parent relation requires formalizes lead_digest spec_digest'.split(' ')
+ const fields='id root live goal parent relation requires formalizes lead_digest spec_digest route_digest'.split(' ')
  const catalog=JSON.parse(c.policy).claims.map(a=>Object.fromEntries(fields.map(k=>[k,a[k]])))
  state.catalog=catalog
+ const gate=valueGate(c.policy)
+ state.assessments=gate.assessments
+ state.assessment_mode=gate.mode
+ state.decompositions=JSON.parse(c.policy).claims.filter(a=>a.decomposition).map(a=>({
+   ...a.decomposition,route_digest:a.route_digest,baseline:c.current_sha
+ }))
  state.archive=publicArchive(state,full)
  const {cards,choices,leads}=synthesizeStrategy({...state,provenance},JSON.parse(c.policy),{baseline:c.current_sha})
- state.strategy={cards,choices,leads}
+ const eligible=new Set(gate.ranking.claims.map(i=>i.id))
+ state.strategy={cards,choices:choices.filter(x=>eligible.has(x.claim)),leads}
  return state
 }
 const shell=/*HTML_BUNDLE*/''
@@ -796,9 +822,8 @@ async function route(req,e){
  if(p==='/api/archive-status')return archiveStatus(e,x)
  if(p==='/api/rank'){
   ok(c.phase===2,'WAVE_LOCK')
-  ok(!await one(e,"SELECT 1 AS active FROM subjects WHERE state IN "+RUNNING+" AND variant='NORMAL' AND attempt=1 AND phase IN ('ADMIT','PROVE','REFUTE') LIMIT 1"),'DIRECTION_WAVE_ACTIVE')
-  const {plan,ranked,fence}=await previewDirections(e.DB,c)
-  return json({baseline:plan.baseline,wave:plan.wave,key:await digest([plan,fence,ranked]),ranked})
+  const {plan,ranked,fence,active}=await previewDirections(e.DB,{...c,policy:valueGate(c.policy).ranking})
+  return json({baseline:plan.baseline,wave:plan.wave,active,key:active?plan.key:await digest([plan,fence,ranked]),ranked})
  }
  if(p==='/api/dispatch')return dispatch(e,c,x)
  if(p==='/api/sync')return sync(e,c,x.ticket)

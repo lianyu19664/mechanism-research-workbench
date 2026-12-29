@@ -1,0 +1,200 @@
+{
+  "id": "ROLL-HOLD",
+  "title": "等待尾款的每日成本上限",
+  "question": "追加时间和金额事前未知，第 7 天才决定是否取回本金。销售总量受限时，为在第 13 天保证现金达标，最多可承担多少每日本金占用成本？与提前固定退出方式相差多少？",
+  "headline": "看完追加再决定，日成本上限从 0.1666 升至 0.2000",
+  "summary": "假设资本和本金回收均为 100，其他成本 2，奖励单价 21，累计最多卖 43 个单位。要在所有追加情形和不追加时都达到十倍终值，事先固定退出方式最多可承受日成本 0.1666。第 7 天按实况选择可承受 0.2000。第 5 天追加 14 时需等 5 天，第 6 天追加 14 时准点退出即可。",
+  "next": "允许尾款延迟成交或各次领取面对不同价格，检验第 13 天的现金保证。",
+  "goal": "PROVE",
+  "target": "holdLaw",
+  "priority": 96,
+  "keywords": [
+    "锁仓",
+    "奖励",
+    "资金占用",
+    "成交深度",
+    "保本",
+    "十倍",
+    "Convex"
+  ],
+  "family": "ROLL",
+  "model": "ROLL-HOLD",
+  "domain": {
+    "name": "Rollover",
+    "versions": "Convex CvxLockerV2 4f22038387ca4ce014dec3d7f5781a8e28051c13 / OpenZeppelin 3.4.2",
+    "anchors": [
+      "ROLL01",
+      "ROLL02",
+      "ROLL03",
+      "ROLL04",
+      "ROLL05",
+      "ROLL06",
+      "ROLL07",
+      "ROLL08",
+      "ROLL09",
+      "ROLL10",
+      "ROLL11",
+      "ROLL12",
+      "ROLL13"
+    ],
+    "entry": "CvxLockerV2",
+    "scope": "沿用原始 Convex 奖励实验，按同一第 13 天截止日评价甲。第 7 天决定取回或保留过期本金至奖励结束，价格、销售深度和每日占用成本外生。",
+    "quantifiers": [
+      "For all natural required receipts q, price ticks p, daily opportunity cost c and aggregate sale depth u fixed before the top-up is known.",
+      "An adaptive rule is one function of the realized t,k used at E for every grid point. Compare one constant mode chosen before observing t,k.",
+      "All t in 1..6 and k in 0..7, including omission of the top-up. Modes 0 and 1 alone return principal by the common cutoff. The same rule attains the adaptive bound whenever feasible.",
+      "For every extra multiple g and baseline cost f, a sale of some whole quantity n no greater than both receipts and u must settle by day 13 in each state. n may depend on realized receipts."
+    ],
+    "units": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+    "external": [
+      "Two fee-free 18-decimal mock ledgers and a liquid, non-yielding proxy. Only the principal mock is installed at the original stakingToken address. Token balances and approvals cover the full calls. No transfer taxes, boost payments or kick fees.",
+      "A, B and C are distinct actors. C funds both deposits. A has no claim on C’s remaining funds. No other locker, reward token, notification, shutdown, administrative change or third-party processing occurs after setup.",
+      "Initial capital 100 quote. Recovered principal has value 100 quote, counted once for modes 0 and 1. Both values equal 1000000 ticks. Modes 2 and 3 cannot recover principal by day 13 and are excluded from the cash decision.",
+      "A fixed p ticks per U is executable by the day-13 cutoff for any whole sale quantity from 0 to u out of actual receipts. u is a single cap across both collections. No presale, rollover of the cap, reinvestment, or residual value of unsold units. Day-13 receipts can settle immediately.",
+      "All costs independent of the withdrawal mode are f ticks. The only differential cash cost is c ticks per extra day that all 100 principal units stay locked after E. Count it once, without compounding. Cash recovered early has no further return beyond the avoided cost.",
+      "p, u, c, f and the target are known before funding is revised. t and k are observed by E if a revision occurs. If there is no revision the day label does not convey information. Sales, recovery value, financing, and settlement are external assumptions."
+    ],
+    "scope_conditions": [
+      "T=2800W. At T, C owns the locker and approves one non-cvxCrv, unboosted reward token for its own distribution. A locks 100P at T, B locks 100P at T+W. Their maturities are E=T+17W and E+W.",
+      "C seeds 196U and funds 98U at O=T+16W. Decode [t,s] by s=8m+k, t in 1..6, m in 0..3, k in 0..7. C adds 14k U at O+tD iff k>0. A zero control omits the call.",
+      "A attempts to withdraw at E−1 second. The whole call must revert. At E, A withdraws (m=0), leaves the expired position (1), relocks (2), or withdraws then locks afresh in a separate call in the same second (3). A then collects.",
+      "Read H from periodFinish. H=E for k=0 and H=E+tD otherwise. At H, A first withdraws only in mode 1, then A and B collect in order. When H=E this occurs after the first collection in the same second. B never withdraws.",
+      "Both modes collect at E. Mode 0 releases principal at E. Mode 1 waits to withdraw at H, an extra t days iff k>0. H is at most O+13D. Neither mode initiates a new lock. Modes 2 and 3 remain replay controls only.",
+      "The common valuation time is O+13D. For g additional multiples, required terminal cash is (g+1)*1000000 ticks. After principal recovery, q=g*1000000+f ticks of rewards net of waiting cost are needed.",
+      "When full receipt and sale depth permit, collect all possible cash subject to one cap. Wait only if the extra sale proceeds strictly exceed the extra cost, with ties resolved by immediate principal recovery."
+    ],
+    "roles": [
+      "LockerA",
+      "LockerB",
+      "OwnerDistributor",
+      "StakingProxy",
+      "CvxLockerV2"
+    ],
+    "endpoint": [
+      "LockerA",
+      "Quote",
+      "TerminalCash",
+      "Day13",
+      "FixedPrincipalReleasePolicy",
+      "QuoteTick"
+    ],
+    "observations": [
+      "vetoEarly",
+      "rate",
+      "finishDay",
+      "firstRewardA",
+      "midCashA",
+      "midLockedA",
+      "midVotesA",
+      "midPendingA",
+      "midUnlockableA",
+      "newTermWeeks",
+      "tailRewardA",
+      "totalRewardA",
+      "totalRewardB",
+      "finalCashA",
+      "reserve"
+    ],
+    "controls": [
+      "到期前一秒拒绝且回滚",
+      "不追加不调用零额通知",
+      "追加量低于、等于、高于旧速率阈值",
+      "到期未取回保留奖励权重",
+      "直接续锁与先退再新锁",
+      "两人全额结清",
+      "延迟收回本金的额外天数在不追加时为零，第 6 天追加时为六天。",
+      "第 4、5、6 天各追加 14，准点领取分别为 40、41、44，等到期末均为 56。",
+      "累计最多出售 43 个奖励单位，每个 21。比较日成本 0.1666、0.2000、0.2001 与仅可售 42 个单位。",
+      "未追加也纳入保证，成本 2 时检验保本和十倍所需的最低价格。"
+    ],
+    "witness": [
+      [
+        4,
+        0
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        9
+      ],
+      [
+        4,
+        17
+      ],
+      [
+        4,
+        25
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        4,
+        8
+      ],
+      [
+        4,
+        16
+      ],
+      [
+        4,
+        24
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        7
+      ],
+      [
+        1,
+        15
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        6,
+        1
+      ],
+      [
+        6,
+        9
+      ],
+      [
+        6,
+        6
+      ],
+      [
+        6,
+        7
+      ],
+      [
+        6,
+        31
+      ]
+    ],
+    "risk": "价格、深度、原额回收本金和按天计费都是外部假设。按时与延后两种选择均在原第 7 天领首笔。统一在第 13 天计现金，未售奖励不计价。未覆盖分批取回本金、提前出售、结算滞后或价格波动。"
+  },
+  "anchor_kind": "CODE",
+  "entry": "Rollover.holdAdmissible",
+  "negation": "Rollover.holdFailure",
+  "engine": "evm",
+  "root": "ROOT-ROLL",
+  "kind": "FORALL",
+  "parent": "ROLL-END",
+  "relation": "REVISION",
+  "requires": "REFUTED",
+  "certificate": "Task.prove"
+}

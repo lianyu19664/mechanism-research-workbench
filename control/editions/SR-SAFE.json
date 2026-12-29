@@ -1,0 +1,296 @@
+{
+  "id": "SR-SAFE",
+  "title": "续期后原截止日的奖励保全门槛",
+  "question": "两人按三比五持续质押，发放方在原期限内足额追加正数奖励并通知续期。A 仍按原时刻退出，能否保证拿到的奖励币不低于未续期时？",
+  "headline": "新增奖励已到账，原截止日仍可能少收 6749 个原子",
+  "summary": "初始奖励为 57600，A 持有八分之三。在第 t 秒追加 u，保住 A 原定 21600 的充要条件是 u ≥ 8t。覆盖所有时点需 57592。14 组输入使 A 仅收 14851。若本金价值维持 3000、成本为零且能足量成交，十倍终值的最低单价为 1.8181。",
+  "next": "比较多次短间隔续期下，同一笔总追加预算能否维持原截止日的最低到账额。",
+  "goal": "REFUTE",
+  "target": "safe",
+  "priority": 95,
+  "keywords": [
+    "质押",
+    "奖励",
+    "续期",
+    "实际到账",
+    "成交深度"
+  ],
+  "family": "SR",
+  "model": "SR",
+  "domain": {
+    "name": "RewardRenewal",
+    "versions": "Synthetix 2.51.0 b362272c6679ccce7d54493b0b47d80b0c621333 with openzeppelin-solidity 2.3.0",
+    "anchors": [
+      "SR01",
+      "SR02",
+      "SR03",
+      "SR04",
+      "SR05",
+      "SR06",
+      "SR07",
+      "SR08",
+      "SR09",
+      "SR10",
+      "SR11"
+    ],
+    "entry": "StakingRewards",
+    "scope": "Synthetix 原始质押奖励合约。两种模拟代币等额转账，C 先付后通知，A 在原到期日退出，B 持有至各自分支到期。",
+    "quantifiers": [
+      "For every integral notification time t in 1..7199 and every integral funded addition u in 1..72000, compare the reward received by A by second 7200 against the same no-renewal snapshot.",
+      "For each fixed u, protect A for all legal notification times. Locate every minimizing pair (t,u).",
+      "For every common price and cost, under full conversion of each realized wallet receipt, require tenfold ending value on all legal paths.",
+      "For every common price, cost and sale capacity, choose one fixed sale quantity available from A on all paths. The tenfold target requires both the capacity and the wallet bound."
+    ],
+    "units": "Time s, principal and reward atoms, index ×10¹⁸, sale price in 0.0001 settlement units",
+    "external": [
+      "A and B initially hold 3 and 5 stake atoms respectively. C is owner and authorized distributor with 129600 atoms of a separate reward token. The two test tokens transfer exact amounts.",
+      "Only C funds the pool. There are no other stakers, top-ups, recoveries, pauses, transfers or claims except explicitly recorded controls.",
+      "The comparison uses integer timestamp offsets and ordered calls at the same timestamp in the EVM fixture. No real block schedule or deployment is assumed.",
+      "For conditional valuation only, the three returned stake atoms retain their initial aggregate value of 3000 settlement units. A sale realizes price/10000 settlement units per whole reward atom with a common nonnegative one-time cost.",
+      "The full-sale result assumes sufficient depth for every receipt. The capped variant allows any one fixed integer quantity up to cap with unsold rewards worth zero in the objective. No market execution is simulated."
+    ],
+    "scope_conditions": [
+      "Duration 7200 seconds and initial budget 57600, speed 8. A and B both stake at zero before the first funding and notification.",
+      "Each row starts from one post-notification snapshot. Baseline A then B exit at second 7200. On the other branch C transfers u at t before notifying that same amount at t.",
+      "1 <= t < 7200 and 1 <= u <= 72000. The renewal resets the duration to 7200. A exits at second 7200 with the full 3-atom position. B retains all 5 atoms to second 7200+t.",
+      "Both wallet receipts start at zero. The principal and reward assets and the three parties are distinct. Only the recipient reward wallet is counted for A. B and residual balances are accounted separately.",
+      "An immediate repeated A exit must revert without changes. The final empty claim by A pays nothing."
+    ],
+    "roles": [
+      "staker-A",
+      "staker-B",
+      "sponsor-C",
+      "reward-pool"
+    ],
+    "endpoint": [
+      "staker-A",
+      "RewardAsset",
+      "rewardWalletDelta",
+      "originalFinish",
+      "noRenewal",
+      "atoms"
+    ],
+    "observations": [
+      "baseA",
+      "baseB",
+      "baseRemaining",
+      "funded",
+      "storedIndexWhole",
+      "renewedRate",
+      "finishOffset",
+      "earnedA",
+      "midEarnedB",
+      "stakeReturnedA",
+      "walletA",
+      "rewardPoolMid",
+      "activeStake",
+      "repeatExitRejected",
+      "finalEarnedB",
+      "stakeReturnedB",
+      "walletB",
+      "rewardPoolEnd",
+      "activeEnd",
+      "stakePoolEnd"
+    ],
+    "controls": [
+      "renew one second after start",
+      "renew one second before old finish",
+      "zero and maximum new speeds",
+      "floor achievers and adjacent values",
+      "one atom below and exactly at preservation",
+      "full funding before notice",
+      "same-time duplicate exit rolled back",
+      "zero remaining stake",
+      "second claim has no transfer",
+      "all fourteen minimizing pairs and the adjacent rate jumps",
+      "same u across the one-second protection boundary",
+      "A and B positions before renewal, on A exit and after B exit"
+    ],
+    "witness": [
+      [
+        1,
+        7
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        1,
+        72000
+      ],
+      [
+        900,
+        1
+      ],
+      [
+        901,
+        1
+      ],
+      [
+        1801,
+        1
+      ],
+      [
+        2700,
+        1
+      ],
+      [
+        2701,
+        1
+      ],
+      [
+        2701,
+        7
+      ],
+      [
+        2701,
+        8
+      ],
+      [
+        2702,
+        1
+      ],
+      [
+        3600,
+        1
+      ],
+      [
+        3600,
+        28799
+      ],
+      [
+        3600,
+        28800
+      ],
+      [
+        3600,
+        72000
+      ],
+      [
+        3601,
+        1
+      ],
+      [
+        3601,
+        7
+      ],
+      [
+        3601,
+        8
+      ],
+      [
+        3602,
+        1
+      ],
+      [
+        4501,
+        1
+      ],
+      [
+        5401,
+        1
+      ],
+      [
+        6300,
+        1
+      ],
+      [
+        6301,
+        7
+      ],
+      [
+        6301,
+        8
+      ],
+      [
+        7199,
+        1
+      ],
+      [
+        7199,
+        57591
+      ],
+      [
+        7199,
+        57592
+      ],
+      [
+        7199,
+        72000
+      ],
+      [
+        2701,
+        2
+      ],
+      [
+        2701,
+        3
+      ],
+      [
+        2701,
+        4
+      ],
+      [
+        2701,
+        5
+      ],
+      [
+        2701,
+        6
+      ],
+      [
+        3601,
+        2
+      ],
+      [
+        3601,
+        3
+      ],
+      [
+        3601,
+        4
+      ],
+      [
+        3601,
+        5
+      ],
+      [
+        3601,
+        6
+      ],
+      [
+        3599,
+        28800
+      ],
+      [
+        3601,
+        28800
+      ],
+      [
+        3601,
+        28807
+      ],
+      [
+        3601,
+        28808
+      ],
+      [
+        7198,
+        57591
+      ],
+      [
+        7199,
+        57593
+      ]
+    ],
+    "risk": "三份本金、五份对手质押和足额奖励均由夹具提供。A 的奖励只计原期限内实际到账。B 的延长持有收入、资金池余款、未售奖励和本金不混记。十倍条件另设本金价值、成交价、可售深度和成本，未验证市场成交。"
+  },
+  "anchor_kind": "CODE",
+  "entry": "RewardRenewal.admissible",
+  "negation": "RewardRenewal.failure",
+  "engine": "evm",
+  "formalizes": "SR-RENEW",
+  "lead_digest": "cf2bbf9914181b7b30b2f921bffb83ae14896ba1939d354e2bf643a3c9c4b8ec",
+  "root": "ROOT-SR-RENEW"
+}

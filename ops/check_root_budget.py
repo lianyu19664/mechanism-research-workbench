@@ -80,7 +80,7 @@ def conditional(s, parent, child, required="PROVED"):
 
 
 class Transport:
-    def __init__(self,s,*,weights=None,wave=4,window=8,skip=()):
+    def __init__(self,s,*,weights=None,wave=4,window=None,skip=()):
         self.s,self.window,self.calls = s,window,0
         weights = weights or {}
         available = {a["id"]:a for a in s["catalog"] if a["live"]}
@@ -176,18 +176,19 @@ class Priority(unittest.TestCase):
         subject(s,1,"ADMIT",attempt=2,status="FAILED")
         self.assertEqual(chosen(batch(s,q,repair=True)),[])
 
-    def test_held_interval_stops_ranking_but_not_repair(self):
+    def test_held_interval_joins_first_attempts_but_never_keys_repairs(self):
         s,q=registry(3)
         subject(s,1,"ADMIT",status="RUNNING")
         subject(s,2,"ADMIT",status="FAILED")
         a=Transport(s)
         b=batch(s,q,a)
-        self.assertEqual(a.calls,0)
-        self.assertEqual(b["deferred"]["C00"],"DIRECTION_WAVE_ACTIVE")
+        self.assertEqual(a.calls,1)
+        self.assertEqual(chosen(b),["C00"])
+        self.assertTrue(b["joining"])
         self.assertEqual(b["obligations"]["C01"],(23000,10800,3))
         self.assertEqual(b["roots"]["ROOT-01"]["tokens"],92000)
         self.assertEqual(chosen(batch(s,q,a,repair=True)),["C02"])
-        self.assertEqual(a.calls,0)
+        self.assertEqual(a.calls,1)
 
     def test_no_implicit_replay_or_reopening(self):
         for final in ("OPEN","CONFLICT","LINKED","REFUTED","PROVED"):
@@ -292,7 +293,7 @@ class Reconciliation(unittest.TestCase):
         s,q=registry(2)
         a=batch(s,q,window=1)
         actor=Transport(s,wave=5)
-        b=batch(s,q,actor,previous=a["checkpoint"],now=s["asof"]+10000)
+        b=batch(s,q,actor,previous=a["checkpoint"],now=s["asof"]+10000,window=1)
         self.assertEqual(actor.calls,0)
         self.assertFalse(chosen(b))
         self.assertEqual(len(b["unconfirmed"]),1)
@@ -361,14 +362,14 @@ class Resources(unittest.TestCase):
             bad["budgets"][0].update(setting)
             with self.assertRaises(ValueError):batch(bad,q,previous=a["checkpoint"])
 
-    def test_task_limit_and_truncated_archive(self):
-        s,q=registry()
-        for _ in range(21):
-            s["runs"].append(dict(claim="C00",phase="REPLAY",baseline=OLDER,attempt=1,variant="NORMAL"))
-        s["counts"]["runs"]=21
-        self.assertEqual(batch(s,q)["deferred"]["C00"],"PATH_TASKS")
-        s["counts"]["runs"]=50
-        self.assertEqual(batch(s,q)["deferred"]["C00"],"FULL_RUNS_REQUIRED")
+    def test_24_additions_are_nodes_not_repeated_attempts(self):
+        s,q=registry(25,True)
+        s["counts"]["runs"]=80
+        b=batch(s,q,ready=["C00"])
+        self.assertEqual(chosen(b),["C00"])
+        self.assertEqual(b["roots"]["ROOT-00"]["nodes_left"],0)
+        s,q=registry(26,True)
+        self.assertEqual(batch(s,q)["deferred"]["C00"],"NODE_LIMIT")
 
     def test_safe_small_solve_floor_before_concurrent_reservation(self):
         s,q=registry(2,True)
@@ -384,7 +385,9 @@ class Resources(unittest.TestCase):
         b=batch(s,q,ready=["C00"])
         follow=batch(s,q,previous=b["checkpoint"])
         self.assertEqual(follow["obligations"]["C00"],(2000,0,0))
-        self.assertEqual(follow["roots"]["ROOT-00"]["tokens"],6000)
+        self.assertEqual(chosen(follow),["C01"])
+        self.assertEqual(follow["roots"]["ROOT-00"]["added"][0],6000)
+        self.assertEqual(follow["roots"]["ROOT-00"]["tokens"],0)
 
     def test_six_slots_fit_parent_and_explicit_child_but_never_unlock_it(self):
         s,q=registry(2,True)
@@ -494,7 +497,7 @@ class LocalCheckpoint(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=".") as directory:
             p=Path(directory)/"local"
             def call(actor,descriptors,**kw):
-                return prepare(actor,p,s,q,descriptors,baseline=BASE,clock=lambda:s["asof"],**kw)
+                return prepare(actor,p,s,q,descriptors,baseline=BASE,clock=lambda:s["asof"],window=1,**kw)
             b=call(a,desc)
             self.assertEqual(b["queue_bodies"][0]["direction_key"],KEY)
             self.assertEqual(p.stat().st_mode&0o777,0o600)

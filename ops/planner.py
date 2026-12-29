@@ -80,15 +80,17 @@ def _carry(previous, denied, state, history, nodes):
     return carry
 
 
-def plan(state, index=None, *, ceilings=None, now=None, window=8, baseline=None, weights=None,
+def plan(state, index=None, *, ceilings=None, now=None, window=None, baseline=None, weights=None,
          previous=None, denied=()):
     """Select NORMAL tasks only. A ceiling is a per-claim integer for the
     current phase or a map of phase to integer. If ceilings is supplied,
     unspecified tasks are excluded. A specified solve envelope increases the
     minimum future reserve. The default selection is a capacity check at 40,000.
+    Phase one is serial. Phase two has no local cap unless window is supplied.
+    A null unfilled value means the caller did not set a local window.
     """
-    if type(window) is not int or not 1 <= window <= 8:
-        raise ValueError("window must be 1..8")
+    if window is not None and (type(window) is not int or window <= 0):
+        raise ValueError("window must be None or a positive integer")
     phase = state["phase"]
     if type(phase) is not int or phase not in (1, 2) or not state["baseline"]:
         raise ValueError("no active baseline")
@@ -98,7 +100,7 @@ def plan(state, index=None, *, ceilings=None, now=None, window=8, baseline=None,
     now = asof if now is None else now
     if type(asof) is not int or type(now) is not int or now < asof:
         raise ValueError("clock precedes snapshot")
-    cap = min(window, 1 if phase == 1 else 8)
+    cap = 1 if phase == 1 else window
     weights = {} if weights is None else weights
     if not isinstance(weights, dict) or any(type(w) is not int or w < 0 for w in weights.values()):
         raise ValueError("invalid priority weight")
@@ -337,7 +339,7 @@ def plan(state, index=None, *, ceilings=None, now=None, window=8, baseline=None,
             reasons.append("TOKEN_LIMIT")
         if CPU * (1 + floors) > left["cpu"]:
             reasons.append("CPU_LIMIT")
-        if occupied + len(chosen) >= cap:
+        if cap is not None and occupied + len(chosen) >= cap:
             reasons.append("WINDOW_FULL")
         if reasons:
             deferred[c] = reasons
@@ -372,7 +374,8 @@ def plan(state, index=None, *, ceilings=None, now=None, window=8, baseline=None,
         if then:
             forecast.append(dict(after=c, polarity=GOALS.get(p, "ADMITTED"), conditional=then))
     return dict(asof=asof, now=now, phase=phase, baseline=state["baseline"], window=cap,
-                in_flight=in_flight, unconfirmed=unresolved, unfilled=max(0, cap-occupied-len(chosen)),
+                in_flight=in_flight, unconfirmed=unresolved,
+                unfilled=None if cap is None else max(0, cap-occupied-len(chosen)),
                 history_may_be_truncated=truncated and not complete, selection=chosen, deferred=deferred,
                 projected_roots=ledger, conditional_unlocks=forecast, advisory_only=True,
                 quoted_phases={c: queue[c]["phase"] for c in (ceilings or {}) if c in queue},
@@ -382,9 +385,9 @@ def plan(state, index=None, *, ceilings=None, now=None, window=8, baseline=None,
 def advance(previous, state, index=None, *, denied=(), **options):
     """Replan on a fresh snapshot. Prior selections are treated as submitted
     until their exact attempt appears. Only pass denied for confirmed non-issues.
-    The old envelopes, weights and concurrency cap persist unless replaced.
+    The old envelopes and weights persist. A local window is per call.
     """
-    settings = {**previous.get("settings", {}), **options}
+    settings = {**previous.get("settings", {}), "window": None, **options}
     if "ceilings" not in options and isinstance(settings.get("ceilings"), dict):
         # A scalar prices one phase only. An admission quote cannot silently
         # become a solve quote on the following snapshot.
@@ -434,7 +437,7 @@ def main():
     parser.add_argument("--ceilings", type=json.loads, help="JSON map from claim to cost or phase costs")
     parser.add_argument("--weights", type=json.loads, help="JSON map of root to priority basis points")
     parser.add_argument("--now", type=int)
-    parser.add_argument("--window", type=int)
+    parser.add_argument("--window", type=int, help="optional positive local concurrency limit")
     parser.add_argument("--baseline")
     parser.add_argument("--previous", type=Path)
     parser.add_argument("--denied", type=json.loads, help="JSON array of definitely unissued claims")

@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-DVS-PAY",
+  "parent": "DVS-PAY@1",
+  "parent_digest": "99b8cf2ff1ebc80f5d69c21233ffc8e91ddf4c813038b3dc40d72f13cdf628fb",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "1ae09a5c48b72ca9273ae90069386739d83e72920f83150d1e56eed8e5d7e0ea",
+  "rank_before": [
+    5,
+    2,
+    5,
+    20
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "9b9e4b6ee15dc37924826f9f1f368bfbbc7a8fda5d688837a3d2528809b96d29"
+}

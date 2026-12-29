@@ -1,5 +1,6 @@
 from common import *
 from diff import reference
+from composition import build as compose
 import shutil,tempfile
 # Candidates supply only checked declarations. No model-controlled module resolution.
 def parts(job):
@@ -33,6 +34,14 @@ def project(job,evidence):
         names['Task.replay']=names['Task.refute']
         solution+='\ntheorem Task.replay : '+names['Task.refute']+' := by\n  exact Task.refute\n'
     pre='import Frozen\nset_option autoImplicit false\nset_option maxRecDepth 8192\nset_option maxHeartbeats 2400000\n'
+    plan=compose(job['id'],load(C/'obligations.json')[job['id']])
+    if plan:
+        # A closed theorem over premises, checked before any applicant lemma.
+        names={'Task.compose':plan['ty'],**names}
+        solution=plan['before']+solution
+        if goal!='ADMIT':
+            names['Task.assembled']=plan['result']
+            solution+='\n'+plan['after']
     challenge=pre;solution=pre+solution+'\n'
     for t,v in names.items():challenge+='theorem '+t+' : '+v+' := by sorry\n'
     domain=load(C/'bindings'/f"{job['id']}.json")

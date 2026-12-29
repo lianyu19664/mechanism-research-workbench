@@ -1,0 +1,219 @@
+{
+  "ticket": "T33333333333333333333333333333333",
+  "state": {
+    "phase": 2,
+    "baseline": "1111111111111111111111111111111111111111",
+    "asof": 1000,
+    "runs": [
+      {
+        "run": "80041",
+        "claim": "ST",
+        "phase": "REFUTE",
+        "variant": "NORMAL",
+        "attempt": 1,
+        "state": "FAILED",
+        "code": "RED_KERNEL",
+        "baseline": "1111111111111111111111111111111111111111",
+        "active": null,
+        "result_id": null,
+        "created": 500,
+        "finished": 900
+      }
+    ],
+    "tracking": [
+      {
+        "claim": "ST",
+        "phase": "REFUTE",
+        "variant": "NORMAL",
+        "attempt": 1,
+        "state": "FAILED",
+        "baseline": "1111111111111111111111111111111111111111",
+        "created": 500,
+        "finished": 900
+      }
+    ],
+    "catalog": [
+      {
+        "id": "ST",
+        "root": "ST",
+        "live": true,
+        "goal": "REFUTE"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "ST",
+        "root": "ST",
+        "stage": "ADMITTED",
+        "admitted": "A",
+        "admission_current": 1
+      }
+    ],
+    "queue": [
+      {
+        "claim": "ST",
+        "state": "REPAIR",
+        "phase": "REFUTE",
+        "rank": 1
+      }
+    ],
+    "budgets": [
+      {
+        "root": "ST",
+        "token_limit": 90000,
+        "cpu_limit": 25000,
+        "tokens_spent": 3000,
+        "cpu_spent": 500,
+        "token_hold": 0,
+        "cpu_hold": 0,
+        "no_gain": 0,
+        "hard_end": 30000
+      }
+    ],
+    "links": [],
+    "proofs": [
+      {
+        "claim": "ST",
+        "polarity": "ADMITTED",
+        "id": "A",
+        "run": "80040",
+        "baseline": "1111111111111111111111111111111111111111"
+      }
+    ]
+  },
+  "workflow": {
+    "id": 80041,
+    "display_title": "verify/T33333333333333333333333333333333",
+    "head_sha": "1111111111111111111111111111111111111111",
+    "run_attempt": 1,
+    "status": "completed",
+    "conclusion": "failure",
+    "event": "workflow_dispatch",
+    "head_branch": "main",
+    "path": ".github/workflows/verify.yml",
+    "actor": {
+      "id": 17001
+    },
+    "triggering_actor": {
+      "id": 17001
+    },
+    "repository": {
+      "id": 1517044711,
+      "full_name": "lianyu19664/mechanism-research-workbench",
+      "private": false,
+      "owner": {
+        "id": 17001
+      }
+    },
+    "head_repository": {
+      "id": 1517044711,
+      "full_name": "lianyu19664/mechanism-research-workbench",
+      "private": false,
+      "owner": {
+        "id": 17001
+      }
+    }
+  },
+  "listing": {
+    "total_count": 4,
+    "jobs": [
+      {
+        "id": 95003,
+        "name": "SEAL",
+        "run_id": 80041,
+        "run_attempt": 1,
+        "head_branch": "main",
+        "head_sha": "1111111111111111111111111111111111111111",
+        "status": "completed",
+        "conclusion": "skipped",
+        "steps": [],
+        "started_at": null,
+        "completed_at": null
+      },
+      {
+        "id": 95002,
+        "name": "KERNEL",
+        "run_id": 80041,
+        "run_attempt": 1,
+        "head_branch": "main",
+        "head_sha": "1111111111111111111111111111111111111111",
+        "status": "completed",
+        "conclusion": "failure",
+        "steps": [
+          {
+            "number": 9,
+            "name": "Run actions/upload-artifact@fixture",
+            "status": "completed",
+            "conclusion": "failure"
+          },
+          {
+            "number": 8,
+            "name": "Lake comparator paranoid and lake check",
+            "status": "completed",
+            "conclusion": "failure"
+          }
+        ],
+        "started_at": "2026-01-02T03:04:05Z",
+        "completed_at": "2026-01-02T03:04:07.1Z"
+      },
+      {
+        "id": 95001,
+        "name": "DIFF",
+        "run_id": 80041,
+        "run_attempt": 1,
+        "head_branch": "main",
+        "head_sha": "1111111111111111111111111111111111111111",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [],
+        "started_at": "2026-01-02T03:04:05Z",
+        "completed_at": "2026-01-02T03:04:07.1Z"
+      },
+      {
+        "id": 95000,
+        "name": "PREPARE",
+        "run_id": 80041,
+        "run_attempt": 1,
+        "head_branch": "main",
+        "head_sha": "1111111111111111111111111111111111111111",
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [],
+        "started_at": "2026-01-02T03:04:05Z",
+        "completed_at": "2026-01-02T03:04:07.1Z"
+      }
+    ]
+  },
+  "brief": {
+    "run": "80041",
+    "claim": "ST",
+    "phase": "REFUTE",
+    "variant": "NORMAL",
+    "attempt": 1,
+    "state": "FAILED",
+    "code": "RED_KERNEL",
+    "ticket": "T33333333333333333333333333333333",
+    "head": "2222222222222222222222222222222222222222",
+    "jobs": {
+      "PREPARE": "success",
+      "DIFF": "success",
+      "KERNEL": "failure",
+      "SEAL": "skipped",
+      "failedStep": "Lake comparator paranoid and lake check"
+    }
+  },
+  "diagnostic": {
+    "run": "80041",
+    "claim": "ST",
+    "phase": "REFUTE",
+    "variant": "NORMAL",
+    "attempt": 1,
+    "job": "KERNEL",
+    "job_id": 95002,
+    "run_attempt": 1,
+    "head": "2222222222222222222222222222222222222222",
+    "admission_newlines": 2,
+    "proof_newlines": 5,
+    "text": "LAKE_REJECTED comparator 1\nSolution.lean:9:6: error: type mismatch OMIT_ME\nFMW_ERROR {\"stage\":\"kernel\",\"reason\":\"LAKE_STATUS_1\",\"type\":\"ValueError\",\"frames\":[[\"kernel.py\",71,\"lake\"]]}\n"
+  }
+}

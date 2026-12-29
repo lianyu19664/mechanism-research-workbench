@@ -1,0 +1,90 @@
+[
+  {
+    "source_id": "CJX01",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/CErc20.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L26-L51 L81-L94 L147-L186 L198-L217",
+    "raw_sha256": "edd2e9fb5c5fdfa264a557da3cc78b4eee071e80068978d3510e5127895a513a",
+    "kind": "CODE"
+  },
+  {
+    "source_id": "CJX02",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/CToken.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L26-L57 L199-L209 L243-L267 L318-L319 L327-L378 L387-L445 L555-L613 L619-L623 L643-L690 L901-L957 L1092-L1119",
+    "raw_sha256": "b64790f41ef851b09856af286ce8253b95ef34fda4ae836f924a519e8f792785",
+    "kind": "CODE"
+  },
+  {
+    "source_id": "CJX03",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/CTokenInterfaces.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L30-L34 L59-L106 L126-L146 L194-L199",
+    "raw_sha256": "0246c7789d36fca84a7861ab39693f02dfb7bde904011f4efda654d4286fe93a",
+    "kind": "CODE"
+  },
+  {
+    "source_id": "CJX04",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/InterestRateModel.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L8-L19",
+    "raw_sha256": "1c8ef6b60a22a46eae3e5ffa67cad8cd24698fcc8f1ab60543aee07c98e9b1fc",
+    "kind": "CODE"
+  },
+  {
+    "source_id": "CJX05",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/JumpRateModel.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L13-L18 L47-L54 L63-L88",
+    "raw_sha256": "4e12d966d88532ae4f4c52121da1640819059f2ffbb20dcc208908c34d0c8395",
+    "kind": "CODE"
+  },
+  {
+    "source_id": "CJX06",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/ComptrollerInterface.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L4-L28",
+    "raw_sha256": "d7c526660047c315749808bd9fa1b43ea21a3ab4712016b58aea9dfe7924bc9c",
+    "kind": "CODE"
+  },
+  {
+    "source_id": "CJX07",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/ErrorReporter.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L74-L94 L114-L117",
+    "raw_sha256": "971552a1172910584ab0a1a225d2317ffb39fdc9fe019c87e6480dbaaf2e5a60",
+    "kind": "CODE"
+  },
+  {
+    "source_id": "CJX08",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/ExponentialNoError.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L12-L15 L29-L48 L116-L138 L148-L150",
+    "raw_sha256": "dd272760b2d9082db9c94f6198896402fe3681bf41fc3f9d8bba31ada290c3c5",
+    "kind": "CODE"
+  },
+  {
+    "source_id": "CJX09",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/EIP20Interface.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L1-L63",
+    "raw_sha256": "a6417e2f1b068faed454627d277dea622483c66d7a863ea7866be80aa979aa70",
+    "kind": "CODE"
+  },
+  {
+    "source_id": "CJX10",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/EIP20NonStandardInterface.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L1-L71",
+    "raw_sha256": "426b23167d8399e5cd8c209147ba3f1492cea11fe4eb5b813b39b8204b3d2c56",
+    "kind": "CODE"
+  },
+  {
+    "source_id": "CJX11",
+    "uri": "https://raw.githubusercontent.com/compound-finance/compound-protocol/a3214f67b73310d547e00fc578e8355911c9d376/contracts/CErc20Immutable.sol",
+    "version": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
+    "locator": "L23-L39",
+    "raw_sha256": "14236665ad8baf5cc374504e6420d55f0e5527f8939a783f08197abdf12b039e",
+    "kind": "CODE"
+  }
+]

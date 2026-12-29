@@ -2,6 +2,9 @@
 import json, hashlib, pathlib, copy
 from jsonschema import Draft202012Validator,FormatChecker
 P=pathlib.Path(__file__).resolve().parents[1]/'control'
+import sys
+sys.path.insert(0,str(P))
+from composition import build
 def read(p):return json.loads((P/p).read_bytes())
 def h(obj):return hashlib.sha256(obj if isinstance(obj,bytes) else json.dumps(obj,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 def dump(p,x):
@@ -34,13 +37,16 @@ def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None,e
    economic_endpoint=dict(actor=f[0],asset=f[1],event=f[2],usability='LEDGER_ONLY',horizon=f[3],comparator=f[4],minimum_effect='1',unit=f[5]),
    primary_anchor=primary,sources_digest=source,model_digest=model,domain_digest=h(d),typed_ir_digest=h([ob[id],d['observations']]),quantifier_digest=h(d['quantifiers']),
    visibility_digest=h([d['roles'],d['controls']]),unit_clock_digest=h(d['units']),step=name+'.step',entry=ext.get('entry',name+'.admissible'),target=name+'.'+target,negation=ext.get('negation',name+'.failure' if goal=='REFUTE' else 'Task.negation'),kind=ext.get('kind','FORALL'),
-   assumptions=assumptions,critical_branches=['JOINT','NORMAL','BOUNDARY','SEQUENCE','REVERT' if fam in ['ST','LQ','YRD','CT','VEST','RP','ROLL'] else 'CONTROL'],joint_witnesses=['Task.admit'],observation_digest=h(d['observations']),
+   assumptions=assumptions,critical_branches=['JOINT','NORMAL','BOUNDARY','SEQUENCE','REVERT' if fam in ['ST','LQ','YRD','CT','VEST','RP','ROLL','CJX','VE','SR','DVS'] else 'CONTROL'],joint_witnesses=['Task.admit'],observation_digest=h(d['observations']),
    transfer='UNRELATED',transfer_cert=None,deployment_attestation=None,cost_ledger_digest=h([d['risk'],f]),payoff_bridge_digest=h([summary,nxt]),
    budget=dict(root=root,cap_tokens=120000,cap_cpu_s=21600,wall_s=32400,deadline='2027-01-15T00:00:00Z',policy_digest=h(policy)))
+ if fam=='CJX':cl['economic_endpoint']['usability']='DISPOSABLE'
  check('claim',cl)
  core=h([source,model,d,ob[id],policy,read('roles.json')])
  semantic=h([model,cl['target'],d['quantifiers'],d['external'],d['scope_conditions'],d['endpoint']])
  route=dict(schema='route/2',id='DIRECT-'+id,parent=cl['claim'],parent_digest=h(cl),mode='DIRECT',edges=[],compose=None,coverage=None,obligation_digest=h(ob[id]),rank_before=[len(d['quantifiers']),2,len(d['controls']),len(d['observations'])],rank_worst_after=None,gain_artifact=None,scope_digest=h(d))
+ plan=build(id,ob[id])
+ if plan:route.update(plan['updates'])
  check('route',route)
  dump('routes/'+id+'.json',route)
  dump('bindings/'+id+'.json',d)
@@ -48,6 +54,7 @@ def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None,e
  items.append(dict(id=id,root=root,family=fam,live=True,title=title,question=q,anchor=d['versions'],scope=d['scope'],receiptScope='REFERENCE',goal=goal,priority=priority,keywords=keywords,
   spec_digest=s,semantic=semantic,premises=h(assumptions),core=core,source=source,tokens=120000,cpu=21600,
   summary=summary,digest=dict(name=short,next=nxt),parent=parent,relation='REVISION' if id=='ST-GUAR' else 'CONDITIONAL' if parent else None,requires='PROVED' if id=='ST-MULT' else 'REFUTED' if parent else None,certificate='Task.prove' if parent else 'Task.failureIff'))
+ if plan:items[-1].update(decomposition=plan['summary'],route_digest=h(route))
  if edition:
   items[-1].update({k:ext[k] for k in ['model','formalizes','lead_digest','relation','requires','certificate','engine','coverage'] if k in ext})
   if goal=='PROVE':items[-1]['certificate']='Task.prove'
@@ -66,5 +73,9 @@ for manifest in sorted((P/'editions').glob('*.json')):
  x=json.loads(manifest.read_bytes())
  assert x['id']==manifest.stem and not any(v['id']==x['id'] for v in items)
  add(x['id'],x['title'],x['question'],x['headline'],x['summary'],x['next'],x['goal'],x['target'],x['priority'],x['keywords'],x.get('parent'),x)
-dump('index.json',dict(repo=policy['repository'],jobs=['PREPARE','DIFF','KERNEL','SEAL'],claims=items))
+assessments=read('value.json')
+live={a['id']:a['spec_digest'] for a in items if a['live']}
+assert len(live)==len(assessments) and live=={a['claim']:a['spec_digest'] for a in assessments},'REVIEW_THIS_EDITION'
+assert all(a['grade'] in ('KEEP','MERGE','REDESIGN','DROP') and all(a[k].strip() for k in ('group','question','reason')) for a in assessments)
+dump('index.json',dict(repo=policy['repository'],jobs=['PREPARE','DIFF','KERNEL','SEAL'],claims=items,assessments=assessments))
 print('catalog frozen',len(items),'nodes')

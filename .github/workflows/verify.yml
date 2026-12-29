@@ -78,6 +78,14 @@ jobs:
           if [[ "$family" = YRD ]]; then
             bash control/toolchain/yrd/install.sh control/refs
           fi
+      - name: Prepare locked VE interpreters
+        working-directory: control/refs/VE
+        run: |
+          set -euo pipefail
+          if [[ "$(jq -er '.family' "$RUNNER_TEMP/stage/job.json")" == VE ]]; then
+            npm ci --no-fund --no-audit --ignore-scripts --fetch-retries=2
+            python3 -B bootstrap.py
+          fi
       - name: Replay independent references
         run: |
           set -euo pipefail
@@ -117,6 +125,13 @@ jobs:
           path: ${{ runner.temp }}/stage
       - name: Check candidate grammar
         run: python3 -B control/wb grammar
+      - name: Install VE observation codec
+        working-directory: control/refs/VE
+        run: |
+          set -euo pipefail
+          if [[ "$(jq -er '.family' "$RUNNER_TEMP/stage/job.json")" == VE ]]; then
+            npm ci --no-fund --no-audit --ignore-scripts --fetch-retries=2
+          fi
       - name: Retrieve compressed toolchain
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
@@ -161,6 +176,13 @@ jobs:
           merge-multiple: true
           digest-mismatch: error
           path: ${{ runner.temp }}/stage
+      - name: Install VE replay codec
+        working-directory: control/refs/VE
+        run: |
+          set -euo pipefail
+          if [[ "$(jq -er '.family' "$RUNNER_TEMP/stage/job.json")" == VE ]]; then
+            npm ci --no-fund --no-audit --ignore-scripts --fetch-retries=2
+          fi
       - name: Locked schema dependencies
         run: |
           python3 -m pip install --no-deps --only-binary=:all: --disable-pip-version-check --target "$RUNNER_TEMP/schema" --require-hashes -r control/toolchain/requirements.txt

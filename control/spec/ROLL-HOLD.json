@@ -1,0 +1,168 @@
+{
+  "schema": "claim/2",
+  "claim": "ROLL-HOLD@1",
+  "root": "ROOT-ROLL",
+  "previous": "ROLL-END@1",
+  "origin": "REVISION",
+  "decision": "追加时间和金额事前未知，第 7 天才决定是否取回本金。销售总量受限时，为在第 13 天保证现金达标，最多可承担多少每日本金占用成本？与提前固定退出方式相差多少？",
+  "economic_endpoint": {
+    "actor": "LockerA",
+    "asset": "Quote",
+    "event": "TerminalCash",
+    "usability": "LEDGER_ONLY",
+    "horizon": "Day13",
+    "comparator": "FixedPrincipalReleasePolicy",
+    "minimum_effect": "1",
+    "unit": "QuoteTick"
+  },
+  "primary_anchor": {
+    "source_id": "ROLL01",
+    "uri": "https://raw.githubusercontent.com/convex-eth/platform/4f22038387ca4ce014dec3d7f5781a8e28051c13/contracts/contracts/CvxLockerV2.sol",
+    "version": "Convex CvxLockerV2 4f22038387ca4ce014dec3d7f5781a8e28051c13 / OpenZeppelin 3.4.2",
+    "locator": "CvxLockerV2.sol",
+    "raw_sha256": "0ef5a6374533f7b31e2a9d2f4fbf637b3ec93a849c7d37ac8eb6ed930f4a1acd",
+    "kind": "CODE"
+  },
+  "sources_digest": "1c2df65f8c60a13e8ed7e237d97d987650992eda7b10797385fb365ff578c5f5",
+  "model_digest": "478837d2618f0c9d92273996d86fa5c7070c286cb8efa35afb17b77dc7e990ee",
+  "domain_digest": "b54ec74d735095830aba9656c1080116cd896a4181ebf88da36b6bdf922a3761",
+  "typed_ir_digest": "b969c242cd29000e98b1e2cdc5340c3fea209afe09b56e995441afad11434971",
+  "quantifier_digest": "414ccb0201d2b9671c0990d54043255b1c94dc64def86a41d498d6e239984283",
+  "visibility_digest": "9db38fbd787e80530e2ad3f64816b164f9853d07a046b1cc6d66d661f6d8b0cf",
+  "unit_clock_digest": "a19ee6c6cda10f22da6657d2893b8103d2504667312965c8ef87f539f83b294f",
+  "step": "Rollover.step",
+  "entry": "Rollover.holdAdmissible",
+  "target": "Rollover.holdLaw",
+  "negation": "Rollover.holdFailure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "predicate": "Rollover.SCOPE1",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "predicate": "Rollover.SCOPE2",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "predicate": "Rollover.SCOPE3",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "predicate": "Rollover.SCOPE4",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "predicate": "Rollover.SCOPE5",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "predicate": "Rollover.SCOPE6",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S7",
+      "predicate": "Rollover.SCOPE7",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "predicate": "Rollover.EXTERNAL1",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E2",
+      "predicate": "Rollover.EXTERNAL2",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E3",
+      "predicate": "Rollover.EXTERNAL3",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E4",
+      "predicate": "Rollover.EXTERNAL4",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E5",
+      "predicate": "Rollover.EXTERNAL5",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E6",
+      "predicate": "Rollover.EXTERNAL6",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "D=86400s, P=10^18 atoms, U=D*10^12 atoms, p in ticks/U, c in ticks/D, tick=10^-4 quote",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "SEQUENCE",
+    "REVERT"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "8550320d7a3c4e0c3c7edbd0456b13ff18772ee210428b5f5cebbe7cc9c530b2",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "9365c9063a8609a8f82960461acff75cd45581baf80293ec9b74b19836679f32",
+  "payoff_bridge_digest": "1f5cf0efcd74ce10dac5400095747adc1dd12be5d4983d38c5156a1113233514",
+  "budget": {
+    "root": "ROOT-ROLL",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T00:00:00Z",
+    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+  }
+}

@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url'
 
 const marker = "/*HTML_BUNDLE*/''"
 const read = path => readFileSync(path, 'utf8')
-const imports = /^import\s*\{([\w,\s]+)\}\s*from\s*['"]\.\/(directions|strategy|archive-ack)\.mjs['"];?[ \t]*$/gm
+const imports = /^import\s*\{([\w,\s]+)\}\s*from\s*['"]\.\/(directions|strategy|archive-ack|value)\.mjs['"];?[ \t]*$/gm
 const declarations = /^export ((?:async )?function|const) (\w+)/gm
 const otherModuleSyntax = /^\s*(?:import\b|export\s+(?!default\b))/m
 export function bundleWorker(dir,{deferHTML=false}={}) {
@@ -26,7 +26,7 @@ export function bundleWorker(dir,{deferHTML=false}={}) {
     const pattern='{'+keys.join(',')+'}'
     return 'const '+pattern+' = (()=>{\n'+file+'\nreturn '+pattern+'\n})()'
   })
-  if (seen.size !== 3 || otherModuleSyntax.test(source) ||
+  if (seen.size !== 4 || otherModuleSyntax.test(source) ||
       source.split(marker).length !== 2 || source.split('export default ').length !== 2)
     throw new Error('expected exactly three local imports, a default Worker and one shell marker')
   if (deferHTML) return source

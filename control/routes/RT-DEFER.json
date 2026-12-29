@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-RT-DEFER",
+  "parent": "RT-DEFER@1",
+  "parent_digest": "0a641b0e4ebcd0fe7737cc14fd33495c95fdf2930aede83b28b7aade66518b4a",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "4eaf96c8e2d9d2bbbdd220b09742950c8d974730e314f11ce0508f662a6fbbfd",
+  "rank_before": [
+    4,
+    2,
+    7,
+    5
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "dfaf0a2269faf9813070c44f629a5f1d6916f0b2860e88d9895783623474ad6b"
+}

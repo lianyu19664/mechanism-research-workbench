@@ -151,6 +151,8 @@ function readPreview(){
   baseline:document.querySelector('#sha').textContent,
   summary:document.querySelector('#archiveState').textContent,
   graph:all('#map .node').map(e=>e.dataset.pick).sort(),
+  stages:all('#map .node').map(e=>[e.dataset.pick,e.querySelector('.state').textContent])
+    .filter(([,state])=>['待绑定','验证阶段','待核销'].includes(state)).sort(),
   links:all('#map .edge').map(e=>[e.dataset.from,e.dataset.to,e.dataset.relation]).sort(),
   runs:all('#records tbody tr').map(e=>e.querySelector('a[href*="/actions/runs/"]')?.pathname.split('/').at(-1)??null),
   digests:all('#digests article').map(e=>[links(e)[0],e.querySelector('h3').textContent,e.querySelector('p').textContent,e.querySelector('div').textContent]),
@@ -166,6 +168,10 @@ function checkPreview(p,d){
  }
  const same=(actual,expected,name)=>must(isDeepStrictEqual(actual,expected),'Preview mismatch '+name)
  same(p.graph,d.nodes.map(n=>n.id).sort(),'graph')
+ const names={QUEUED:'待绑定',RUNNING:'验证阶段',PENDING:'待核销'}
+ const open=new Set(d.nodes.filter(n=>!['PROVED','REFUTED','CONFLICT'].includes(n.stage)).map(n=>n.id))
+ same(p.stages,d.runs.filter(r=>r.variant==='NORMAL'&&open.has(r.claim)&&names[r.state])
+   .map(r=>[r.claim,names[r.state]]).sort(),'in-flight graph including runs beyond the preview')
  same(p.links,d.links.map(l=>[l.parent,l.child,l.relation]).sort(),'edges')
  same(p.runs,d.runs.slice(0,45).map(r=>r.run),'runs')
  same(p.digests,d.digests.map(v=>['#result='+v.id,v.name,v.body,'下一步 · '+v.next_move]),'digests')
@@ -214,15 +220,18 @@ async function inspectDOM(d,detailIds){
  const href=e=>e?.getAttribute('href')
  // Older public shells showed LINKED verbatim and did not split the linked count.
  const linkedLabel=one('#outcomeLegend .linked')?'已关联':'LINKED'
- const labels={LINKED:linkedLabel,READMIT:'待再准入',PROVED:'已证明',REFUTED:'已证伪',ADMITTED:'已准入',READY:'待研究',OPEN:'未决',CONFLICT:'冲突',RUNNING:'验证中',PENDING:'待核销',QUEUED:'排队中',CERTIFIED:'已核销',FAILED:'已拒收',EXPIRED:'已超时',REPLAYED:'重放通过',DONE:'完成',DEPENDENCY:'待上游',REPAIR:'待修复',LEASED:'已派发'}
+ const labels={LINKED:linkedLabel,READMIT:'待再准入',PROVED:'已证明',REFUTED:'已证伪',ADMITTED:'已准入',READY:'待研究',OPEN:'未决',CONFLICT:'冲突',RUNNING:'验证阶段',PENDING:'待核销',QUEUED:'待绑定',BACKLOG:'排队中',CERTIFIED:'已核销',FAILED:'已拒收',EXPIRED:'已超时',REPLAYED:'重放通过',DONE:'完成',DEPENDENCY:'待上游',REPAIR:'待修复',LEASED:'已预留'}
  const label=k=>labels[k]||k
  const c=d.counts
- const busy=new Set(d.runs.filter(r=>r.variant==='NORMAL'&&!r.finished&&!['FAILED','CERTIFIED','EXPIRED','CONFLICT'].includes(r.state)).map(r=>r.claim))
- const stage=n=>busy.has(n.id)&&!['PROVED','REFUTED','CONFLICT'].includes(n.stage)?'RUNNING':n.stage==='ADMITTED'&&n.admission_current===0&&n.admitted&&!n.result_id?'READMIT':n.stage
+ const busy=new Map(d.runs.filter(r=>r.variant==='NORMAL'&&!r.finished&&['QUEUED','RUNNING','PENDING'].includes(r.state)).map(r=>[r.claim,r.state]))
+ const stage=n=>busy.has(n.id)&&!['PROVED','REFUTED','CONFLICT'].includes(n.stage)?busy.get(n.id):n.stage==='ADMITTED'&&n.admission_current===0&&n.admitted&&!n.result_id?'READMIT':n.stage
  const cards=new Map(all('#metrics .tile').map(e=>[text(one('div',e)),text(one('strong',e))]))
  const waiting=d.queue.filter(q=>!['DONE','OPEN','CONFLICT'].includes(q.state)).length
  for(const [k,v] of [['研究命题',d.nodes.length],['已证明',c.proved],['已证伪',c.refuted],['在途运行',c.busy],['待研究',waiting]])check(cards.get(k)===num(v),'metric '+k)
- check(text(one('#metrics')).includes('待核销 '+c.pending)&&text(one('#metrics')).includes('依赖关系 '+d.links.length),'metric subtotals')
+ const split=['QUEUED','RUNNING','PENDING'].map(s=>label(s)+' '+num(d.runs.filter(r=>r.state===s).length)).join(' · ')
+ const busyTile=all('#metrics .tile').find(e=>text(one('div',e))==='在途运行')
+ check(text(one('small',busyTile))===split&&text(one('#metrics')).includes('依赖关系 '+d.links.length),'registration stages')
+ check(!one('#runStageNote').hidden&&text(one('#runStageNote')).includes('GitHub')&&text(one('#runStageNote')).includes('Actions'),'GitHub status note')
  check(text(one('#sha')).includes(d.baseline.slice(0,10)),'baseline')
  const totals=text(one('#certifiedTotals'))
  const expected='历史核销 '+num(c.certified)+' · 当前有效 '+num(c.proofs)+'（准入 '+num(c.admitted)+'、证明 '+num(c.proved)+'、证伪 '+num(c.refuted)+'、重放 '+num(c.replayed)+'） · 撤回 '+num(c.withdrawn)
@@ -333,8 +342,9 @@ async function inspectDOM(d,detailIds){
     check(text(one('.label',row))===label(v.polarity)&&text(cells[2])===num(v.cases)&&text(cells[3])===num(v.roles),ref+' summary')
     if(name!=='定理')tableIds.push(id)
    }
-   if(name==='远程运行'||name==='队列')check(text(one('.label',row))===label(v.state),ref+' status')
+   if(name==='远程运行'||name==='队列')check(text(one('.label',row))===label(name==='队列'&&v.state==='QUEUED'?'BACKLOG':v.state),ref+' status')
    if(v.run)check(all('a',row).some(a=>a.pathname.endsWith('/actions/runs/'+v.run)),ref+' run')
+   else if(name==='远程运行')check(!one('a[href*="/actions/runs/"]',row),ref+' unassigned run')
    if(name==='队列')check(text(cells[1])===num(v.rank)&&text(cells[2])===String(v.phase??''),ref+' queue')
    if(name==='反例')check(text(cells[2])===v.summary,ref+' counterexample')
    if(name==='回归')check(text(cells[1])===v.disposition&&text(cells[2])===v.regression,ref+' regression')
@@ -361,12 +371,44 @@ async function inspectDOM(d,detailIds){
   const related=all('#node .relations a').map(href)
   check(d.links.filter(l=>l.child===n.id||l.parent===n.id).every(l=>related.includes('#claim='+(l.parent===n.id?l.child:l.parent))),'detail relations '+n.id)
  }
+ const routes=Array.isArray(d.decompositions)?d.decompositions:[]
+ const checkedRoutes=new Set()
+ function checkRoute(n,r){
+  const row=routes.find(x=>x.claim===n.id),box=one('#composition')
+  if(!row||r&&(r.active!==1||r.baseline!==d.baseline||r.polarity==='REPLAYED')){
+   check(!box,'out-of-scope decomposition '+n.id)
+   return
+  }
+  const stage=r?.polarity||'READY',expected={READY:'待核销',ADMITTED:'已准入',PROVED:'已证明',REFUTED:'已证伪'}
+  check(box?.dataset.stage===stage&&text(one('.verdict',box)).startsWith(expected[stage]),'route status '+n.id)
+  if(stage==='ADMITTED')check(text(one('.verdict',box)).includes('未核销目标结论'),'admission scope '+n.id)
+  const groups=all('[data-branch]',box)
+  check(groups.length===row.branches.length&&groups.every((e,i)=>{
+   const b=row.branches[i]
+   return b.back==='ROUTE_ONLY'&&e.dataset.branch===b.id&&text(one('strong',e))===b.label&&
+    JSON.stringify(all('code',e).map(text))===JSON.stringify(b.lemmas)
+  }),'lemma groups '+n.id)
+  check(all('.bridge code',box).map(text).join()===row.compose+','+row.target&&
+   text(one('.limit',box)).includes('不能据此判定')&&text(box).includes(row.route_digest),'bridge '+n.id)
+  const sources=all('ul li',box)
+  check(sources.length===row.basis.length&&sources.every((e,i)=>{
+   const b=row.basis[i],a=one('a',e)
+   return a?.protocol==='https:'&&href(a)===b.url&&text(a)===b.title&&text(one('p',e))===b.usage&&a.relList.contains('noopener')
+  }),'community sources '+n.id)
+  checkedRoutes.add(n.id)
+ }
  const leads=d.nodes.filter(n=>n.stage==='LEAD'||isLead(n))
  const unrated=d.nodes.filter(n=>!n.result_id&&!n.admitted)
  const selected=new Set([d.nodes[0],leads[0],unrated[0],d.nodes.find(n=>stage(n)==='RUNNING'),d.nodes.find(n=>d.links.some(l=>l.child===n.id))].filter(Boolean))
+ const visitedStages=new Set()
+ for(const route of routes){
+  const n=ns.get(route.claim)
+  if(n&&!visitedStages.has(n.stage)){selected.add(n);visitedStages.add(n.stage)}
+ }
  for(const n of selected){
   await go(all('#map .node').find(e=>e.dataset.pick===n.id),'#claim='+n.id)
   claimCheck(n)
+  checkRoute(n,active.get(n.result_id)||active.get(n.admitted))
  }
  const results=[...d.proofs,...d.withdrawn],paths=[]
  const filter=one('#evidenceFilter')
@@ -406,6 +448,7 @@ async function inspectDOM(d,detailIds){
   const a=rows.map(row=>one('a[href^="#result="]',row)).find(a=>a?.hash==='#result='+id)
   await go(a,'#result='+id)
   claimCheck(ns.get(r.claim))
+  checkRoute(ns.get(r.claim),r)
   const anchors=all('#node a')
   if(enhanced&&r.links.archive)check(anchors.some(a=>href(a)===r.links.archive),'permanent archive '+id)
   check(anchors.some(a=>href(a)==='#result='+id&&text(a)==='结果固定链接'),'permalink '+id)
@@ -429,7 +472,64 @@ async function inspectDOM(d,detailIds){
    if(key==='evidence')paths.push(href(link))
   }
  }
- return {tableIds,paths,filterChecks,graph:nodes.length,links:edges.length,tabs:tabs.length,leads:leads.length,strategyCards:published.length,leadCards:leadRows.length,claimDetails:selected.size,resultDetails:detailIds.length}
+ return {tableIds,paths,filterChecks,decompositionChecks:checkedRoutes.size,graph:nodes.length,links:edges.length,tabs:tabs.length,leads:leads.length,strategyCards:published.length,leadCards:leadRows.length,claimDetails:selected.size,resultDetails:detailIds.length}
+}
+// Compare both viewport layouts with the public assessment rows. No form submission or extra requests.
+async function inspectAssessments(d){
+ const one=(s,e=document)=>e.querySelector(s),all=(s,e=document)=>Array.from(e.querySelectorAll(s))
+ const text=e=>e?.textContent??''
+ const check=(ok,where)=>{if(!ok)throw new Error('Assessment mismatch '+where)}
+ const names={KEEP:'有独立决策价值',MERGE:'合并为引理',REDESIGN:'需补机制',DROP:'停止扩展'}
+ const rows=Array.isArray(d.assessments)?d.assessments:[],panel=one('#decisionPanel')
+ if(!panel&&!rows.length)return {assessed:0,shortlist:0,detailChecks:0}
+ check(panel,'panel')
+ const valid=new Map(),samples=new Map(),byResult=new Map(d.proofs.map(r=>[r.id,r]))
+ const byClaim=new Map()
+ for(const q of rows){
+  if(!byClaim.has(q?.claim))byClaim.set(q?.claim,[])
+  byClaim.get(q?.claim).push(q)
+ }
+ const expected=new Map()
+ for(const n of d.nodes){
+  const candidates=byClaim.get(n.id)||[],exact=candidates.filter(a=>a.spec_digest===n.spec_digest)
+  const q=exact[0]
+  const ok=q&&/^[a-f0-9]{64}$/.test(n.spec_digest)&&Object.hasOwn(names,q.grade)&&typeof q.reason==='string'&&q.reason.trim()&&
+   exact.every(a=>['grade','question','reason','group'].every(k=>a[k]===q[k]&&(a[k]==null||typeof a[k]==='string')))
+  if(ok)valid.set(n.id,q)
+  const key=ok?q.grade:candidates.length?'stale':'missing'
+  if(!samples.has(key))samples.set(key,n)
+  if(!ok||q.grade!=='KEEP'||!['PROVED','REFUTED'].includes(n.stage))continue
+  const r=byResult.get(n.result_id),a=byResult.get(n.admitted)
+  if(![r,a].every(v=>v?.claim===n.id&&v.spec_digest===n.spec_digest&&v.active===1&&v.state==='CERTIFIED'&&
+     !v.issues?.length&&v.roles===7&&v.mismatch===0&&v.verified_at<=d.asof))continue
+  if(r.polarity!==n.stage||a.polarity!=='ADMITTED'||r.prior!==a.subject_hash||r.core_hash!==a.core_hash||r.baseline!==a.baseline)continue
+  if(r.polarity==='REFUTED'&&!d.counterexamples.some(g=>g.origin===r.id&&g.claim===n.id&&g.trace_hash===r.trace_hash))continue
+  expected.set(n.id,{r,q,n})
+ }
+ const cards=all('#decisionList article')
+ check(panel.hidden===(valid.size===0)&&cards.length===expected.size&&text(one('#decisionCount'))===expected.size.toLocaleString('zh-CN')+' 项','count')
+ for(const card of cards){
+  const id=card.dataset.claim,v=expected.get(id)
+  check(v&&expected.delete(id),'unexpected or duplicate result '+id)
+  const {q,n,r}=v,a=one('h3 a',card)
+  check(a?.hash==='#result='+r.id&&text(a)===(q.question||n.title)&&text(one('p',card))===q.reason&&
+   text(one('.decisionMeta small',card))===(q.group??'')&&text(one('.label',card))===(r.polarity==='PROVED'?'已证明':'已证伪'),'shortlist '+id)
+  check(card.scrollWidth<=card.clientWidth+1,'shortlist width '+id)
+ }
+ for(const n of samples.values()){
+  const hash='#claim='+n.id
+  if(location.hash!==hash){
+   const done=new Promise(resolve=>window.addEventListener('hashchange',resolve,{once:true}))
+   all('#map .node').find(e=>e.dataset.pick===n.id).dispatchEvent(new MouseEvent('click',{bubbles:true}))
+   await done
+  }
+  const q=valid.get(n.id),boxes=all('#node #assessment'),e=boxes[0]
+  check(location.hash===hash&&boxes.length===Number(!!q),'detail count '+n.id)
+  if(q)check(e.dataset.grade===q.grade&&text(one('strong',e))===names[q.grade]&&text(one('.reason',e))===q.reason&&
+   text(one('.question',e))===(q.question??'')&&text(one('.group',e))===(q.group??'')&&e.scrollWidth<=e.clientWidth+1,'detail '+n.id)
+  if(['PROVED','REFUTED'].includes(n.stage))check(text(one('#nodebadge'))===(n.stage==='PROVED'?'已证明':'已证伪'),'formal status '+n.id)
+ }
+ return {assessed:valid.size,shortlist:cards.length,detailChecks:samples.size}
 }
 function inspectWidth(expected){
  const map=document.querySelector('#map'),cards=Array.from(map.querySelectorAll('.node'))
@@ -480,8 +580,10 @@ async function accept(allEvidence=false,preview=false){
   const {tableIds,paths:detailPaths,...counts}=info
   must(isDeepStrictEqual(tableIds,all.map(p=>p.id)),'DOM result inventory disagrees with archive')
   must(isDeepStrictEqual(detailPaths,[...samples].map(id=>'/api/evidence/'+id)),'DOM evidence targets disagree')
+  const quality=await bounded(evaluate(inspectAssessments,d),15000,'Assessment desktop timeout')
   await resize(390,844)
   const mobile=await evaluate(inspectWidth,d.nodes.length)
+  must(isDeepStrictEqual(quality,await bounded(evaluate(inspectAssessments,d),15000,'Assessment mobile timeout')),'Assessment viewport difference')
   const byId=new Map(all.map(p=>[p.id,p]))
   const checks=allEvidence?tableIds.map(id=>'/api/evidence/'+id):detailPaths
   for(const path of checks)allowedEvidence.add(path)
@@ -505,8 +607,9 @@ async function accept(allEvidence=false,preview=false){
   await Promise.all(Array.from({length:Math.min(checks.length,3)},()=>read()))
   must(paths.filter(p=>p===archivePath).length===1,'Expected one archive GET')
   must(checks.every(p=>paths.filter(q=>q===p).length===1),'Missing or repeated evidence GET')
-  const summary={...base,asof:d.asof,baseline:d.baseline,desktop,mobile,...counts,
-   runs:d.runs.length,busy:d.counts.busy,pending:d.counts.pending,leases:d.queue.filter(q=>q.state==='LEASED').length,
+  const summary={...base,asof:d.asof,baseline:d.baseline,desktop,mobile,quality,...counts,
+   runs:d.runs.length,busy:d.counts.busy,unbound:d.runs.filter(r=>r.state==='QUEUED').length,
+   verificationStage:d.runs.filter(r=>r.state==='RUNNING').length,pending:d.counts.pending,leases:d.queue.filter(q=>q.state==='LEASED').length,
    active:d.proofs.length,withdrawn:d.withdrawn.length,evidenceGETs:checks.length,checkedIds:checks.map(p=>p.split('/').at(-1))}
   if(!checks.length)return {...summary,status:'NOT_READY',reason:'The archive has no evidence records yet'}
   if(transitions.length)return {...summary,status:'CHANGED',transitions}

@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-SR-SAFE",
+  "parent": "SR-SAFE@1",
+  "parent_digest": "df5a42c8945d8d75aa878633cb38ef95e3fb98aefc8f9591437ac354c79a85bc",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "65b056108e27df593d1b8a94ee5b828caeb52e3799393e6c06ae27481b0f3f95",
+  "rank_before": [
+    4,
+    2,
+    12,
+    20
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "63e5ba37bcb993957db380dcaeeaba7f52400045afc209b113c21ddb3eb12e76"
+}
