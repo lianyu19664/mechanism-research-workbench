@@ -1,8 +1,8 @@
 {
   "schema": "route/2",
   "id": "COMPOSE-DRC-CLOSE",
-  "parent": "DRC-CLOSE@1",
-  "parent_digest": "b3c93f5e6e5c5cfd014f13ed4c045ebaf4ce38c5b6dff5e1b581a26432413b6b",
+  "parent": "DRC-CLOSE@2",
+  "parent_digest": "25cc9fe814e269040a683a9abcf0ab3ab34ed073deced500bbafbb7adfe0fed0",
   "mode": "COMPOSE",
   "edges": [
     {
@@ -46,5 +46,5 @@
     0
   ],
   "gain_artifact": "294d279f56bf0212b3111b592fe637f9e88b54f64e1c59c50e350160c8a953da",
-  "scope_digest": "45e3d0c842ae45e7bd1d9d19d700b448f32952377ba4f540942fae71acbce503"
+  "scope_digest": "11608bd460108dcf604e66988617d763f575f20d92d21b71859c4d4a51e03343"
 }

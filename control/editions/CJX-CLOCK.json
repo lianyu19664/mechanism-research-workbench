@@ -200,7 +200,62 @@
   "entry": "Checkpoint.admissible",
   "negation": "Checkpoint.failure",
   "engine": "evm",
-  "formalizes": "CJX",
-  "lead_digest": "9783995cf0709010cbd5d68c4e89a316803b7412a3f3fc75557d5722ced53869",
-  "root": "ROOT-CJX"
+  "root": "ROOT-CJX",
+  "assumption_links": {
+    "S1": {
+      "lean": [
+        "Checkpoint.principal",
+        "Checkpoint.util",
+        "Checkpoint.admissible"
+      ],
+      "note": "模型固定本金、池内余款和预算，发行、存款及许可流程由夹具提供。"
+    },
+    "S2": {
+      "lean": [
+        "Checkpoint.cut",
+        "Checkpoint.rate"
+      ],
+      "note": "储备按四分之一计提，利率在利用率 80% 处分段。"
+    },
+    "S3": {
+      "lean": [
+        "Checkpoint.domain",
+        "Checkpoint.aggregate",
+        "Checkpoint.account"
+      ],
+      "note": "模式选择是否在第 400000 区块分段计息，末端间隔取 100 的整数倍；实际还款调用由夹具执行。"
+    },
+    "S4": {
+      "lean": [
+        "Checkpoint.preRate",
+        "Checkpoint.indexValue"
+      ],
+      "note": "报价使用末次计息前的利率，额外同块间隔为零。"
+    },
+    "S5": {
+      "lean": [
+        "Checkpoint.clears",
+        "Checkpoint.need",
+        "Checkpoint.step"
+      ],
+      "note": "仅编码首笔失败和补款额，不验证外部调用的回滚与两次补款过程。"
+    },
+    "E1": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。借款许可由合成控制器给定。未验证真实市场的抵押、额度或清算资格。"
+    },
+    "E2": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。六位小数代币精确转账，授权充足。无手续费或交易成本，期间不清算。"
+    },
+    "E3": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。无其他存借、还款、利率参数变化、计息或外部资金流。110 万预算包含未花用的 100 万本金。"
+    },
+    "E4": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。独立补款方持有 20 万。首次还款失败后才补款，补款重试不改变首次结果。"
+    }
+  },
+  "version": 2
 }

@@ -26,24 +26,10 @@ def admissible : Prop :=
   margin 6000000000 10000000000 = 400000000000000000 * 1000000000 ∧
   margin 16000000000 20000000000 = 200000000000000000 * 1000000000
 
-def connected : Prop :=
-  ∀ x y z : Nat, legal x → legal y → legal z → x < y → y < z →
-    300000000000000000 ≤ total x → 300000000000000000 ≤ total z →
-    300000000000000000 ≤ total y
-
-def failure : Prop :=
-  ∃ x y z : Nat, legal x ∧ legal y ∧ legal z ∧ x < y ∧ y < z ∧
-    300000000000000000 ≤ total x ∧ 300000000000000000 ≤ total z ∧
-    total y < 300000000000000000
-
 def bands : Prop :=
   ∀ p : Nat, legal p →
     (300000000000000000 ≤ total p ↔
       (8571428572 ≤ p ∧ p ≤ 13333333333) ∨ (17142857143 ≤ p ∧ p ≤ 26666666666))
-
-def budget : Prop :=
-  ∀ c : Nat, 0 < c →
-    ((∃ p : Nat, legal p ∧ 10 * c ≤ total p) ↔ c ≤ 40000000000000000)
 
 def tick (h l : Int) : Nat := (16000000000 + h * 160000 + l).toNat
 def step (h l : Int) : List Nat :=

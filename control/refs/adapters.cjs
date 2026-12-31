@@ -3,35 +3,6 @@
 // No adapter is a deployed protocol instance. Price feeds, account roles and clocks are supplied.
 const fs=require('node:fs')
 function section(s,a,b){const i=s.indexOf(a),j=s.indexOf(b,i+a.length);if(i<0||j<=i)throw Error('unmapped upstream block');return s.slice(i,j)}
-function funding(){
- const src=fs.readFileSync('PF02.sol','utf8')
- const methods=section(src,'function _proportionalSkew()', 'function _proportionalElapsed()')+
-  section(src,'function _currentFundingVelocity()', '/*\n     * The new entry')
- return `pragma solidity =0.7.6;
- library Signed {
-  function multiplyDecimal(int x,int y) internal pure returns(int){return x*y/1e18;}
-  function divideDecimal(int x,int y) internal pure returns(int){return x*1e18/y;}
-  function add(int x,int y) internal pure returns(int){return x+y;}
- }
- contract Funding {
-  using Signed for int; int constant _UNIT = 1e18;
-  Funding marketState; int public marketSkew; int public fundingRateLastRecomputed;
-  function _min(int x,int y) private pure returns(int){return x<y?x:y;}
-  function _max(int x,int y) private pure returns(int){return x>y?x:y;}
-  function _marketKey() private pure returns(bytes32){return bytes32(0);}
-  function _skewScale(bytes32) private pure returns(uint){return 1000000e18;}
-  function _maxFundingVelocity(bytes32) private pure returns(uint){return 3e18;}
-  function _proportionalElapsed() private pure returns(int){return 1e18;}
-  ${methods}
-  function paths(int s,int p) external returns(int,int,int,int){
-    marketState=this; marketSkew=s*1e18; fundingRateLastRecomputed=0;
-    int f1=_unrecordedFunding(uint(p*1e18));int mid=_currentFundingRate();
-    fundingRateLastRecomputed=mid;marketSkew=-s*1e18;
-    int f2=_unrecordedFunding(2000e18);
-    return(mid/1e12,_currentFundingRate()/1e12,-10*f1/5e11,-10*(f1+f2)/5e11);
-  }
- }`
-}
 function liquidation(){
  const src=fs.readFileSync('LQ02.sol','utf8')
  const constants=['DEFAULT_LIQUIDATION_CLOSE_FACTOR','CLOSE_FACTOR_HF_THRESHOLD','MIN_BASE_MAX_CLOSE_FACTOR_THRESHOLD','MIN_LEFTOVER_BASE'].map(v=>src.match(new RegExp('uint256 (?:public|internal) constant '+v+' = [^;]+;'))[0]).join('\n')
@@ -63,4 +34,4 @@ function liquidation(){
  }
  }`
 }
-module.exports={funding,liquidation}
+module.exports={liquidation}

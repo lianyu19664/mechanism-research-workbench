@@ -1,7 +1,10 @@
 {
   "repository": "lianyu19664/mechanism-research-workbench",
   "id": "1517044711",
-  "concurrent": [1, 8],
+  "concurrent": [
+    1,
+    8
+  ],
   "toolchain": "leanprover/lean4:v4.37.0",
   "linux_sha256": "7b808df6098591a7f3ce1d473e7a6d55043683fc9fb35242db744ce871f25a43",
   "max_tasks": 24,
@@ -11,8 +14,5 @@
   "retries": 1,
   "dispute_challenges": 1,
   "ttl_seconds": 4800,
-  "ledger": "token envelopes, per-job runner seconds rounded up",
-  "fields": ["status","returnBytes","revertBytes","caller","balances","storage","events","clock","amount","cost","postState"],
-  "mandatory": ["NORMAL","BOUNDARY","REVERT","SEQUENCE"],
-  "axioms": ["propext","Classical.choice","Quot.sound"]
+  "ledger": "token envelopes, per-job runner seconds rounded up"
 }

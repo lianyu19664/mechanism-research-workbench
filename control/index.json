@@ -5,424 +5,6 @@
   ],
   "claims": [
     {
-      "id": "ST",
-      "root": "ROOT-ST",
-      "family": "ST",
-      "live": true,
-      "title": "奖励结算次序",
-      "question": "固定流动性下，延期结算相对准点的差额能否同时出现严格正值和负值？",
-      "anchor": "Uniswap V3 Staker v1.0.2",
-      "scope": "Staker 字节码 · 固定池与模拟仓位",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 100,
-      "keywords": [
-        "激励",
-        "退出",
-        "奖励",
-        "质押"
-      ],
-      "spec_digest": "1de68c6e41211b386d673144dc249e2c1e9194ee32cd3ece3761700d11989db0",
-      "semantic": "48d697d908184c93a716f4df76e70a7eb662883d94fc1875d7554d1b1805cdfc",
-      "premises": "5e34e048847333a01ff503e3ca67714c7172fd5808efccc2c46af5819a885f02",
-      "core": "7f92c07a5d31e41727b980f6b8d7786d395246114a3976dd1d824231ff22dde0",
-      "source": "343a140f75c2c8e3aa4e86a138bb2b2da2b8f0998656f6b8ff8fd02b7e527458",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "A 准点记账 24。B 分别在第 48 和 72 分钟先退出时，A 在第 72 分钟记账 21 或 28。到期后第三方也能触发解除。",
-      "digest": {
-        "name": "别人何时退出，会改变延期收益的方向",
-        "next": "求两种结算顺序在整个窗口内共同保证的奖励下限。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff"
-    },
-    {
-      "id": "ST-GUAR",
-      "root": "ROOT-ST",
-      "family": "ST",
-      "live": true,
-      "title": "两种顺序的奖励边界",
-      "question": "双方在第 2880 至 4320 秒内依次解除，A 能否保证至少 21 且最多 28？",
-      "anchor": "Uniswap V3 Staker v1.0.2",
-      "scope": "Staker 字节码 · 固定池与模拟仓位",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 97,
-      "keywords": [
-        "保底",
-        "结算"
-      ],
-      "spec_digest": "d55dfba8d778087ee148eec997c56b9d5ff398bc43e9f8149a3b5210719c3485",
-      "semantic": "8dfaa051a72368561a763e0289af4836f09f43812dd1e23a8824fd1381fc39fd",
-      "premises": "f006dbb495c51fe51b3be46c0c40c6e983ee3ac30b4f184189a88dc46f413c04",
-      "core": "dce71c7a3468db35a63837608ab7ad6fbe7aa1947b38d48e1ed0076a76313e74",
-      "source": "343a140f75c2c8e3aa4e86a138bb2b2da2b8f0998656f6b8ff8fd02b7e527458",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "给定活跃量与时间窗，A 在两种顺序中的记账奖励都落在 21 至 28，两个边界均可达到。",
-      "digest": {
-        "name": "两种顺序共享的紧界",
-        "next": "把可售数量、延迟成本与目标倍数放进同一条件。"
-      },
-      "parent": "ST",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove"
-    },
-    {
-      "id": "ST-MULT",
-      "root": "ROOT-ST",
-      "family": "ST",
-      "live": true,
-      "title": "十倍目标的必要价格",
-      "question": "本金 100，其他净损失至少 2，在可售数不超过奖励的条件下，十倍终值要求什么执行价？",
-      "anchor": "Uniswap V3 Staker v1.0.2",
-      "scope": "Staker 字节码 · 固定池与模拟仓位",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 96,
-      "keywords": [
-        "倍",
-        "价格"
-      ],
-      "spec_digest": "a8e22977298555d60f60e5a60c31d6d69796dfac5c9757f459bed100daf3b5ca",
-      "semantic": "86f3f9c88d813098ba9d5d495f5cf835cf4ec064964eaa4f98a87a250dbc3d78",
-      "premises": "406cbad9877d1b6cd409727797f4973a70b6c13e659a9fda1805aa5468fb34c0",
-      "core": "9c2dfd06e1aa05c2d33c91a144659e221eaa9827302082070c2e3e84e0c4f4b3",
-      "source": "343a140f75c2c8e3aa4e86a138bb2b2da2b8f0998656f6b8ff8fd02b7e527458",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "价格按万分之一计。达标要求 28p ≥ 9020000，可售数至多 21 时要求 21p ≥ 9020000。价格、深度与资本可达性仍是外部条件。",
-      "digest": {
-        "name": "数量上限排除部分十倍情景",
-        "next": "检查取得仓位的资本以及截止前可执行的退出深度。"
-      },
-      "parent": "ST-GUAR",
-      "relation": "CONDITIONAL",
-      "requires": "PROVED",
-      "certificate": "Task.prove"
-    },
-    {
-      "id": "LQ",
-      "root": "ROOT-LQ",
-      "family": "LQ",
-      "live": true,
-      "title": "清算损失的跳变",
-      "question": "初始健康度相同，第一次最大清算、第二次最小整美元恢复时，罚金随本金单调不减吗？",
-      "anchor": "Aave V3 origin 5431379",
-      "scope": "Aave 清算守卫摘录 · 整美元偿还网格",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 94,
-      "keywords": [
-        "清算",
-        "债务",
-        "抵押"
-      ],
-      "spec_digest": "6f5b578f6cd7f72954d31915a0fa3ee6ef665024da9e95d47bbf69c4968882ec",
-      "semantic": "cf72dc0eb476f65474ee8a8e15eac62f50356acce3e81ffe75b6d771cc91e6f2",
-      "premises": "599b775779d7c88774e7da242e0259e4b06f2883ff9346ebc6ebf1e8bfa6db34",
-      "core": "0731525c37e5155b8b4bf11ceab42f68da5d8539f716a370c1f393cdbfaceda7",
-      "source": "d141c6f7239b6054aa436062f7193059eb644115c8b4f5f4991f646251e22b74",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "本金 2800 与 3360 对应罚金 224 与 182.40。前者必须清债，后者可剩余 1080。结论限定为两次操作及指定精度。",
-      "digest": {
-        "name": "最低剩余债务会逆转损失排序",
-        "next": "缩窄剩余余额门槛附近的资本区间。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff"
-    },
-    {
-      "id": "PF",
-      "root": "ROOT-PF",
-      "family": "PF",
-      "live": true,
-      "title": "资金费路径依赖",
-      "question": "价格路径与首尾费率都相同的两天，固定空头的资金费是否相同？",
-      "anchor": "Synthetix 2.102.1",
-      "scope": "资金费函数摘录 · 两个整日与固定空头",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 93,
-      "keywords": [
-        "资金费",
-        "永续",
-        "套保"
-      ],
-      "spec_digest": "d81a77e4269cf927d0030c835016303e4838d174865ab9a5b9a32210a3b5726e",
-      "semantic": "b7a004c48c34c2a0c076246d8f22fc69a451f82690364368ddfc6e47acbb49ce",
-      "premises": "eef2649e0a9be24fc8ad629ee33d6c79544f660d850d3d11115c337caf675a5c",
-      "core": "eb94c40d97ce7129db42e99a89a4149c2d51a983275698871485b86662c05dd4",
-      "source": "994221f0551c33e8ee45439e3324fcd18d4583cbc87eef18ff45ffc017d79cc2",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "两天市场偏斜交换顺序，空头的资金费分量从收入 6.30 变为支出 6.30 sUSD，终点费率均为零。",
-      "digest": {
-        "name": "费率回零仍有净资金费",
-        "next": "从速度上限推导资金费准备金边界。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff"
-    },
-    {
-      "id": "RT",
-      "root": "ROOT-RT",
-      "family": "RT",
-      "live": true,
-      "title": "固定成本与路由容量",
-      "question": "两条腿都有成本，整笔强制成交多卖一个单位，最大净收款一定不下降吗？",
-      "anchor": "Uniswap V2 6961711",
-      "scope": "V2 计价字节码 · 合成报价腿及启用费",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 92,
-      "keywords": [
-        "路由",
-        "成交",
-        "AMM"
-      ],
-      "spec_digest": "64db07021f865ed63f18b42ac9b17e384758753637395588c444636707888ac2",
-      "semantic": "aa72098b700f948ba5b484e217386964da94503855a66ab790e9061a8bbdf97c",
-      "premises": "50e5ae7de14c0a3dc4fa48b2ba3355ebedf1c1580838af5688f1e8b99370aa98",
-      "core": "4158cebfa1218622fe016d1c931274195b63d04959d6534fed10a0e3f7ae0eff",
-      "source": "34912465bda264436d2407ef34305d8db27c9353d752eda18c6db98830287967",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "强制成交量 350 与 351 的最优净额分别为 340 和 336。第二条腿报价、上限与启用费用是合成条件。",
-      "digest": {
-        "name": "多卖一个单位反而少收 4",
-        "next": "放宽整笔成交要求，验证旧分配何时重新可行。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff"
-    },
-    {
-      "id": "BA",
-      "root": "ROOT-BA",
-      "family": "BA",
-      "live": false,
-      "title": "批量竞价的分配差异",
-      "question": "方向总分改善能否保证原订单不受损？",
-      "priority": 80,
-      "scope": "待形式化",
-      "anchor": "UDCP、按方向筛选",
-      "keywords": [],
-      "spec_digest": "11ddcf576309edcacab46523ae5899bfc5848e79f6dd91f7beeaee6ce4fbd3f9",
-      "semantic": "18048b43506ab64cae1d0c0e2bd7bff58300fa22165deca67f24198459585116",
-      "tokens": 120000,
-      "cpu": 21600,
-      "parent": null
-    },
-    {
-      "id": "WQ",
-      "root": "ROOT-WQ",
-      "family": "WQ",
-      "live": false,
-      "title": "可领额度与偿付期限",
-      "question": "相同总份额和申请量能否保证限期足额到账？",
-      "priority": 79,
-      "scope": "待形式化",
-      "anchor": "_calculateClaimableEther、prefinalize、_calcBatch",
-      "keywords": [],
-      "spec_digest": "3ace026f2d3802bc7162fcf18445b31f5d6ab9ecebaa9cb15aae62ce8c5a6ce6",
-      "semantic": "9211c8b3ed3f728674f268267aec7007df62e33e730edf8f38c9650cbd11bfd7",
-      "tokens": 120000,
-      "cpu": 21600,
-      "parent": null
-    },
-    {
-      "id": "LP",
-      "root": "ROOT-LP",
-      "family": "LP",
-      "live": false,
-      "title": "手续费的联合上界",
-      "question": "两种手续费各自的最大值能否由同一条路径实现？",
-      "priority": 78,
-      "scope": "待形式化",
-      "anchor": "computeSwapStep",
-      "keywords": [],
-      "spec_digest": "098ac10473e1383a040f844d71b79743dad89745d3a53fc0e5e33751f6b28b7a",
-      "semantic": "f23f448e4330b7d3901a6a0b63399d054c9260aa8a05b1daf0f2f75787f1076d",
-      "tokens": 120000,
-      "cpu": 21600,
-      "parent": null
-    },
-    {
-      "id": "BA-FAIR",
-      "root": "ROOT-BA",
-      "family": "BA",
-      "live": true,
-      "title": "批量竞价中原订单的让利",
-      "question": "合并报价通过逐方向筛选且中选，原订单的收款是否总能维持？",
-      "anchor": "CoW BA03/BA04 · services a43632e1551cd53767703e62285b6ca9f235fdae",
-      "scope": "CoW 规则转写 · 三个报价与两个方向 · 中选报价，不含链上结算",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 96,
-      "keywords": [
-        "竞价",
-        "分配",
-        "订单"
-      ],
-      "spec_digest": "850e384d5a5ad744ff4f236d988da6423a754f96183bab8784970e9ee2071774",
-      "semantic": "46b1f7c8c0a6da0d5c5e097cbde19f3ea1383308892418103cb0c873bdaf1484",
-      "premises": "dcfb4c72d3c19a23789d7d4e1e81323f8518b2d077de034ea079f9d1d0c9b90a",
-      "core": "be1d2e3a3d5f5dbf7a3247ad95b851002e6f9ae42fd3f08c6b26e9b04543ad69",
-      "source": "877b639cfaac24db3fffc0db3f2591502bd65090da856f68147075b1f6085c2c",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "三份报价的固定规则下，T=297、参考收款 100 时，方向剩余从 5 增至 6，甲却只获 99。网格中 49 组严格增分且甲少收。这里只核验中选报价。",
-      "digest": {
-        "name": "逐方向得分提高，原卖方仍可能少收",
-        "next": "计算维持统一价格时补足原订单所需的资金。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff",
-      "model": "BA",
-      "formalizes": "BA",
-      "engine": "evm"
-    },
-    {
-      "id": "BA-GUARD",
-      "root": "ROOT-BA",
-      "family": "BA",
-      "live": true,
-      "title": "统一方向价格下保护原卖方的最低补资",
-      "question": "合并报价要让甲至少获得单向参考报价，同时保留甲乙丙三笔订单和统一方向价格，最低需要多少补资？若可改选两份单向报价，补资与放弃的报价剩余各需多大额度？",
-      "anchor": "CoW BA03/BA04 · services a43632e1551cd53767703e62285b6ca9f235fdae",
-      "scope": "CoW 规则转写 · 原 300 点报价网格 · 统一价格补资与单向报价备选方案 · 仅限中选金额",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 97,
-      "keywords": [
-        "统一价格",
-        "个体保护",
-        "竞价",
-        "补资",
-        "报价剩余"
-      ],
-      "spec_digest": "d2eb224ff26c9dff8a132b64cb9078391300704ea21564cc23e357621aeca4ba",
-      "semantic": "d73275a80afa4aea16e2646e9e28e310b5c2440bb4a35f315ae1bf651e11c60b",
-      "premises": "72c4887f116735784146d9433506c05d979f5bd0efdfac176ddc912ae8c3fbbb",
-      "core": "2487c0303bc903ba0a010c6cfb257c8a1f2628437cc66af37673363ebf179901",
-      "source": "877b639cfaac24db3fffc0db3f2591502bd65090da856f68147075b1f6085c2c",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "固定报价网格中，保留全部原中选批次并保护甲，单笔补资上限至少为 14 Y。只保留严格增分批次时为 13 Y。若可在补资与改选两份单向报价之间择一，两类代价各设 7 Y 上限即可，任何更小的共同上限都不够。后者可能放弃乙的报价。只比较中选方案，不含结算。",
-      "digest": {
-        "name": "甲每少收 1 Y，保留统一价格补足甲需增加 3 Y",
-        "next": "在不改变甲参考报价的条件下，考察第二个流动性来源能否实际提供补资，以及费用如何改变最低额度。"
-      },
-      "parent": "BA-FAIR",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "BA-GUARD",
-      "engine": "evm"
-    },
-    {
-      "id": "BGT-FLEX",
-      "root": "ROOT-BGT-MAP",
-      "family": "BGT",
-      "live": true,
-      "title": "待交币数公布后再分配库存，何时值得提前知道哪家迟到",
-      "question": "两家在映射前共同预留 K 枚，公布后最多改派 r 枚。恰有一家的 s 枚未按时到达，确认后乙可向甲转运至多 q 枚。若能在发货前获知迟到方，保证两家按时交付最少要预留多少？何时消息有用，多一枚改派额度又何时能少订两枚？",
-      "anchor": "Bitget DOGS 2024-08-16 映射公告及 2024-08-23 交付问答。2026-12-29 核阅，外部库存合同 v1。",
-      "scope": "历史规则只确定甲的映射义务和截止前可用余额。乙的来源、外部借币、净转运、迟到规模及消息时点全部为合成合同条件。",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 97,
-      "keywords": [
-        "Bitget",
-        "盘前映射",
-        "实币交割",
-        "预留",
-        "改派",
-        "信息时点"
-      ],
-      "spec_digest": "911801a33e95d190b8582f1517f2e84a7fa53ae6339be04acc44d1286331a39b",
-      "semantic": "2fceb2a9f2a5ed3dab86175afe0817a6fa71ae391c9d97e9618396f55125a19c",
-      "premises": "3cb0312acdf1b27c1ccf206d5e7fb352680d18ac4f615b9396ce0067fd2adf21",
-      "core": "01e35c4382d9456e19bfcadc24eef357ba65b7fbe868782bd0fa7f68abbb6464",
-      "source": "9d4cce62fb0cc519622856c1b343d440088a1c68cd890037a742bc000b4d077e",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "合成合同中，映射量介于 17000 与 21000 枚。固定收货人时均须预留 9700 枚。改派 2000 枚时均须 5700 枚。允许改派 2350 枚时，晚通知仍须 5700 枚，早通知降到 5000 枚。即使同样映射到 19000 枚，晚通知也必须用同一份发货指令覆盖两种迟到情况。",
-      "digest": {
-        "name": "改派 2350 枚时，提前知道迟到方能少订 700 枚",
-        "next": "把准确的提前通知改为只排除部分到货情形的预报，比较不同误报范围下可节约的实币库存。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.prove",
-      "decomposition": {
-        "claim": "BGT-FLEX",
-        "mode": "COMPOSE",
-        "compose": "Task.compose",
-        "target": "Task.prove",
-        "branches": [
-          {
-            "id": "BGT-FLEX-G1@1",
-            "label": "从两个极端映射量与同一映射下的迟到冲突，得到任何分配策略都必须满足的约束。",
-            "lemmas": [
-              "Task.lower"
-            ],
-            "back": "ROUTE_ONLY"
-          },
-          {
-            "id": "BGT-FLEX-G2@1",
-            "label": "只用当时可见的信息，构造同时守住两户交货期限的库存分配。",
-            "lemmas": [
-              "Task.dispatch"
-            ],
-            "back": "ROUTE_ONLY"
-          },
-          {
-            "id": "BGT-FLEX-G3@1",
-            "label": "反求给定成本下最小改派量，辨别新增一枚改派权能否省下两枚预留。",
-            "lemmas": [
-              "Task.schedule"
-            ],
-            "back": "ROUTE_ONLY"
-          },
-          {
-            "id": "BGT-FLEX-G4@1",
-            "label": "把提前获知到货状态的价值和允许改派的价值分别定量。",
-            "lemmas": [
-              "Task.information"
-            ],
-            "back": "ROUTE_ONLY"
-          }
-        ],
-        "basis": [
-          {
-            "title": "Mathlib · 上下确界次序",
-            "url": "https://github.com/leanprover-community/mathlib4/blob/b19a33db3379b26e9dd8e640ee93c4f0548fca0a/Mathlib/Order/CompleteLattice/Basic.lean#L248-L253",
-            "usage": "对比先知道到货再改派和先改派再知道到货。用两个信息集合上的整数可行区间求出差值。"
-          }
-        ]
-      },
-      "route_digest": "0653337771d988e8fe089c916fa74a2c2db8b3e9bfa2df10cb957b4dafef4326",
-      "model": "BGT",
-      "formalizes": "BGT-MAP",
-      "lead_digest": "99aaadd2378792de87356982732d68bc8a0f6b21583ccdf931689322606d3eb1",
-      "engine": "vectors"
-    },
-    {
       "id": "CJX-CLOCK",
       "root": "ROOT-CJX",
       "family": "CJX",
@@ -431,7 +13,7 @@
       "question": "借款本金、还款区块、现金预算与利率模型均固定。中途只多做一次公开计息，原本足额的预算一定还够清偿吗？",
       "anchor": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
       "scope": "Compound V2 原版市场和跳跃利率模型。相同借款、预算与还款区块，只改变第 400000 区块是否额外计息。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "REFUTE",
       "priority": 94,
       "keywords": [
@@ -441,10 +23,10 @@
         "期限",
         "Compound"
       ],
-      "spec_digest": "66a18ce5a55b6e9eae28979419ae35c649a67ea1b4bc88bc4f13fb90a9436e01",
-      "semantic": "977caaba042165a64333f3b105fa8dafd43fb71c24ec06882f9a2c0941d6fa14",
-      "premises": "0c880a4aeee9f3d06a3b2150f1a3d21630d33416056949e888b82c62c6030626",
-      "core": "99c40c86924ecf2401f17198463105b08a4ff94ef6d5f58f522676d3cf07d556",
+      "spec_digest": "8b0a17cf0ef88407a2cbcedcc2ca35c7d21009bddb04eda32253fc2d2ee2c95d",
+      "semantic": "6faeb790e07937a60f1914fd1e43e5b9af27d2ba45453f1508dbd1e3c20f2c7f",
+      "premises": "465d9e74e215904fbbf0d72a231b45c27d8a7a9d732edb71bb37456b73cc48f3",
+      "core": "8cd48eb3dd10c571f3bebe4c865a29e562a541bca4306a9275d4db74de2efd8e",
       "source": "082492a243b4ce3bee72661659a0c640c0fd1c4a89d008a3ab4cea606cbd5e08",
       "tokens": 120000,
       "cpu": 21600,
@@ -456,7 +38,7 @@
       "parent": null,
       "relation": null,
       "requires": null,
-      "certificate": "Task.failureIff",
+      "certificate": "Task.refute",
       "decomposition": {
         "claim": "CJX-CLOCK",
         "mode": "COMPOSE",
@@ -488,88 +70,8 @@
           }
         ]
       },
-      "route_digest": "7e0a4b838c23c38196452b00ab6ca6b94db8574c7ef6c23484a581700531f54f",
+      "route_digest": "b63205712df5ed78ba80d0ed9d1d95265a4f717169d8b28105e6c339fae19b40",
       "model": "CJX",
-      "formalizes": "CJX",
-      "lead_digest": "9783995cf0709010cbd5d68c4e89a316803b7412a3f3fc75557d5722ced53869",
-      "engine": "evm"
-    },
-    {
-      "id": "CT-LIQ",
-      "root": "ROOT-CT-CASH",
-      "family": "CT",
-      "live": true,
-      "title": "供款利率与单次赎回上限",
-      "question": "池内现金足以覆盖本金时，更高的初始供款报价和到期账面本息，能否保证单次按份赎回的最大到账额不降？",
-      "anchor": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
-      "scope": "Compound V2 原始利率模型与 CErc20Immutable · 一次按份赎回 · 代币与准入控制器为夹具",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 92,
-      "keywords": [
-        "赎回",
-        "利率",
-        "流动性",
-        "Compound",
-        "整数取整"
-      ],
-      "spec_digest": "ca52afb380439b37ea31414e754041e7d8edc51373fb1be8ab1a7f0f41139f39",
-      "semantic": "d2a09e26c85a57dacc51bdb4b073c9de0a63f0a5bddd75388aea2aa3798cc8e6",
-      "premises": "8b06ca805b60f31b0c1b67d7af99fc5233e377d936388e551474d80c2f6bad82",
-      "core": "70190d13767c340007861e0e0391d2b36b02c2216fc27d41609fff8148cd2b04",
-      "source": "a4e3f1eff1f4977a820fb89c91d4eb37bede6696b5e3ec1adf91f522e068610f",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "固定供款人持有 190000 份额原子。借款从 805118 增至 805121，账面本息从 194882 增至 194883，最大到账从 194882 降至 194879，后一种情形须保留 3 份额原子。",
-      "digest": {
-        "name": "账面本息增加 1 个单位，最大到账额却少了 3 个单位",
-        "next": "比较按底层金额赎回和分次赎回，判断整数取整造成的现金缺口是否仍然存在。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff",
-      "model": "CT",
-      "formalizes": "CT-CASH",
-      "lead_digest": "347d0af41fbe97996a7d120567b448eb4292604365c964b72d2b1d352edf2011",
-      "engine": "evm"
-    },
-    {
-      "id": "CT-SIZE",
-      "root": "ROOT-CT-CASH",
-      "family": "CT",
-      "live": true,
-      "title": "单次赎回的保底现金与费用",
-      "question": "借款额只知区间时，预定份数和获知借款后再定份数各能保证多少现金？要覆盖本金与费用，还需另备多少资金？",
-      "anchor": "Compound V2 a3214f67b73310d547e00fc578e8355911c9d376",
-      "scope": "Compound V2 原始利率模型与 CErc20Immutable · 一次按份赎回 · 两种份数决策时点 · 外部费用及备用金",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 96,
-      "keywords": [
-        "赎回",
-        "流动性",
-        "费用",
-        "备用金",
-        "Compound"
-      ],
-      "spec_digest": "dbdf7634acd585b597821b11b27e947cb2679479d2b727d7fae1d356b95f8a77",
-      "semantic": "2fba7753a5a646199471ca20f76307b9c1c0108beb60183e7c5e1773851026ad",
-      "premises": "82908780014173213fb4be4d2ae2367e0309dea63ba9ca90bacc21a2272677ca",
-      "core": "2f492c18bb0711fde72bb94e3f6db0264cd02ef63f60a6850e4d559f319fe3ab",
-      "source": "a4e3f1eff1f4977a820fb89c91d4eb37bede6696b5e3ec1adf91f522e068610f",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "借款在 0 至 810000 时，一次按份赎回的保底实收从 184944 增至 189999。覆盖本金 190000 仍需另备 1 加全部费用。借款下限为 800000 且费用上限为 2000 时，无外部补款的借款上限从 807531 提高到 808000。",
-      "digest": {
-        "name": "先看借款额再选赎回份数，保底实收最多增加 5055 个底层单位",
-        "next": "若观察借款到交易生效存在偏差，求不同偏差上限对应的最小备用金。"
-      },
-      "parent": "CT-LIQ",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "CT-SIZE",
       "engine": "evm"
     },
     {
@@ -581,7 +83,7 @@
       "question": "保底凭证到时支付 90000 USDC 与 0.9 BTC 当时净售价中的较大者。期权先按共同均价交割，随后只能将账内 BTC 一次卖完。能否事先选定组合，在每个场景都不欠付并实现最低备付？只让一种币的余额随交割均价变化要多留多少？",
       "anchor": "Deribit BTC options from 2026-08-01, public texts checked 2026-12-29",
       "scope": "同到期 BTC_USDC 线性与 BTC 反向看涨，交割后按一个外部净价卖出全部 BTC，比较合成凭证的毛兑付偏差。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 96,
       "keywords": [
@@ -591,10 +93,10 @@
         "支付偏差",
         "静态对冲"
       ],
-      "spec_digest": "892389fdbef008154d8218b439c36d9357318b3f3d813870da505f2eb8c3009d",
-      "semantic": "fd656a04d6742664851639280875a7f6949f697e71c62ea19aa1e0f0f4887fac",
-      "premises": "db6f199fa50782bb16c4f622025096a078b2807133161e16bb454778b06665eb",
-      "core": "879622bf890b9ef9afb2bd2405381f6e9123be46038a7e5fef68a64d7589cc57",
+      "spec_digest": "808d35f57600f012cfcc08148c132b13cdc843dcc2542531705acbae27e8b6a8",
+      "semantic": "6766ae130e3a27729b0c7a66666d45b076ae85d9b4b01752cd06cf7538d7991f",
+      "premises": "0cf2ef858872cb97173eed05f16a32c353c75ae75c7955314e94096f49633a7b",
+      "core": "9b2f2ba37af58d44d4992a2197310aa62bbf3bcd2f8635b367812021ea3d573f",
       "source": "39f5dc90f6a6339046577a860589849590aef4ab53b370d41c8dda7607ab5ea9",
       "tokens": 120000,
       "cpu": 21600,
@@ -659,10 +161,8 @@
           }
         ]
       },
-      "route_digest": "221dc421376a073650155831240f10e6b14e44aab0e2afacd0a6aa6c269a047d",
+      "route_digest": "8165ddcfa86b7f59dd4936453970f3a241c99c954bc1d68db96dbf03f2eebbdf",
       "model": "DFX",
-      "formalizes": "DRBFX",
-      "lead_digest": "cc10db9a7105a5a36315dc92aa227c3168620e8a6423cc3e8ea040169ca65487",
       "engine": "vectors"
     },
     {
@@ -674,7 +174,7 @@
       "question": "收取四份 BTC 反向看涨收益，须事前锁定对冲。只用 K 或再允许 2K 时，能覆盖所有正有理交割价的组合，在 K 上下 1% 内至少要预留多少费用？",
       "anchor": "Deribit BTC inverse, expiry from 2026-08-01, published rules checked 2026-12-29",
       "scope": "普通周到期和季到期分别研究。BTC 标准保证金。固定 K=75000 美元，期货入场价 K。仅允许 K 或 K 与 2K。合成规则模型。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 95,
       "keywords": [
@@ -684,10 +184,10 @@
         "交割费",
         "预留资金"
       ],
-      "spec_digest": "be3be3abf3486e15fe9c0e12956a934f5f911be53df18152898b3708fd0574c0",
-      "semantic": "7823350963e696a43aa16f242c9414528489e7547cd8a74d0c07b9aea1bf54a8",
-      "premises": "98378c72608f9a02066da8b4ca4a14a7cb921a1094582bfde5e3e46f3c21605b",
-      "core": "9f721582f0140180f20f0ef88085f7ade1b44ed7f1c2edf3f6e7da2769365af0",
+      "spec_digest": "87e8b97fed4b594b8fe55ca261e62b80ecc7c8b4f9fda80333641e82ec454c35",
+      "semantic": "de63820667e2e005ee62d76b22686a63e39512b4b101611d5a846bd4f8c16bef",
+      "premises": "9b84b2dda806e389d2833b12b442741150ddfc660be953987cb36498eec435b7",
+      "core": "6f45c5bbacef188952e0ed9a289b50b5b7a25d3a9b964dcfe44610247e7f3277",
       "source": "6dc8aa3266028ab7bf837e5f031e65503ce90aed666358394505983a32bc67b2",
       "tokens": 120000,
       "cpu": 21600,
@@ -747,10 +247,8 @@
           }
         ]
       },
-      "route_digest": "0c3e5bf0e695a9a3f26e2436f2d1c46fbf1c2f8c7ba9f42b4856d1b845af3220",
+      "route_digest": "ca30b9d2add72182bc16754c6c9aeb4e4cdcb00bae176384c3c376f51fceff7b",
       "model": "DRB",
-      "formalizes": "DRB4",
-      "lead_digest": "405c841dfd7ef724bff081d7bec959dd8a01f28ae85af3a36cb105a4229ae4cb",
       "engine": "vectors"
     },
     {
@@ -762,7 +260,7 @@
       "question": "同一费后支出上限下，空低多高各一张的 BTC 价差，逐笔完整保护或临时允许少 0.1 张，各要预存多少？计入资金成本和临时风险代价后，哪种委托更省？",
       "anchor": "Deribit BTC S:SM rules checked 2026-12-29 · DRC-CLOSE.1",
       "scope": "LEDGER_ONLY。官方规则转写，分币种标准保证金，合成双窗成交。起始为同到期反向看涨，空低多高各一张。仅该账户，不含强平撮合和交割。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 95,
       "keywords": [
@@ -772,10 +270,10 @@
         "价差平仓",
         "备用金"
       ],
-      "spec_digest": "0933b8e313f27b30ad38f03fd7a9a05cd43216454c4801d9f0e1a2a275235fa5",
-      "semantic": "78cf27d704c698c46bb6bd10df66770a8fdf5bd87d5bc25f5a3572af8f477f42",
-      "premises": "0b491b8880b7bc6df740e7f15d9ad56d40ef26633457aae54cfef42116259f40",
-      "core": "9f2be56a5a3012fa02b7eb53980ba59f61c924a47b408c96a58266cef6d024cf",
+      "spec_digest": "f373912286285121a4b5eb3cac86b6697b4e164bea2eb237af0a8f1c404189fa",
+      "semantic": "c10d8feec52eaf1d1227e953079297bfd6f81d7cdbd96ede93043ecf5db18d48",
+      "premises": "222f28f842d086da20a29ec1e71788efa3b427dac2cec3a0f74687509e43af42",
+      "core": "f3af5e365d8e3c6415e701627ecedc67090301c4cd9380ad56ee01fd9cb0737d",
       "source": "4176fa7086628745a18924ccf1effc25bc73bf65d1eefde0664dd634987044da",
       "tokens": 120000,
       "cpu": 21600,
@@ -827,10 +325,8 @@
           }
         ]
       },
-      "route_digest": "5598a31e7a30b70a7ae85d5d24b240c22903c92d987ab847b6b150f1036de00e",
+      "route_digest": "0e1d73f08bd61fe41248750c06a138a424f7d92b651c208c2b7ac80447a655ac",
       "model": "DRC",
-      "formalizes": "S08B",
-      "lead_digest": "1506b3f407d253f2e4442e6fa183b87f2b0d9a30c00152be98b9d301c7b09106",
       "engine": "vectors"
     },
     {
@@ -842,113 +338,33 @@
       "question": "同标的、同到期的高区间多头与低区间空头各 100 份。两池按各自报告时钟完成确认后，合计回款一定不超过同值报告时的上限 99.70 吗？",
       "anchor": "DIVA Protocol v1 1263828cd5c5b2192e876edef90444448e66176d",
       "scope": "DIVA 同指标同到期的两个独立池，按指定时点确认、分配费用并赎回四份持仓的源码摘录",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "REFUTE",
       "priority": 94,
       "keywords": [
         "价差",
         "缺报",
         "费用",
-        "十倍回款"
+        "报告时钟"
       ],
-      "spec_digest": "46de20c5bad59a15710965464ccee770c9377f8c86c8431664afa449dc9e9784",
-      "semantic": "af512954ecd6a4c644818440555ef88a50e8245bfb492e38cc5968bd85382cc8",
-      "premises": "f2db705dfa390fdc5475bf4a4eb9116e17bd81738ba07604a3ad7fd32c82df2a",
-      "core": "41dc4749f7e4be0d0e00971765706c79cad4ce7f7f84fc5d5dc5a83262d9283f",
+      "spec_digest": "dffa340bff4db2de658e6506eace46293defd047635c9a1561d1f017a1b242b9",
+      "semantic": "c936f6f6377d9dcba6d955cfe694c6b2df312b0bbf5f51b2e6ea66d30765e98b",
+      "premises": "010a81f7d760b8bf257cfb5023a6b9bbb860a36a36c41269623ef40c590d0af7",
+      "core": "f3fc7aa265ca691753fb7f41cc8aa59035a0d93acbf4411922a7859f21ac81dd",
       "source": "606c2338d750f86d981f273f7ca1bfe432706e4e31ba4a580d3e1bff744fd37e",
       "tokens": 120000,
       "cpu": 21600,
-      "summary": "每池由对手足额抵押 100。主备报告期均过且有人逐池确认时，各池按自身拐点结算，买方两腿各得 79.76。仅一池缺报时最高合计 179.46，若缺报必须同步则最高 159.52。买入与执行总成本为 15 时，同值报告无法十倍回款。报告、确认与成交均为外部条件。 仅限原规则摘录的移植夹具与预设持仓。",
+      "summary": "每池由对手足额抵押 100。主备报告期均过且有人逐池确认时，各池按自身拐点结算，买方两腿各得 79.76。仅一池缺报时最高合计 179.46，若缺报必须同步则最高 159.52。报告、确认与成交均为外部条件。仅限原规则摘录的移植夹具与预设持仓。",
       "digest": {
         "name": "同值报告最多回款 99.70，两池缺报并确认后回款 159.52",
-        "next": "给定对手实际报价和可成交数量，加入报告方同时提交两池的约束，比较不同成本下的达标区间。"
+        "next": "限制两池报告必须共同提交，判断组合回款上限是否随报告权限改变。"
       },
       "parent": null,
       "relation": null,
       "requires": null,
-      "certificate": "Task.failureIff",
+      "certificate": "Task.refute",
       "model": "DVS",
-      "formalizes": "DVS",
-      "lead_digest": "a2d4a532cc47f79f6b4f067ac7c5376fcb8dc05c42ae70cccdd4071eebbce97c",
       "engine": "evm"
-    },
-    {
-      "id": "ECP-PEN",
-      "root": "ROOT-ECP",
-      "family": "ECP",
-      "live": true,
-      "title": "相关罚没的逐户扣款上限",
-      "question": "同一中期扣款时点，64 个已退出验证者的实际余额合计、各自有效余额和全网罚没窗口总额均固定。余额在给定对称分组内重新分配后，扣款后的组合总余额一定相同吗？",
-      "anchor": "ethereum/consensus-specs v1.5.0 b5c3b619887c7850a8c1d3540b471092be73ad84",
-      "scope": "Electra 中期相关罚没的单次账本变动 · 合成快照",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 93,
-      "keywords": [
-        "罚没",
-        "逐户扣款",
-        "验证者",
-        "账面余额",
-        "保底"
-      ],
-      "spec_digest": "18bf7380f56ccfdf82df4a13575a6975bbe75f26c55c2e64d5b556fb547a123f",
-      "semantic": "5517af36f0a32f5fee08ba169a80c145648015dd1db4aefeb6a8f26efa8929da",
-      "premises": "8527b71bf061342d6b9101e3d80555acfa4e71d942fd20da4f49c8344a40b31b",
-      "core": "4b9d3db45817925f25d428829a1b629873987c50f07da631a0bd272605c30b79",
-      "source": "e05ffa5e13d228a57d7ee789a2a856c24445e27f7d717e789be35bc286a36481",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "合成快照中，活跃有效余额 60 万 ETH，窗口总量 199800 ETH。每户 32 ETH 时组合剩 2.048 ETH，半数各偏离均值 0.25 ETH 时剩 9.024 ETH。仅在两组各 32 户、对称偏差不超过 0.25 ETH 的族内，逐户截断与合并扣款最多相差 8 ETH。在每格 20 ETH 的窗口上，所有允许分布都能保留至少 5 ETH 的紧上限为 199500 ETH。",
-      "digest": {
-        "name": "相同的 2048 ETH 本金，扣款后可剩 2.048 或 9.024 ETH",
-        "next": "以明确的后续损耗和提款条件，检查可实际收到 5 ETH 所需的剩余余额。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff",
-      "model": "ECP",
-      "formalizes": "ECP",
-      "lead_digest": "5effbebd59d096ac621e09131e173ece5cedaa3ff83ff324b385d5444564144a",
-      "engine": "vectors"
-    },
-    {
-      "id": "ECP-RESERVE",
-      "root": "ROOT-ECP",
-      "family": "ECP",
-      "live": true,
-      "title": "逐户扣款后的等权兑付准备金",
-      "question": "64 份等权请求权面对不确定的扣款窗口和有限的跨组调拨，每份保底需要多少准备金？只知道试算合计与能看到两组余额时，准备金最多相差多少？",
-      "anchor": "ethereum/consensus-specs v1.5.0 b5c3b619887c7850a8c1d3540b471092be73ad84",
-      "scope": "Electra 中期扣款后的 64 份等权账面兑付 · 窗口总量不确定 · 跨组调拨有上限",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 94,
-      "keywords": [
-        "准备金",
-        "等权兑付",
-        "调拨上限",
-        "窗口不确定性",
-        "账面余额"
-      ],
-      "spec_digest": "841452c6c745f67bc2a4a94b899a94b1d343c3f089de74ac754236c1b790f48b",
-      "semantic": "13fdeda84cca0d0207ee4f303bfa63d044dbf76ec38dd749b63f86db66283582",
-      "premises": "dcfdb2b62c2def42c787ba2385cf96708acf8719b4759f7b090ac2cfa4e8a58e",
-      "core": "617b2f38abbd3f7b20e0237c144c6fc27663701645431fe553e812cac4e3ec10",
-      "source": "e05ffa5e13d228a57d7ee789a2a856c24445e27f7d717e789be35bc286a36481",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "合成窗口为 198420 至 199800 ETH，分组偏移为 0 至 0.25 ETH。要让每份保留 0.05 ETH，准备金须至少为 1.152 ETH，且与调拨额度之和须达到 1.6 ETH。固定准备金 1.152 ETH 时，调拨上限从 0.4479 提到 0.448 ETH，每份最高保底从 0.0499 提到 0.05 ETH。全域内，看到两组试算余额最多可少备 8 ETH。",
-      "digest": {
-        "name": "跨组调拨 0.448 ETH 可把最低准备金从 1.6 ETH 降至 1.152 ETH",
-        "next": "给调拨和备用资金分别计费，并检查兑付时点不一致时可否继续共用准备金。"
-      },
-      "parent": "ECP-PEN",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "ECP-RESERVE",
-      "engine": "vectors"
     },
     {
       "id": "LFO-EXIT",
@@ -956,10 +372,10 @@
       "family": "LFO",
       "live": true,
       "title": "卖出时保留自己的流动性，返费能否抵消本金变化",
-      "question": "已持有主池仓位。限两档成交止价，每池可不卖或卖一次。甲可先撤任意整数流动性，卖出币0后再撤净。先全撤会不会少收？相对只撤不卖，最多消耗 d 个币0时，能多付多少币1？",
+      "question": "限两档止价，每池可不卖或卖一次。甲可先撤任意整数流动性，卖出币 0 后再撤净。在相同止价下，先全撤能否同时保证币 0 支出不增且币 1 至少多留节省的调用费？相对只撤不卖，最多消耗 d 个币 0 时能多付多少币 1？",
       "anchor": "Uniswap v3-core e3589b192d0be27e100cd0daaf6c97204fdb1899, solc 0.7.6",
       "scope": "两池单段，主池任意整数留仓量，两档止价，每池至多一次。仓位已结清旧费。只比较退出。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 97,
       "keywords": [
@@ -969,10 +385,10 @@
         "库存",
         "变现"
       ],
-      "spec_digest": "fddfe0dc32001ceb9640bc745c4d0324c411765440c4ec10a7620208aa515855",
-      "semantic": "d4afc978c703232b40fd5e6ff2191f448101ee49ec849e79cecdf1e3a4e4e76e",
-      "premises": "5812e96ce09387309316c8b2a4a2d5c1172620f00f5c0aa12cbfa2d7aac6100b",
-      "core": "f110c32feda590ffcb0e03fbbf8c9463f1ca4df39eae5836e1ddc03f0d4029e3",
+      "spec_digest": "9786f48995e2f72a20d357827990e789f7bfa589b2ab1d9e1cce7d5b94d200f6",
+      "semantic": "4d154e2126fe7a91dbcd32e7542f3a6e8b4232830c639d73f45c98a274cf8378",
+      "premises": "3c005eb74839d4512e77dd9585e92b47a384ce89df14d67e67b2edfaa71ed453",
+      "core": "498db4330e9ea706a3210eb0f1f9a27eff7afaabaa469c6801731c9af5cc47ca",
       "source": "b5081a86a3cc89154c55a0ea9ed00bf73138b25a8cb1dd0c725281ffce1c3f77",
       "tokens": 120000,
       "cpu": 21600,
@@ -1024,85 +440,8 @@
           }
         ]
       },
-      "route_digest": "76d74b14e9e4299a72d12c1896bc08e65827b2b5fd7a4062395617e9b74eb904",
+      "route_digest": "204e547667a86d8a677ee28f6ab03b56203eb5726b327db330f842fd2b16ce10",
       "model": "LFO",
-      "formalizes": "LFO",
-      "lead_digest": "670a26361d155417c49c4c3bbf70cb1a020225b9b37fdbf342493f95c4e5beaa",
-      "engine": "evm"
-    },
-    {
-      "id": "LP-FRONT",
-      "root": "ROOT-LP",
-      "family": "LP",
-      "live": true,
-      "title": "两种手续费能共同覆盖多少成本",
-      "question": "四步报价产生两种手续费。若代币 0 的出售深度、价格上限和固定费用已知，同一条合法路径最多能覆盖多少代币 1 支出？把两种手续费的单项最大值相加会在哪些情况下误判？",
-      "anchor": "Uniswap v3-core v1.0.0",
-      "scope": "四次独立 computeSwapStep · 全部活跃流动性手续费 · 外生出售深度和固定成本的条件上界",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 95,
-      "keywords": [
-        "流动性",
-        "路径",
-        "手续费",
-        "成交深度",
-        "成本"
-      ],
-      "spec_digest": "00ffb0d16f74c93ffbf966a48d7edf43eac4c1e5041b697291de2bb48712adba",
-      "semantic": "fa633435b6b9d4c40f4d0cc066ddf609163e275641a85613b3f5096398b66d32",
-      "premises": "f0b1c5d7e0377c2d7ff70b1e28795d6126f0d06a7e2ff27b101e98c12f2809ee",
-      "core": "156e83fb6170651de094f27ed8d81b2420bed0150e8cb9ad83af09e68e736642",
-      "source": "93d8aa06f56eb2c9b9605a0501ed5399c4c62e18fd89b7e4b845869ad96bddac",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "例中每个代币 0 原子最多换 4 个代币 1 原子，固定支出 400，出售另付 2。深度从 3944 增至 3945 时，最优路径从 2→4→1→4→2 换成 2→1→4→1→2，净额上界从 27999 增至 28000。拼接单项最大值会错误地认为两种深度都能覆盖 28000。这里只比较独立报价的总手续费与外生出售条件。",
-      "digest": {
-        "name": "深度少一个原子，最优路径改变，净额差一个原子达标",
-        "next": "用真实池内跨区间拆步和仓位分账检验两条路径的可领数量，再核对实际成交深度与成本。"
-      },
-      "parent": "LP-JOINT",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "LP-FRONT",
-      "engine": "evm"
-    },
-    {
-      "id": "LP-JOINT",
-      "root": "ROOT-LP",
-      "family": "LP",
-      "live": true,
-      "title": "手续费最大值的路径冲突",
-      "question": "四个独立价格步上，能否用一条合法路径同时取得两种代币各自的最高手续费？",
-      "anchor": "Uniswap v3-core v1.0.0",
-      "scope": "四次独立 computeSwapStep 达标计费，整数 Q96 平方根价网格，按终点价格标记",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 94,
-      "keywords": [
-        "流动性",
-        "路径",
-        "手续费"
-      ],
-      "spec_digest": "9a041c6ed32c8a707136c699e2f41e508ded5577f6bfc78578973a739ab3b15d",
-      "semantic": "93d8b269e167573cbaf2ac5c3fc6b3a94e56483fa27410ced8d9f462403ecd76",
-      "premises": "009930abef4765514b042eb005000641ada74cae573916cf4030ec29938d0ff2",
-      "core": "58e2c3b87417cc171995ffc16f18105f940faa778528470f4bd098541fc7fe9f",
-      "source": "93d8aa06f56eb2c9b9605a0501ed5399c4c62e18fd89b7e4b845869ad96bddac",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "十条合法路径中，分别最大手续费拼接后按终值标价为 31557，真实联合上界为 28402，相差 3155 个代币 1 原子。仅覆盖独立报价步。",
-      "digest": {
-        "name": "两个单项最优不在同一路径",
-        "next": "检查实际池内跨位图边界的拆步与可领取费用是否改变排序。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff",
-      "model": "LP",
-      "formalizes": "LP",
       "engine": "evm"
     },
     {
@@ -1111,10 +450,10 @@
       "family": "LQ",
       "live": true,
       "title": "清算跳降的唯一极值",
-      "question": "在指定整美元网格中，最少恢复额的跳点及所有本金对的最大罚金降幅是多少？",
+      "question": "在 2000 至 3600 的偶数本金网格中，最少恢复额的跳点及所有本金对的最大罚金降幅是多少？",
       "anchor": "Aave V3 origin 5431379",
       "scope": "Aave 清算守卫摘录 · 精确指数折算 · 801 个偶数本金",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 99,
       "keywords": [
@@ -1122,10 +461,10 @@
         "跳点",
         "余额"
       ],
-      "spec_digest": "071cf0ff01d2665a8ca98ba1200f6995dbc36e6b0b6275d4fdb346c229452245",
-      "semantic": "acd7488f6f9e0300848cbdae432369ca2b1fd2ed54f50f8fa5fad71f467448c3",
-      "premises": "ed91d514422581cf6efccb2972ab8b75117573bc02935b73d56c765b5c327c49",
-      "core": "6841d341f6ed69fda40f23a681acc537e2e43f37a7f1472fcb21eb0953ef0832",
+      "spec_digest": "663624b6fac24a01f7309c1f237f3cadf44e54ae69e8b110c719789a906291ea",
+      "semantic": "b03a9094f4366b9e2e2ec3026a918c507f9386cdc23a6d32da1d0c8b9f8ce525",
+      "premises": "050420c57f8c0ca8482dc150e62e1ea5c476243263f43418712f5a3e148b2b6a",
+      "core": "e39e93fc7528403b6525a267b818d14a2fe28d2d261c90619a9cf58911c5c20d",
       "source": "d141c6f7239b6054aa436062f7193059eb644115c8b4f5f4991f646251e22b74",
       "tokens": 120000,
       "cpu": 21600,
@@ -1134,129 +473,11 @@
         "name": "3112 允许保留最低余债",
         "next": "把余额指数和逐步取整引入恢复判定。"
       },
-      "parent": "LQ",
-      "relation": "REVISION",
-      "requires": "REFUTED",
+      "parent": null,
+      "relation": null,
+      "requires": null,
       "certificate": "Task.prove",
       "model": "LQ-EDGE",
-      "engine": "evm"
-    },
-    {
-      "id": "LRC-FLOOR",
-      "root": "ROOT-LRC",
-      "family": "LRC",
-      "live": true,
-      "title": "清算顺序未知时的成交深度和资金缺口",
-      "question": "稳定池存款人无法预知两仓清算顺序。给定卖出深度和退出费，十倍净终值同时要求多高的报价、多少买方资金及多少外部 LUSD？",
-      "anchor": "Liquity dev 3e64ee1b52c50d51587c64c1cf75e0ba82934979",
-      "scope": "Liquity 三仓清算与两笔稳定池存款的记账摘录 · 顺序未知 · 外生买方、费用、深度及新增 LUSD",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 96,
-      "keywords": [
-        "Liquity",
-        "稳定池",
-        "清算顺序",
-        "成交深度",
-        "外部供给",
-        "十倍终值"
-      ],
-      "spec_digest": "aa87f0c16c071f4f73a7159118dcc0c6bd5f5f0bf4919d3f6277f89a3cd7ce55",
-      "semantic": "6d1090c1b614e1f435adda34d23a4cf0103a3f669d9c2619c10687556926b05a",
-      "premises": "1b1bff0fdf44594ce585063ff1f4c9603d8b43c0afa03461395d64b2513d61ab",
-      "core": "12c30532e933b842ab6e234c6fea38b8524433b6cba7f6c7d76f4ad49af276ee",
-      "source": "35a75e5fe4e6c8d23af0700a36ebc8464776781b84bb115705cc459ca60ba2da",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "本金 4000 LUSD，费用 20 LUSD。第三仓从 149.99 增至 150 ETH，深度 10 ETH 时两种顺序都达标的最低整数报价从 3903 降至 3803，深度 30 ETH 时从 1737 升至 3383。三仓封闭时无法达标。即使其余资金全可用，也至少需外部补入 31020 和 28020 LUSD。精确按报价成交还须覆盖原子取整差。",
-      "digest": {
-        "name": "深度只有 10 ETH 时，第三仓补抵押反而降低共同卖价门槛",
-        "next": "将幸存仓锁定的准备金和分档成交曲线纳入买方资金约束。"
-      },
-      "parent": "LRC-ORDER",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "LRC-FLOOR",
-      "engine": "evm"
-    },
-    {
-      "id": "LRC-ORDER",
-      "root": "ROOT-LRC",
-      "family": "LRC",
-      "live": true,
-      "title": "第三仓抵押与稳定池的退出门槛",
-      "question": "同一批次中，若先清算小仓使存款人的十倍终值所需卖价更低，第三仓多抵押 0.01 ETH 后，小仓先行所需卖价是否仍不高于大仓先行？",
-      "anchor": "Liquity dev 3e64ee1b52c50d51587c64c1cf75e0ba82934979",
-      "scope": "Liquity 三仓恢复模式与稳定池源码摘录 · 一批清算、一次抵债及单人提取记账 · 交易和成交条件外生",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 94,
-      "keywords": [
-        "Liquity",
-        "稳定池",
-        "恢复模式",
-        "清算顺序",
-        "十倍终值"
-      ],
-      "spec_digest": "94d2a02cf2625cc077bc268b492d1447ff6b0e2126d00915e809b820e5d6b42e",
-      "semantic": "d5ffed93d5b77670adfab81d052fcee5c03a3d53ad0685f36bc26a3c6447c70d",
-      "premises": "e5aaead26f01683b7194eafa37c95377f12e8fab463ae3f0bcb35cd90d3afe7f",
-      "core": "444d4f74f8a3ea230a8a7637ad1146f8be90ec0732227eecd819de6c30352b72",
-      "source": "35a75e5fe4e6c8d23af0700a36ebc8464776781b84bb115705cc459ca60ba2da",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "固定本金 4000 LUSD，卖出全部 ETH 奖励并扣费 20 LUSD。第三仓从 149.99 增至 150 ETH 时，小仓先行使抵债额从 9000 降至 3000 LUSD，十倍终值所需的最低整数卖价从 1189 升至 3383 LUSD/ETH。大仓先行仍需 1737。少卖或多付费时，这些价格仅是必要下限。 这是外部买方与新增流动性满足条件时的门槛。三仓封闭状态的 LUSD 供给不足以完成该成交。",
-      "digest": {
-        "name": "第三仓从 149.99 增至 150 ETH 时，两种清算顺序的卖价门槛反转",
-        "next": "给定两种顺序下可执行的成交深度和费用，求同时达到目标的最小可售数量。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff",
-      "model": "LRC",
-      "formalizes": "LRC",
-      "lead_digest": "61e82a8afe42966facfbfbd5178578f2c1b1505be709ae5d063a8d766802bfdc",
-      "engine": "evm"
-    },
-    {
-      "id": "OCX-BANDS",
-      "root": "ROOT-OCX",
-      "family": "OCX",
-      "live": true,
-      "title": "看涨价差组合的十倍回款区间",
-      "question": "买方总投入为 0.03 个标的币，若两个到期价都能带来至少十倍回款，介于两者之间的每个合法到期价也都达标吗？",
-      "anchor": "Opyn GammaProtocol 841f81d9d05da9d27277b5775edfbb48c4012d2a",
-      "scope": "Opyn Gamma 0 型仓到期算术摘录 · 同一终值下四个配对仓 · 标的币计价",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 91,
-      "keywords": [
-        "期权",
-        "价差",
-        "结算",
-        "十倍回款"
-      ],
-      "spec_digest": "409ac226c33dc76018095da8879b0401fb822935bab4cf0ae928b79e178a1396",
-      "semantic": "aef0ec91ec5c8847f65b6a6a971b837cf22a338dd288287017ad6da602d9f9c5",
-      "premises": "7d060a18eb9644a88de97186211e3f84e42d48196fa07782a4659875765d2226",
-      "core": "db9d17b7f9a28d043b0c1fe042225781c45e9c323966733a4453b832423215ed",
-      "source": "578d7c9145d5bbf744c382b167253bae579952ff88d029b1f0def0b69271b370",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "在 1 至 300 的八位小数价格网格上，总投入 0.03 个标的币时，十倍回款区间为 [85.71428572, 133.33333333] 和 [171.42857143, 266.66666666]。100、160、200 三处合计回款分别为 0.40、0.25、0.40。任何正的总投入能在某一价格达标，当且仅当投入不超过 0.04 个标的币。 限既定仓位及终局价格下的计算结果，未验证建仓或实际兑付。",
-      "digest": {
-        "name": "同一终值决定两笔价差的标的币回款，达标价分成两段",
-        "next": "在逐仓结算规则下，加入建仓垫资与额外费用，确定可承担的净权利金。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff",
-      "model": "OCX",
-      "formalizes": "OCX",
-      "lead_digest": "d3c6a2aede351f896e81e0f9e3bbf8a2a23ccd7e540177e0bd7a15fc3b2cc8bc",
       "engine": "evm"
     },
     {
@@ -1268,7 +489,7 @@
       "question": "已知到期价可能偏离预设中心上下各 30，计入净权利金、费用和垫资回收后，何时存在一个完整价格窗口，让每个终值下的净回款都达到期初投入的十倍？",
       "anchor": "Opyn GammaProtocol 841f81d9d05da9d27277b5775edfbb48c4012d2a",
       "scope": "Opyn Gamma 0 型配对仓 · 四仓同价 · 固定窗口及外部收支 · 标的币净回款",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 94,
       "keywords": [
@@ -1278,21 +499,21 @@
         "垫资",
         "十倍回款"
       ],
-      "spec_digest": "3a19421ec83de9c4ecb67ab9d4bd43e1f09cc9392a36bdcb8deef3d755623848",
-      "semantic": "4eb99eb8812d675f284e5819aed01849cdd4c0a6fb6facd58ac7c95d7a63c327",
-      "premises": "f67810b0392a41f5a4c4270d63158791ab8afdf16f0ad01a0e3fc522daad4b51",
-      "core": "1e17133cf77ba1fb556262aaae09464846bd9878716a62b6f416b9755c8652aa",
+      "spec_digest": "bada443bfc979a0e456e79b4ebccb9808889dfb70242e68c8b3334c2dcc388f4",
+      "semantic": "5473e2032aec93b8d2a3b4eac1aa84b0931320e77ed6daa24a5f09201c47e34d",
+      "premises": "e7993fdae06cc6d74eb9c01eaf9c3d5f6836f05eae95b3e941e6e34de369d412",
+      "core": "cc8ffeb803037631478117c8319b978f27fe0ac39932e555d4d7627a36a731b9",
       "source": "578d7c9145d5bbf744c382b167253bae579952ff88d029b1f0def0b69271b370",
       "tokens": 120000,
       "cpu": 21600,
-      "summary": "设 I 为净权利金、前期费用和垫资之和，R 为垫资收回额，E 为后付费用，均按标的币最小单位计。存在覆盖上下各 30 的完整十倍窗口，当且仅当 10I + E ≤ 333333333333333332 + R。取等时只有 [180, 240] 可行。沿用原总投入 0.03 且无额外现金流时，最大半径为 47.61904761。仅比较同一终值下的逐仓账面结算，价格范围和外部现金流须事前给定。",
+      "summary": "设 I 为净权利金、前期费用和垫资之和，R 为垫资收回额，E 为后付费用，均按标的币最小单位计。存在覆盖上下各 30 的完整十倍窗口，当且仅当 10I + E ≤ 333333333333333332 + R。取等时只有 [180, 240] 可行。总投入 0.03 且无额外现金流时，最大半径为 47.61904761。仅比较同一终值下的逐仓账面结算，价格范围和外部现金流须事前给定。",
       "digest": {
         "name": "预设中心为 210 时，最差回款比合仓计算少一个原子",
         "next": "允许两组价差的成交份数不同，再求完整价格窗口的最大保证额。"
       },
-      "parent": "OCX-BANDS",
-      "relation": "REVISION",
-      "requires": "REFUTED",
+      "parent": null,
+      "relation": null,
+      "requires": null,
       "certificate": "Task.prove",
       "model": "OCX-WINDOW",
       "engine": "evm"
@@ -1306,7 +527,7 @@
       "question": "两笔独立逐仓反向持仓的四次资金费净额均为零。只检查每次核算前后，或连同其间任意合格标记价也要严格高于风险线，各需预存多少？给定任意总预算，哪些事前分配能覆盖全部路径？",
       "anchor": "OKX 英文公开规则 2026-12-29 指纹，资金费 10-28、逐仓 09-30、保证金 12-28、风险线 12-22。合成规则投影 v1",
       "scope": "独立 USDT 线性逐仓各持反向 10 单位至四次实际核算。预先分配，逐仓分别检查。费率和标记价是条件输入。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 97,
       "keywords": [
@@ -1317,10 +538,10 @@
         "垫资",
         "事前分配"
       ],
-      "spec_digest": "35c28c8fbae57d4811733725baa645c151a022522c62bd8e12ff3ee9787c239a",
-      "semantic": "79241ce6e054dc968183af62b7b763f79be3d6b63451a6d401e047d4952f44f5",
-      "premises": "f5b34ef2b57528173b13506b4018e7622608ada695a13490894d21e66c8e69b0",
-      "core": "693311596f870373b4d4ed2d2236c06043b3af3eff84b70c39ea0d3f385b93b5",
+      "spec_digest": "6eb9fb612c1174d67ee91a184c32d42de91578521261baf0b960aad576fdc14c",
+      "semantic": "fc182155fd5b32f294b4661cbf181cb3d7a99b91e6889a4db99d9427837dedcd",
+      "premises": "71a560831e3bbc7fa06e67e130b9d321320ce6708b869add89bc254eeca33823",
+      "core": "d6f07be575dc68cedf46f2541fe1bf58c7940f7e9885047b117a163c03ad3d93",
       "source": "f6ea0ccb95dfd5c2119f5f872eeee8f3f635fb22f3c6d7d55cf5f7fa96df6cd4",
       "tokens": 120000,
       "cpu": 21600,
@@ -1385,10 +606,8 @@
           }
         ]
       },
-      "route_digest": "92d656fa78225f55b086c36a5babe4ad7ae901fca5cdd78e363364e9e02d2b7b",
+      "route_digest": "c87c1441474e618315cedf36350543998fd38d3feec6a1ae6fda9f7cc68c5c64",
       "model": "OIF",
-      "formalizes": "OIF",
-      "lead_digest": "066e2474814b8a62ffcd2ceda590391bfde83378de6c7976d14500d1807dadf7",
       "engine": "vectors"
     },
     {
@@ -1400,7 +619,7 @@
       "question": "合成甲乙两簿事前不可区分。必须买满1000枚并保留至少1枚。相同资金下，一次固定卖出、预先拆单、OPO自动定量和确认FOK零成交后有权再卖一次，各能保证多少净回款？哪一种重报能严格改善？",
       "anchor": "Binance Spot API docs 0bdd70b9b4dc52631819a1cb57be5949602e0770 · conditional book v1",
       "scope": "币安现货公开规则的条件模型。X/Y合成双档余量，买足后按卖出到账和总库存联合比较。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 98,
       "keywords": [
@@ -1411,10 +630,10 @@
         "库存",
         "现金保底"
       ],
-      "spec_digest": "a31d3fc19e596e12ee9e2ec9cdc25a3474cb127571fe31c7647fa7038ce60345",
-      "semantic": "4687019e33a72dc86ab0168a60e4ae3f24a8c2ecda7314a482173dd3dfb9926c",
-      "premises": "a559fa8038d224ac7947b490a55af1c6bdc30dca58b58243bc2776c80eb75c6d",
-      "core": "b9bab2c902d58611d7ac0acba102dbc36de60dea59c735cb46df4c9f35350c26",
+      "spec_digest": "9d81261e16b2276c0ec36e0d74cc68f680f6449993081d23a6acf831110d1faa",
+      "semantic": "113a136cff6835f25afb5875891a66d2c32d3a68d5916ad197d8b5fa429a801a",
+      "premises": "829bd687d36bf424ba60f99670e36c21eb87b0e2dc62203e7b93e1ba38631ec2",
+      "core": "a25d59987fbd3d695ab914a62df0ce24c14c4375f66dc781e414373fe45f60a6",
       "source": "18ec02fba8d8a08f67fb15ef270b2139117e87fb243e5100fa339a6323112bdc",
       "tokens": 120000,
       "cpu": 21600,
@@ -1474,10 +693,8 @@
           }
         ]
       },
-      "route_digest": "1bf0e5f28a823bc924ebe59ad8a7788466ee18136c8795232a7a96d06e8e5455",
+      "route_digest": "3137b5a4cb1c92092c081c13e795b4c7c7c34c644b97bc4c1118a8ac6b5e3e7a",
       "model": "OPO",
-      "formalizes": "OPO-RETRY",
-      "lead_digest": "e41b8b28740431e57baabe930bed2a6f8e36f5675ad0d2d352a40b7bbafd524e",
       "engine": "vectors"
     },
     {
@@ -1489,7 +706,7 @@
       "question": "运力采购商按同一BTC结算价支付分档附加款。可买看涨、看跌、持有现金和现货并卖出足额担保期权。只许买一种看涨行权价要多备多少本金？放开限制后应选哪两档，十倍毛兑付是否足以在付款后保本？",
       "anchor": "OKX BTC Simple Options 2026-12-04 / Introduction 2026-12-22 / synthetic quotes v1",
       "scope": "OKX BTC 简易期权到期规则的合成报价模型。静态覆盖两档付款，以两点必要条件约束放宽的竞争集。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 98,
       "keywords": [
@@ -1500,14 +717,14 @@
         "最低本金",
         "分档支付"
       ],
-      "spec_digest": "b683947995da5ef600e8aa878efff00de6ef770df212a5dd77f75344e7c6fd89",
-      "semantic": "42588b090d75fac6682330bec9f93506f91f28ccf7dbbaa0d41ac15cf24f9404",
-      "premises": "cce8f1f216cd2457ba2d8bc6daca8c6590c3237f068c94c277dc7f7c8860f9a7",
-      "core": "f850937b7e9f8ec804b8bdd1eedfff4df969ced0afe26c3542fbd19cda6237a9",
+      "spec_digest": "8614089bbed4c9bd42f4f98f329e5ce27b62781a4c441596d35511927bf117b3",
+      "semantic": "37dab9d1e41377c9bc021d2f5113cfe2871386b7b6cc14084510210c67cb3327",
+      "premises": "33c63a176ae5c10c19e2495afbb899f9d040c6bc5631445f8060266f77b90836",
+      "core": "d82d1ecf9d77bf4964aaee54edddc17c8a77677432d57308094d1ee9d5bf704a",
       "source": "467be80ba69befe9c60b276a7a42bdae6eb6a9c9f755d2d76bfb85efd587dbfc",
       "tokens": 120000,
       "cpu": 21600,
-      "summary": "结算价达到62000时付2000，达到68000时改付总额20000。给定四档合成询价，先买100张60000看涨。64000档每BTC权利金b低于300时再买300张，高于300时改买200张62000看涨，等号允许混合。最低本金为1000加3b和900两者中的较小额。68000处毛兑付20000，付完附加款余额为零。低价时全部权利金可能损失。",
+      "summary": "结算价达到62000时付2000，达到68000时改付总额20000。给定四档合成询价，先买100张60000看涨。64000档每BTC权利金b低于300时再买300张，高于300时改买200张62000看涨，等号允许混合。最低本金为 1000 + min(3b, 900) USDT。68000处毛兑付20000，付完附加款余额为零。低价时全部权利金可能损失。",
       "digest": {
         "name": "合成报价200时，双档保障需1600 USDT，单档至少2500。十倍毛兑付也可能付完即空",
         "next": "允许附加款指数偏离期权结算价，检验最高支付触发提前时要补多少本金。"
@@ -1568,47 +785,9 @@
           }
         ]
       },
-      "route_digest": "e9a0305c5ca26597136da2762b08c1d620f478222a90af80cb3701d1f812d7fb",
+      "route_digest": "7ed20f6e78405c57319e9a894a683b5b9d3bf62fa04a0c9a014e3c88974743ef",
       "model": "OSR",
-      "formalizes": "OSR",
-      "lead_digest": "fb16ca8ad1be36634cd584a5f893c2c7d02334ad77b0e48c430af053d561fc43",
       "engine": "vectors"
-    },
-    {
-      "id": "PF-BOUND",
-      "root": "ROOT-PF",
-      "family": "PF",
-      "live": true,
-      "title": "资金费上限与准备金",
-      "question": "给定两日绝对偏斜额度、成本和本金，仅靠资金费达到指定终值倍数至少需要什么条件？",
-      "anchor": "Synthetix 2.102.1",
-      "scope": "Synthetix 资金费摘录 · 两个整日 · 固定十单位空头及偏斜额度",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 98,
-      "keywords": [
-        "资金费",
-        "准备金",
-        "倍数"
-      ],
-      "spec_digest": "8d73fdc4df67251f6a8368678af1639a3c1e07dab7bf8156b809f6f2b7830ebb",
-      "semantic": "3cd29285eecb5913112a035da4219eb5850dbab240730d6acb336ec0845ff987",
-      "premises": "222d3e943c51de767b6dc6df5678858bcbad49faa33e182996767fa9777c9061",
-      "core": "339eaa1723c37d16d4f9aa5081e08da611640c9992a981d785413d56213a305d",
-      "source": "994221f0551c33e8ee45439e3324fcd18d4583cbc87eef18ff45ffc017d79cc2",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "固定十单位空头、两日相反偏斜，资金费绝对额最高 75 sUSD。若另付固定成本，覆盖所有路径须用相同上界再加成本。给定本金的倍数门槛可反解为最小偏斜。",
-      "digest": {
-        "name": "资金费的收入上限也约束风险准备金",
-        "next": "引入开平仓成本和存续保证金，检验达到目标的可行性。"
-      },
-      "parent": "PF",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "PF-BOUND",
-      "engine": "evm"
     },
     {
       "id": "ROLL-END",
@@ -1616,10 +795,10 @@
       "family": "ROLL",
       "live": true,
       "title": "追加奖励反而削减准点解锁收入",
-      "question": "两名持有人等额锁仓。中途追加奖励后，甲在原第 7 天到期时取回本金并领取，奖励一定不少于未追加时吗？等到新奖励期末再取回能领多少？",
+      "question": "两名持有人等额锁仓。任意合法正额追加奖励后，甲在原第 7 天取回本金并领取时的奖励都至少与未追加时相同吗？",
       "anchor": "Convex CvxLockerV2 4f22038387ca4ce014dec3d7f5781a8e28051c13 / OpenZeppelin 3.4.2",
       "scope": "Convex CvxLockerV2 原始合约，模拟两种代币及质押代理。比较甲在原第 7 天取回本金后的奖励到账，另计新奖励期末的尾款与本金状态。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "REFUTE",
       "priority": 94,
       "keywords": [
@@ -1630,14 +809,14 @@
         "退出",
         "Convex"
       ],
-      "spec_digest": "c1f3b559878961c373b5eca1b1debd518c0aff2f150e9bdab2193131d49bcee1",
-      "semantic": "122a274ae5800655696f5873dfd9bd14872c7272f91c459e8a1e68f579d98402",
-      "premises": "4343a9d56dc40abd558c0b7fac0d23bb4d2ff2d334b7bd4587133ed014a98aae",
-      "core": "4a144a558361a76b3c923e0b8336c342cfdeabb1e79fd362737b07a3898f1c59",
+      "spec_digest": "6d740dafbae48939a95f554c4883a50c35077de592af92c0ae1eeb74fe7a063b",
+      "semantic": "f93e5e38fece3287756dad29dd6e3372beb5ad8ffd5de17af36a6041078f37de",
+      "premises": "c9dfe80429442a863276cc6255127506d80c7a5919bc62c3b7414b3e1a2760d5",
+      "core": "dc3127cb8c8733661bab023d30b3e3dae18097975d75542ec4cb7a7b5c4ed2c9",
       "source": "1c2df65f8c60a13e8ed7e237d97d987650992eda7b10797385fb365ff578c5f5",
       "tokens": 120000,
       "cpu": 21600,
-      "summary": "原奖励 98，第 4 天追加 14，甲第 7 天的到账从 49 降至 40。保留过期仓位至第 11 天再取回本金，甲无需续锁也能累计领 56。正额追加下准点领取的紧界是 40 至 85。若资本及本金回收均为 100，其他成本至少 2，准点退出要达到十倍终值，每奖励单位的成交均价至少为 10.6118。",
+      "summary": "原奖励 98，第 4 天追加 14，甲第 7 天的到账从 49 降至 40。保留过期仓位至第 11 天再取回本金，甲无需续锁也能累计领 56。正额追加下准点领取的紧界是 40 至 85。",
       "digest": {
         "name": "第 4 天多发 14，甲准点解锁却少领 9",
         "next": "把等待期间的融资成本、可售量和实际结算日计入同一个截止期限。"
@@ -1645,50 +824,8 @@
       "parent": null,
       "relation": null,
       "requires": null,
-      "certificate": "Task.failureIff",
+      "certificate": "Task.refute",
       "model": "ROLL",
-      "formalizes": "ROLL",
-      "lead_digest": "566ed5d1e9597296fded1987dbe585810e23096cf58a6a661390632b565f524f",
-      "engine": "evm"
-    },
-    {
-      "id": "ROLL-HOLD",
-      "root": "ROOT-ROLL",
-      "family": "ROLL",
-      "live": true,
-      "title": "等待尾款的每日成本上限",
-      "question": "追加时间和金额事前未知，第 7 天才决定是否取回本金。销售总量受限时，为在第 13 天保证现金达标，最多可承担多少每日本金占用成本？与提前固定退出方式相差多少？",
-      "anchor": "Convex CvxLockerV2 4f22038387ca4ce014dec3d7f5781a8e28051c13 / OpenZeppelin 3.4.2",
-      "scope": "沿用原始 Convex 奖励实验，按同一第 13 天截止日评价甲。第 7 天决定取回或保留过期本金至奖励结束，价格、销售深度和每日占用成本外生。",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 96,
-      "keywords": [
-        "锁仓",
-        "奖励",
-        "资金占用",
-        "成交深度",
-        "保本",
-        "十倍",
-        "Convex"
-      ],
-      "spec_digest": "68501f82ce9da9440585aeef586162161311f36f9103229015874edec065dc30",
-      "semantic": "39eef91ca45d1835a54277672cfae82cb29eb04d78bac5f0cc619c2e8d809e58",
-      "premises": "03d72490dbec2a19fb888bffc6d9ca9efaeed0902268a37371cf28680654c9dc",
-      "core": "0f63d106d62d4cb61d7f281a7cad976166beedeec06024a49a7596a18d5873d4",
-      "source": "1c2df65f8c60a13e8ed7e237d97d987650992eda7b10797385fb365ff578c5f5",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "假设资本和本金回收均为 100，其他成本 2，奖励单价 21，累计最多卖 43 个单位。要在所有追加情形和不追加时都达到十倍终值，事先固定退出方式最多可承受日成本 0.1666。第 7 天按实况选择可承受 0.2000。第 5 天追加 14 时需等 5 天，第 6 天追加 14 时准点退出即可。",
-      "digest": {
-        "name": "看完追加再决定，日成本上限从 0.1666 升至 0.2000",
-        "next": "允许尾款延迟成交或各次领取面对不同价格，检验第 13 天的现金保证。"
-      },
-      "parent": "ROLL-END",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "ROLL-HOLD",
       "engine": "evm"
     },
     {
@@ -1697,10 +834,10 @@
       "family": "RP",
       "live": true,
       "title": "rETH 回流与单笔兑付上限",
-      "question": "若兑换率和持有人份额均未改变，rETH 将超额抵押回流至存款池再分配，能否保证原先可以一次烧毁换回的 ETH 仍能如数到账？",
+      "question": "若兑换率和持有人份额均未改变，在给定的排队状态和整百分之一份额网格内，能否保证所有原先可一次销毁的 rETH 数量在回流和再分配后仍可一次销毁？",
       "anchor": "Rocket Pool 8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee with OpenZeppelin 3.4.2",
       "scope": "Rocket Pool 固定源码执行存款、铸币、排队、回流与销毁。注册表、设置、网络报告、资金库及节点为合成环境。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "REFUTE",
       "priority": 96,
       "keywords": [
@@ -1709,10 +846,10 @@
         "兑付",
         "流动性"
       ],
-      "spec_digest": "0435f269e33b343718f4219c253c037a71df67382e4d5b650514907b893776f8",
-      "semantic": "4f8893a4b0b72fc2d163e614d36669edb5f330df2f43c09282651c2af401c92f",
-      "premises": "8f3fb0388c564a8c440d2895bb55eda8fa46402c731c21865e72fb19fefe8542",
-      "core": "5b6d30cc22fc0c68bb87db110658acfa9dc2a9a600bb7b2ec9490a2958f95fa9",
+      "spec_digest": "09e7a032dd4c0e0adc99512b53d2c9678b4f37b1f2a7ac7c5ae25167e881d1ef",
+      "semantic": "7fed615e2c3c6e98bdf5b469e535aa839370853e7cc5969069a0461431f7dd65",
+      "premises": "7add8a47698acc3f0e84e792daab7d87a0e58c6b3ef5f4cb281f44a2a03a4690",
+      "core": "4e60768e9bc9b362301f53dd904dc145b4b0e1da6e1d6dc37278689087ba0361",
       "source": "d004ab85df0f4a5dbe23049169968e40911869bf7ea53752b862aa2b32d8571e",
       "tokens": 120000,
       "cpu": 21600,
@@ -1724,47 +861,8 @@
       "parent": null,
       "relation": null,
       "requires": null,
-      "certificate": "Task.failureIff",
+      "certificate": "Task.refute",
       "model": "RP",
-      "formalizes": "RP-SWEEP",
-      "lead_digest": "7a753826987f9ae087b28c08f03ea8a53f7bf101fd0c331761137d5f10e4ed56",
-      "engine": "evm"
-    },
-    {
-      "id": "RP-SIZE",
-      "root": "ROOT-RP-SWEEP",
-      "family": "RP",
-      "live": true,
-      "title": "rETH 退出规模与限期到账",
-      "question": "若须保留指定数量的 rETH，折价出售有深度和交割限制，观察队列能提高保底到账吗？覆盖账单与成本最少要处置多少凭证？",
-      "anchor": "Rocket Pool 8d4d5c0f1b810f97ca42cd1ceece0e7c81eb81ee with OpenZeppelin 3.4.2",
-      "scope": "沿用 RP-BURN 同一状态的两次销毁轨迹。回流后可选择一次销毁并按外给折价和深度卖出剩余 rETH。以截止前到账和保留凭证数量为准。",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 97,
-      "keywords": [
-        "rETH",
-        "退出规模",
-        "折价",
-        "限期到账"
-      ],
-      "spec_digest": "a94878f1d579edf298db0ca197eb481e999aa3fbd54c2c884835722229c95ae4",
-      "semantic": "b83d593eae4e4a4aad733bc0ed1bad9ed9fe4f9bf3de5b7dfcdce595d8072994",
-      "premises": "51a593c0f08ef38c5ab8b05d516c0dfb00ae73f7ad0133628e89bc7f551ba298",
-      "core": "f72d4531a77e0ec5a11256a1757c805d4b90324cf2e8847579e2f3c24495ad4e",
-      "source": "d004ab85df0f4a5dbe23049169968e40911869bf7ea53752b862aa2b32d8571e",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "固定兑换率下，最多处置 50 rETH，外部买方按 0.97 承接至多 40 rETH，成本 0.05 ETH。若按期交割，销毁 10 再卖 40 可保证净到账 48.75 ETH。若过期无法销售，保底降至 9.95 ETH，但多保留 40 rETH。",
-      "digest": {
-        "name": "观察队列能提高部分情形的收款，保底由最长队列决定",
-        "next": "检验队列状态与外部成交深度相关时，预先承诺与观察后决策的保底差距。"
-      },
-      "parent": "RP-BURN",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "RP-SIZE",
       "engine": "evm"
     },
     {
@@ -1776,7 +874,7 @@
       "question": "持有 351 单位，第二条卖出路径最多接收 350。余货有独立净估值，留货另付一次固定费用。一次决策中哪些卖出数量和分配最优，何时强制全部卖出不会损失价值？",
       "anchor": "Uniswap V2 6961711",
       "scope": "V2 计价与固定报价腿 · 351 单位库存 · 自定整笔卖量与分配 · 外部余货估值",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 96,
       "keywords": [
@@ -1786,10 +884,10 @@
         "路由",
         "费用"
       ],
-      "spec_digest": "57b0ada0a7fbed2ee1e675c803b190aeca1a594adaebd7b4d124cab4fc5e4f1f",
-      "semantic": "3f5d8818c58da411523ff64242b38eb1c997a237f4a1e97831d126e0f9ac42cb",
-      "premises": "fadad629530e79e0d7ea52e9477609c7eb00fd56bb353eb48e752c0be9557e48",
-      "core": "2e35674f6410eae782fcce6e30f1e4106edef73e661ea1081f0a0e89ca28c792",
+      "spec_digest": "2b76853b1b82015abd96a272958cb533b51c1c3f19a868ccd85d24bd1961649e",
+      "semantic": "26a6f67575fbd9e8b7d8aa0a369630ac455a7fa95fdaecc8eebd2ed66f89dc8e",
+      "premises": "3034e437336ed25f1247dbbb6e8a272cd538d2640286105ea1ad3d1c10d343f4",
+      "core": "fd7759c04cd24cd2d293824c50cc937a6ce0ed1cbfc83f04dfb9f500540a1896",
       "source": "34912465bda264436d2407ef34305d8db27c9353d752eda18c6db98830287967",
       "tokens": 120000,
       "cpu": 21600,
@@ -1798,125 +896,46 @@
         "name": "保留一单位可多收 4，估值升高时最优卖量还会降至 235 或 200",
         "next": "给余货设置数量上限或分段折价，检验哪些卖量会重新成为最优。"
       },
-      "parent": "RT-FEES",
-      "relation": "CONDITIONAL",
-      "requires": "PROVED",
+      "parent": null,
+      "relation": null,
+      "requires": null,
       "certificate": "Task.prove",
       "model": "RT-DEFER",
       "engine": "evm"
     },
     {
-      "id": "RT-FEES",
-      "root": "ROOT-RT",
-      "family": "RT",
+      "id": "ST-GUAR",
+      "root": "ROOT-ST",
+      "family": "ST",
       "live": true,
-      "title": "固定费用导致的断点",
-      "question": "第二腿启用费为 10 时，第一腿固定费用在什么范围内能维持整笔净收款单调？",
-      "anchor": "Uniswap V2 6961711",
-      "scope": "V2 计价字节码，合成报价腿和启用费。参考投影固定为 45、10。整数模型将 A 腿启用费推广至所有自然数。",
-      "receiptScope": "REFERENCE",
+      "title": "两种顺序的奖励边界",
+      "question": "双方在第 2880 至 4320 秒内依次解除，无论谁先解除，A 的记账奖励是否始终在 21 至 28 之间，且两个端点都可达到？",
+      "anchor": "Uniswap V3 Staker v1.0.2",
+      "scope": "Staker 的固定池与模拟仓位，比较两种解除顺序下 A 的记账奖励。",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 97,
       "keywords": [
-        "成交",
-        "路由",
-        "费用"
+        "保底",
+        "结算"
       ],
-      "spec_digest": "a8f9261e5fc5b14bd5c8a0d2deaa3d7cae767c393432435ddc83182a89d53c80",
-      "semantic": "6894515f92165543c58783af7ba6394fad885178bf8290b0f309855277ef9bda",
-      "premises": "4d8fbe3dbaf9d7e967743aace1162a19727ab9768796be8e4a70ac8fcdc5f1d6",
-      "core": "c56d37f4264b8d126d5491509b2694cff8d6ae213d804ed024f68145c66df72d",
-      "source": "34912465bda264436d2407ef34305d8db27c9353d752eda18c6db98830287967",
+      "spec_digest": "5d8371ff1123d712c5f823bb6ec33a3f47b95dae4291c7cbf858aa0fed29cd85",
+      "semantic": "910802cea2af45f0a0155b65c2aa48b21aeeeac2d45145c6b1f7872456cba770",
+      "premises": "d9d615b179600707ee463143cce1dffcff3d1fb9dbd9790aeec8d87aeb44452d",
+      "core": "590fd63c99f6d26c999ed86d873739f5bff3e3548487ab9f88d9808565cfc0f6",
+      "source": "343a140f75c2c8e3aa4e86a138bb2b2da2b8f0998656f6b8ff8fd02b7e527458",
       "tokens": 120000,
       "cpu": 21600,
-      "summary": "强制整笔成交时，第一腿启用费最多为 41 才能维持单调。只有 350 增至 351 时可能下降，降幅是费用超过 41 的部分，最多 340。参考执行固定费用为 45 和 10。",
+      "summary": "给定活跃量与时间窗，A 在两种顺序中的记账奖励都落在 21 至 28，两个边界均可达到。",
       "digest": {
-        "name": "第一腿启用费的临界值是 41",
-        "next": "量化允许保留未售库存时的最小豁免量和持有成本。"
-      },
-      "parent": "RT",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "RT-FEES",
-      "engine": "evm"
-    },
-    {
-      "id": "SR-SAFE",
-      "root": "ROOT-SR-RENEW",
-      "family": "SR",
-      "live": true,
-      "title": "续期后原截止日的奖励保全门槛",
-      "question": "两人按三比五持续质押，发放方在原期限内足额追加正数奖励并通知续期。A 仍按原时刻退出，能否保证拿到的奖励币不低于未续期时？",
-      "anchor": "Synthetix 2.51.0 b362272c6679ccce7d54493b0b47d80b0c621333 with openzeppelin-solidity 2.3.0",
-      "scope": "Synthetix 原始质押奖励合约。两种模拟代币等额转账，C 先付后通知，A 在原到期日退出，B 持有至各自分支到期。",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 95,
-      "keywords": [
-        "质押",
-        "奖励",
-        "续期",
-        "实际到账",
-        "成交深度"
-      ],
-      "spec_digest": "a7aa47025e57d98a8a9b420e36672b0f39de8bc3a777258fabe39f6a9774b2a4",
-      "semantic": "bbafc8eb442d70dfcd95c0acebf02f1978f32a4a2fd179bc2bb3131c633cdfc6",
-      "premises": "88be0e2b01c176fe1729352dc1f3d70ad144311c0eb771d8106057056d1844da",
-      "core": "ce438237d11c9ecaea75e760f2ab509f25556733909473bcb967903bb80b7c25",
-      "source": "522b3bbdb7bedc9c7e66773199a524ae612512ac1e5807ab24e4e987d745b783",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "初始奖励为 57600，A 持有八分之三。在第 t 秒追加 u，保住 A 原定 21600 的充要条件是 u ≥ 8t。覆盖所有时点需 57592。14 组输入使 A 仅收 14851。若本金价值维持 3000、成本为零且能足量成交，十倍终值的最低单价为 1.8181。",
-      "digest": {
-        "name": "新增奖励已到账，原截止日仍可能少收 6749 个原子",
-        "next": "比较多次短间隔续期下，同一笔总追加预算能否维持原截止日的最低到账额。"
+        "name": "两种顺序共享的紧界",
+        "next": "检验活跃量变化后，两个极值的达到顺序是否改变。"
       },
       "parent": null,
       "relation": null,
       "requires": null,
-      "certificate": "Task.failureIff",
-      "model": "SR",
-      "formalizes": "SR-RENEW",
-      "lead_digest": "cf2bbf9914181b7b30b2f921bffb83ae14896ba1939d354e2bf643a3c9c4b8ec",
-      "engine": "evm"
-    },
-    {
-      "id": "ST-CASH",
-      "root": "ROOT-ST",
-      "family": "ST",
-      "live": true,
-      "title": "可售时点与借款约束",
-      "question": "有限成交深度、结算滞后和借款成本共同限制终值时，最低成交价格和可售数量满足什么约束？",
-      "anchor": "Uniswap V3 Staker v1.0.2",
-      "scope": "Staker 结算记账与外生融资、回收、成交深度 · 条件必要界",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 93,
-      "keywords": [
-        "融资",
-        "激励",
-        "退出",
-        "倍数"
-      ],
-      "spec_digest": "b3174b6a15c5107672c94aa18d5d6bc9e40fa89dfb9d9e07e35c71ecf4d3fddd",
-      "semantic": "faf9c3b31c8a3b6d3b7e07e92fb15c607ea15b93510d79051dd9d2a9223c9cb6",
-      "premises": "01e65c4d5e386764f33876873f0f685d2e3c1cdf53e3e28b6c2a3955418e0d8a",
-      "core": "35df8a2f916c9f584eea198ed6ee12f847dd7a3cd9c3e91ee0915eed1979e458",
-      "source": "343a140f75c2c8e3aa4e86a138bb2b2da2b8f0998656f6b8ff8fd02b7e527458",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "截止第 4320 秒且不能预售时，至少一秒延迟把可售上限从 28 降至 27。例中本金 100，借款 22，费用 2，利息 0.22，收回原投入且可卖 27 个单位时，十倍终值至少要求单价 33.4156。",
-      "digest": {
-        "name": "一秒延迟就会排除最高奖励档",
-        "next": "加入可执行的真实兑换曲线及成本归属。"
-      },
-      "parent": "ST-MULT",
-      "relation": "CONDITIONAL",
-      "requires": "PROVED",
       "certificate": "Task.prove",
-      "model": "ST-CASH",
-      "engine": "evm"
+      "model": "ST"
     },
     {
       "id": "UMB-TRIGGER",
@@ -1927,7 +946,7 @@
       "question": "逐仓多头在两种单边偏离时都不能误触。对任意有限压力路径族，在首次触及维持额前一轮全仓都须具备止损触发资格。事前可拆单、选工作价或只加钱。何时允许价差保护能严格少占保证金？",
       "anchor": "Binance USDⓈ-M public rule notes 2026-12-29 · synthetic UMB v1",
       "scope": "BTCUSDT永续单向逐仓多头的合成规则模型。持仓1 BTC，固定两条正常路径，任意有限压力路径族。目标为首次触及维持额前严格一轮的全仓触发资格。",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 96,
       "keywords": [
@@ -1937,10 +956,10 @@
         "触发条件",
         "最低追加额"
       ],
-      "spec_digest": "98e861151bdbf5e6ac703833c9f962fbba9cdb1d85dd29f243f27ce54f9cb6c9",
-      "semantic": "9fd9f14925c90cbf694ad078b2a2d2f040dfbcf1a157f2a0bb99dd8882e416ee",
-      "premises": "3bfed76a2558a7a47cf005c2d53ce8bd21c7d4d2f7b6e6cfcc35b458d45f2fd6",
-      "core": "1b1ba254a59fd40403616ef9522d73f17c37e4f8e08919f2d95b79f835c45e72",
+      "spec_digest": "0936cc68e25734057e89d0ac249110ad58e6ba598f0495e9316ff5ceba66a310",
+      "semantic": "48174dcc7108892c05990d1b66952b03284d177d4b93bbab26aedefdaafe4050",
+      "premises": "f1383faeab9f8cad603e66707b96a9c1b417ab47820a6b3c711810e9f7ed6292",
+      "core": "abfed6e6e0cd44020c562ae8ae106674c717a88606ed9dc7ff380de053b98a59",
       "source": "97f3f4f5c5efc50132b9e4d24bf5772af5c8bfc18e7fffd46512b56f9075e097",
       "tokens": 120000,
       "cpu": 21600,
@@ -1997,127 +1016,9 @@
           }
         ]
       },
-      "route_digest": "922e14ec334b04314a4d26d8ab1381b268c4784edd1529297065ad2e214eb529",
+      "route_digest": "cbd8185e433f052d1bb62b0f6d2de7917d030d0f12ab309df46db6277817e7b1",
       "model": "UMB",
-      "formalizes": "UM-BUFFER",
-      "lead_digest": "cbafc001e3ab8e8983fdd3db11a3fc04c9583b3ffe946990c6d82672b08bc738",
       "engine": "vectors"
-    },
-    {
-      "id": "VE-CLAIM",
-      "root": "ROOT-VEEXP",
-      "family": "VE",
-      "live": true,
-      "title": "投票权过期后首笔铸领与累计到账的冲突",
-      "question": "不可转让的投票权到期后，首次铸领奖励的时点还会改变累计到账吗？若须在30小时内实收至少380个奖励单位，第三方最早何时刷新权重仍允许达标？",
-      "anchor": "Curve DAO 5ae86d1c65be511264da226cc458ed2e107319b0 / LiquidityGaugeV3 0.2.12 / Minter and VotingEscrow 0.2.4",
-      "scope": "Curve 三份原版 Vyper 合约。单池固定模拟发行，只有甲有投票权，第三方尝试一次到期后刷新。",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 97,
-      "keywords": [
-        "投票权",
-        "奖励",
-        "到期",
-        "领取"
-      ],
-      "spec_digest": "4ee137e4dc6aa3df76ddce55fc925f6aa2c639e9ebd3a733da05ea7da90870ab",
-      "semantic": "1e1ee3f7b38bb2ca7e637c7884eaab99fef3b2d70f5c1a8e446a8943579ee23e",
-      "premises": "191e8817d379aa4b3bf4fc16a8a4e18fdd16d405d7c8f46cbfea006aecd8e334",
-      "core": "e6984da73393f3352599a3aad44874691f6518549a7d18faa9127a0ad2f241ec",
-      "source": "178ba734d026818c0d1186d291eaa52ebaaeb37adb048567fa3e82f859e77615",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "第三方在第 100 小时尝试刷新，甲在到期时首领或第 100 小时首领，累计分别为 610、1210。若要在 30 小时内先领到 380，第三方最早只能在第 20 小时刷新。达标时累计为 730 至 790。本金及其他净回收各 100、另付成本至少 2 时，十倍终值要求每单位成交均价至少 1.1418。 锁仓资产的期初成本和期末回收需单独给定，合约未验证其回收或出售。",
-      "digest": {
-        "name": "过期后首次领取的时刻仍会改变累计奖励",
-        "next": "把每次到账后实际可售的数量和结算延迟纳入期限约束。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff",
-      "model": "VE",
-      "formalizes": "VEEXP",
-      "lead_digest": "6f6eb87eff27de19aa26dd2f27a6bb10805a6c3ee6dc14c6ad14a03c4271a7df",
-      "engine": "evm"
-    },
-    {
-      "id": "VEST-CAP",
-      "root": "ROOT-VEST",
-      "family": "VEST",
-      "live": true,
-      "title": "提前解锁配对凭证的到账上界",
-      "question": "初存 100 份托管代币并锁入 1000 份配对凭证。前半期可单领一次或退出后同秒重存。若须净释放至少 10r 份凭证，原到期日累计到账的紧上界是多少？",
-      "anchor": "GMX Vester fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8",
-      "scope": "GMX Vester 原版源码与模拟资产 · 同一夹具预充 100 C · 原到期日累计转回",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 93,
-      "keywords": [
-        "归属",
-        "配对凭证",
-        "提前退出",
-        "重存"
-      ],
-      "spec_digest": "9c81774e652d521f99bf31f27d21ae583d9e2c30c466e71122ded86b4bc18dcb",
-      "semantic": "59f7993c31ed20048df5cab50bca78d8bc4abf4faa16eb51a746b0b3b1a62d7b",
-      "premises": "ba621685087348c6b1821a3bd18e903860734a3b77d7f0f7a44fa71694cce512",
-      "core": "287f8451529d4346aaa86c505d6fdebad8dfe9c7a186eb4023542d2f0b22893c",
-      "source": "007ca89f45317d77fffc24c6bacf4f98d4dfe4f041459ef5785522f28d74a1aa",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "在一次决策、整份重存且不得追加托管代币的条件下，r 从 1 至 50 时最多到账 100−r(100−r)/100 份，r 从 51 至 100 时为 100−r/2 份。在 r% 时点与半程中选较早者，退出后重存 100−r 份即可达到。只领取能收满 100 份，期间没有释放凭证。 只计预充后合约持有人的累计转入。预充 100 份由同一夹具承担，不表示净收益。",
-      "digest": {
-        "name": "截至半程净释放至少 500 P，原到期日累计最多转回 75 C",
-        "next": "放宽一次决策的限制，检验分次解锁和重存是否提高原到期日累计到账上界。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.prove",
-      "model": "VEST",
-      "formalizes": "VEST",
-      "lead_digest": "9cdb030defc2ed5a656d4d4e7c44b6f9ce6686acf9907ec2280f5fe768a3ff49",
-      "engine": "evm"
-    },
-    {
-      "id": "VEST-CASH",
-      "root": "ROOT-VEST",
-      "family": "VEST",
-      "live": true,
-      "title": "预充成本与归属款的结算时点",
-      "question": "同一持有人预充 100 C，须在指定时点前净释放配对凭证。若成交款须最迟在原到期日到账，哪种退出重存安排能压低十倍终值的必要成交价？",
-      "anchor": "GMX Vester fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8",
-      "scope": "GMX Vester 同一预充夹具 · 一次退出重存 · 限期结算与十倍终值的外生算术条件",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 94,
-      "keywords": [
-        "归属",
-        "结算",
-        "预充成本",
-        "重存",
-        "倍数"
-      ],
-      "spec_digest": "23a0ea3a7fb59aff7c2fb3a1d1d2fcb4120ce157270e9798f8ece283517adec1",
-      "semantic": "97b7a3a32a47f502083815375bd2314bf76f3c6bdae54b4c8598ff59e0d28215",
-      "premises": "8ce55894714a8f13d5c1abc0a99c3ce12eebeda96c4031bfd624fdf263e0deef",
-      "core": "b9403f4f8ceff68ca7ad41fc7d40d82c46b28f3d01e53063587ae182e32f0d6d",
-      "source": "007ca89f45317d77fffc24c6bacf4f98d4dfe4f041459ef5785522f28d74a1aa",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "例中 100 C 每份预充成本为 1，其他投入 100 全额回收，费用为 2，要求半程内释放至少 250 P。若成交款能同秒结算，四分之一程退出并重存 75 E，最多可计 81.25 C。延迟一秒时，半程退出并重存 50 E，最多可计 50 C。深度充足时，若单价至多为 p，十倍终值要求 p 分别至少达到 23.4093 和 38.04。夹具只验证转入，成交取决于外部条件。",
-      "digest": {
-        "name": "结算慢一秒，门槛从 23.4093 升至 38.04",
-        "next": "加入实际转出及成交机制，核对分时深度与结算到账，并检验事先未知延迟时能否沿用同一策略。"
-      },
-      "parent": "VEST-CAP",
-      "relation": "CONDITIONAL",
-      "requires": "PROVED",
-      "certificate": "Task.prove",
-      "model": "VEST-CASH",
-      "engine": "evm"
     },
     {
       "id": "VPR-FREE",
@@ -2128,7 +1029,7 @@
       "question": "初存 100 E、锁 1000 P。自首个季度末起持续锁定至多 L 个 P，365 天前一秒累计到账至少 49 C。允许任意领取和全退，额外正额存款至多一至四次时最低整数 L 各是多少？",
       "anchor": "GMX Vester fe55c4ba8911ae2378b50bfb9bece5ee50cf2af8",
       "scope": "固定 GMX Vester 与合成资产 · 任意领取间隔、全退与正额补存 · 首季末后持续配对上限",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "PROVE",
       "priority": 96,
       "keywords": [
@@ -2137,10 +1038,10 @@
         "配对约束",
         "提前领取"
       ],
-      "spec_digest": "322e82d9d344cb7a6cbb5ee20cae2e3823a56a6b5bd1cd7e78fd32ee45096e95",
-      "semantic": "27714e9a3677310c4631107c460aedf48c8223a0b0dd1638432710400ca85d27",
-      "premises": "aa717e1f361ae1c1046ce4e3c4541bf66740e882f8c38d32abc4c625f48eefd1",
-      "core": "a48bf37abc24bc8228ae570b7a09995ff4e0c16fafa76eb70fb2a51cbc13cee8",
+      "spec_digest": "716ae6d563228cc746331c0046294fab2370e00e21f5c85f50fe6c51eaa91b1e",
+      "semantic": "7fa7e6ce0a5e20d058906112c17c4951d4d34b34fc715b1fb02da91dfedfad94",
+      "premises": "400fff6557d3b4aabdb2e0b03d53206de87a2bc615fb1eb24c44c85210db24f9",
+      "core": "ebe12b3f1983610e782f54db1de3ee87b95cf111dacf6ae8634c87c3a0e62149",
       "source": "007ca89f45317d77fffc24c6bacf4f98d4dfe4f041459ef5785522f28d74a1aa",
       "tokens": 120000,
       "cpu": 21600,
@@ -2192,125 +1093,8 @@
           }
         ]
       },
-      "route_digest": "b8a202fe0597ce65add2d162b6a4c01a2bebf21e2fcf15755836ce7cc13262f7",
+      "route_digest": "6f82a0a3fa1546c2b6ffa066c31b85befd1c05d7bcb69831e020f5dd3b1ab2a6",
       "model": "VPR",
-      "formalizes": "VPR",
-      "lead_digest": "09cc7aacb026fb0d9074a4ba2a8d6bf7fdd2fe20e5bb31b973c5cc9cdc76a05e",
-      "engine": "evm"
-    },
-    {
-      "id": "WQ-CLIP",
-      "root": "ROOT-WQ",
-      "family": "WQ",
-      "live": true,
-      "title": "提款请求的逐笔封顶",
-      "question": "申请总量和总份额相同，终结后可领权能否保证同样覆盖 200.15 ETH？",
-      "anchor": "Lido v2.0.0",
-      "scope": "Lido 队列源码摘录 · 已终结的双请求可领权 · 不含转账",
-      "receiptScope": "REFERENCE",
-      "goal": "REFUTE",
-      "priority": 95,
-      "keywords": [
-        "提款",
-        "期限",
-        "流动性"
-      ],
-      "spec_digest": "7cdf19edaa3641b72650889538371d9376c0eead469af7cdab9a82cdc19d2614",
-      "semantic": "4ac80df67387eae9baea23999cdb640e399fa06879e7269193c70215a4c0cb55",
-      "premises": "20150253db096e9676e5e7b98332d0e4c1333b5defe7ed576f9df21cee146864",
-      "core": "2dae47f929a7ce355151e60bc455e034dee7fea9b62b6f9fb45a7deab6a0797d",
-      "source": "4d6119b06a716497df68dd4ca222b5a096a3432035c1294af83a853d74ac7e26",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "同一 200 份额、相同申请总额，分笔上限使两种组合分别可领 200.1 和 200.2 ETH。给定网格中合并估算最多高估 0.9 ETH。",
-      "digest": {
-        "name": "按合计计算会高估可领金额",
-        "next": "把资金预算、队首条件与实际到账截止时间分开处理。"
-      },
-      "parent": null,
-      "relation": null,
-      "requires": null,
-      "certificate": "Task.failureIff",
-      "model": "WQ",
-      "formalizes": "WQ",
-      "engine": "evm"
-    },
-    {
-      "id": "WQ-FLOOR",
-      "root": "ROOT-WQ",
-      "family": "WQ",
-      "live": true,
-      "title": "提款分配与截止日备用金",
-      "question": "只知道两笔提款的名义总额，终结时能锁定多少 ETH？若截止前只保证部分到账，覆盖本金与费用还要备多少现金？",
-      "anchor": "Lido v2.0.0",
-      "scope": "Lido v2.0.0 队列摘录 · 终结并记账的两笔可领权 · 截止日转账状态与费用外生",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 96,
-      "keywords": [
-        "提款",
-        "可领权",
-        "到账",
-        "备用金",
-        "期限",
-        "Lido"
-      ],
-      "spec_digest": "d2d24ad143e3c77cde46f5bc43bca822a90243955e260d9b6426d22fe737a8f7",
-      "semantic": "b9a863dc7475b77389ce1a014218b1c64cfc4b62256b5d7ad69426cd81301878",
-      "premises": "45b5cd1bc74ea621f0fffec0e06140657498ab8e1269c3b545ab473242b95e0e",
-      "core": "5d24c5994fcb547f1d120e70937072890703a396b1c896ba924cd64f7a9da734",
-      "source": "4d6119b06a716497df68dd4ca222b5a096a3432035c1294af83a853d74ac7e26",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "在两笔各 100 份额的给定网格上，名义合计 200.2 时可领 199.3 至 200.2 ETH。若截止前至少到账零笔、一笔、两笔，无费用时分别须另备 200.15、100.95、0.85 ETH。保证两笔按时到账且无费用，名义合计至少 201.1 才能对所有分配免补款。",
-      "digest": {
-        "name": "名义合计 200.2 时，即使两笔按时到账，偿还 200.15 ETH 仍可能缺 0.85 ETH",
-        "next": "对比固定一笔可先到账和仅知至少一笔到账时的备用金，并评估部分到账信息的价值。"
-      },
-      "parent": "WQ-CLIP",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "WQ-FLOOR",
-      "engine": "evm"
-    },
-    {
-      "id": "YRD-CAP",
-      "root": "ROOT-YRD",
-      "family": "YRD",
-      "live": true,
-      "title": "Yearn 单次赎回的最低份额与实收上限",
-      "question": "同一快照下，要求同一笔整份申请在两种顺序中均达标，或允许选择一种顺序达标，任意正实收目标至少要销毁多少份？同一份额上限下，两种要求的最大实收相差多少？",
-      "anchor": "Yearn VaultV3 v3.1.1 89ab996bf94a16878e174e50e9862d69c6495875",
-      "scope": "Yearn V3 金库完整字节码 · 同一初态 · 500 基点容损 · 单笔整份输入与六位小数实收目标",
-      "receiptScope": "REFERENCE",
-      "goal": "PROVE",
-      "priority": 98,
-      "keywords": [
-        "赎回",
-        "容损率",
-        "策略顺序",
-        "最低份额",
-        "实收上限",
-        "资金缺口"
-      ],
-      "spec_digest": "70a41139cd3cb0181a61aa88ce7c220865dfc8bf0fb4f526edb4bcbd686960dd",
-      "semantic": "153312d65b62aec007fbfafc26c53c1f707625acbad8979749482d33ee0761f3",
-      "premises": "8b9e7ef303c3d06b81d3b6da92585b5774e8fdfb6d38b96f6dcc6d007543d2a9",
-      "core": "7235b6c30eaadc1d64fb5b20f6c5ce7bccac031819292378716520aa2dd7426a",
-      "source": "8da410dc56ff5d4c496bc2f132f9c3c322e9b5bb1470d719267516d13a99608f",
-      "tokens": 120000,
-      "cpu": 21600,
-      "summary": "在该合成快照中，目标大于 380 且不超过 381 时，自选顺序最少销毁 381 份，两种顺序均需达标则最少销毁 2000 份。差额 1619 份恰在此区间取到。销毁上限为 1999 份时，两种要求的最大实收分别为 1919.1 和 380，差额 1539.1 为唯一全域最大值。此时目标达到 1919.1 或更高，最低缺口相差 1539.1。单笔目标超过 2100 均不可达。",
-      "digest": {
-        "name": "实收目标从 380 增至 380.000001，双顺序达标所需份额从 400 跳至 2000",
-        "next": "将外部的份额上限与实际请求一起细化到最小份额单位，重新核对损失余数与策略预览取整。"
-      },
-      "parent": "YRD-GRID",
-      "relation": "REVISION",
-      "requires": "REFUTED",
-      "certificate": "Task.prove",
-      "model": "YRD-CAP",
       "engine": "evm"
     },
     {
@@ -2319,10 +1103,10 @@
       "family": "YRD",
       "live": true,
       "title": "Yearn 赎回容损与可到账区间",
-      "question": "同一持有人从同一快照按固定策略顺序赎回，容损率为 5%。较大整份请求可到账，能否保证任一较小正整份请求也可到账？",
+      "question": "同一持有人从同一快照按甲先乙后的固定策略顺序赎回，容损率为 5%。较大整份请求通过时，能否保证任一较小正整份请求也通过？",
       "anchor": "Yearn VaultV3 v3.1.1 89ab996bf94a16878e174e50e9862d69c6495875",
       "scope": "Yearn V3 金库完整字节码 · 两个模拟策略 · 显式 500 基点容损 · 单笔整份赎回",
-      "receiptScope": "REFERENCE",
+      "receiptScope": "MODEL",
       "goal": "REFUTE",
       "priority": 96,
       "keywords": [
@@ -2332,10 +1116,10 @@
         "策略顺序",
         "资金缺口"
       ],
-      "spec_digest": "770f3dc1d6bcbbe9c87de5423252e16561daf654cd6d995cb1877fd88bbed7f2",
-      "semantic": "11579b82b7672857842502e3f350a9c362998cdd99898a759e07a618dbbef37d",
-      "premises": "8b9e7ef303c3d06b81d3b6da92585b5774e8fdfb6d38b96f6dcc6d007543d2a9",
-      "core": "fae5112689f206aae619a64741a501068c64e20a5795c9a9f3a349e443ef1c11",
+      "spec_digest": "2bedf68706e291e7a6c793e8fd17b23f1925cf1a6d6c897ef13740dcc90efb99",
+      "semantic": "73ea102d7cd74d971849fc325342dd84ec5f9602e7a0c9cd9073a1748721edc8",
+      "premises": "e5650a45c614d0c7444ed56e18d0b5bc15d8ae329935776a6cbb05c7f0a28d98",
+      "core": "667fed80b7f4ac9d78200b12c95c2db5372729dd20023d4e236709153e6334ea",
       "source": "8da410dc56ff5d4c496bc2f132f9c3c322e9b5bb1470d719267516d13a99608f",
       "tokens": 120000,
       "cpu": 21600,
@@ -2347,389 +1131,155 @@
       "parent": null,
       "relation": null,
       "requires": null,
-      "certificate": "Task.failureIff",
+      "certificate": "Task.refute",
       "model": "YRD",
-      "formalizes": "YRD",
-      "lead_digest": "13f479ec505ef8b2d62ec2f69a49da36672e3343eca7bd90164e3bc8058a5ec3",
       "engine": "evm"
     }
   ],
   "assessments": [
     {
-      "claim": "ST",
-      "spec_digest": "1de68c6e41211b386d673144dc249e2c1e9194ee32cd3ece3761700d11989db0",
-      "grade": "MERGE",
-      "group": "抢先结算",
-      "question": "相同投入能否因结算次序改变入账？",
-      "reason": "可以。被反驳的是“次序无关”。具体路径并入 ST-GUAR，避免把同一发现计两次。"
-    },
-    {
-      "claim": "ST-GUAR",
-      "spec_digest": "d55dfba8d778087ee148eec997c56b9d5ff398bc43e9f8149a3b5210719c3485",
-      "grade": "KEEP",
-      "group": "抢先结算",
-      "question": "持有人在合成双仓池可承诺多少奖励？",
-      "reason": "两种退出顺序下能取到 21 和 28，决定保底承诺。不能把最好顺序视为持有人单方可选。"
-    },
-    {
-      "claim": "ST-MULT",
-      "spec_digest": "a8e22977298555d60f60e5a60c31d6d69796dfac5c9757f459bed100daf3b5ca",
-      "grade": "DROP",
-      "group": "抢先结算",
-      "question": "十倍回款是否有独立的机制支持？",
-      "reason": "已假设成交收入足够，再用 28 的数量上界反推单价。替换为任何配额都成立，保留计算即可。"
-    },
-    {
-      "claim": "ST-CASH",
-      "spec_digest": "b3174b6a15c5107672c94aa18d5d6bc9e40fa89dfb9d9e07e35c71ecf4d3fddd",
-      "grade": "REDESIGN",
-      "group": "抢先结算",
-      "question": "第三方能提前解押时，谁能选到最晚时点？",
-      "reason": "可取到 27 需要换一条结算路径。原最晚路径遇一秒到账滞后已不能出售，夹具没有真实买方。"
-    },
-    {
-      "claim": "LQ",
-      "spec_digest": "6f5b578f6cd7f72954d31915a0fa3ee6ef665024da9e95d47bbf69c4968882ec",
-      "grade": "MERGE",
-      "group": "清算残债",
-      "question": "较高本金的罚金何时更低？",
-      "reason": "两点反例被 LQ-EDGE 的网格边界覆盖。将它作为回归例，勿重复计数。"
-    },
-    {
-      "claim": "LQ-EDGE",
-      "spec_digest": "071cf0ff01d2665a8ca98ba1200f6995dbc36e6b0b6275d4fdb346c229452245",
-      "grade": "KEEP",
-      "group": "清算残债",
-      "question": "残债限制何时改变下一笔最低补款？",
-      "reason": "恢复健康且满足剩余债务约束时，3110 与 3112 的罚金相差 79.84。仅限指定偶数网格，超额请求还需按合约截断核对。"
-    },
-    {
-      "claim": "PF",
-      "spec_digest": "d81a77e4269cf927d0030c835016303e4838d174865ab9a5b9a32210a3b5726e",
-      "grade": "DROP",
-      "group": "资金费路径",
-      "question": "相同终点费率足以决定资金流吗？",
-      "reason": "构造令终点费率恒为零，资金流是 30s(p+2000)。适合说明积分有路径依赖，缺少能改变持仓选择的新内容。"
-    },
-    {
-      "claim": "PF-BOUND",
-      "spec_digest": "8d73fdc4df67251f6a8368678af1639a3c1e07dab7bf8156b809f6f2b7830ebb",
-      "grade": "REDESIGN",
-      "group": "资金费路径",
-      "question": "两日合计上限能否由可存续的仓位获得？",
-      "reason": "75 是限定矩形上的费用分项极值。账户在首日可能已无力维持仓位。需要逐时校验权益和抵押，再谈可得回款。"
-    },
-    {
-      "claim": "RT",
-      "spec_digest": "64db07021f865ed63f18b42ac9b17e384758753637395588c444636707888ac2",
-      "grade": "MERGE",
-      "group": "交易路由",
-      "question": "多卖一份一定多收钱吗？",
-      "reason": "第二条路的启用费造成台阶。用作费用边界的最小反例，不把特定容量当作普遍结论。"
-    },
-    {
-      "claim": "RT-FEES",
-      "spec_digest": "a8f9261e5fc5b14bd5c8a0d2deaa3d7cae767c393432435ddc83182a89d53c80",
-      "grade": "MERGE",
-      "group": "交易路由",
-      "question": "启用费何时改变路由选择？",
-      "reason": "正净额区域有用。340 的最大降幅依赖净额截零，允许实付负净额时不再成立。"
-    },
-    {
-      "claim": "BA-FAIR",
-      "spec_digest": "850e384d5a5ad744ff4f236d988da6423a754f96183bab8784970e9ee2071774",
-      "grade": "MERGE",
-      "group": "批量竞价",
-      "question": "报价总剩余提高能保证甲多收吗？",
-      "reason": "合法报价给出反例。把总量和个体的缺口作为后续选单约束，单独计值不能说明谁能改选。"
-    },
-    {
-      "claim": "WQ-CLIP",
-      "spec_digest": "7cdf19edaa3641b72650889538371d9376c0eead469af7cdab9a82cdc19d2614",
-      "grade": "MERGE",
-      "group": "提款分配",
-      "question": "同额申请是否给出相同可领额？",
-      "reason": "逐笔取小再相加有信息，仍缺同一持有人从登记到领款的轨迹。适合做提现研究的局部约束。"
-    },
-    {
-      "claim": "LP-JOINT",
-      "spec_digest": "9a041c6ed32c8a707136c699e2f41e508ded5577f6bfc78578973a739ab3b15d",
-      "grade": "MERGE",
-      "group": "做市退出",
-      "question": "两种手续费上界能同时实现吗？",
-      "reason": "同路径联合上界比逐项相加紧，但给定路径族没有覆盖真实可执行流动性与卖出过程。"
-    },
-    {
-      "claim": "CT-LIQ",
-      "spec_digest": "ca52afb380439b37ea31414e754041e7d8edc51373fb1be8ab1a7f0f41139f39",
-      "grade": "MERGE",
-      "group": "赎回流动性",
-      "question": "账面升值能否掩盖当期取款下降？",
-      "reason": "示例中现金与可取额恰好都少 3 个原子。现金上限与全赎边界有用，微幅下降本身不另立主线。"
-    },
-    {
-      "claim": "CT-SIZE",
-      "spec_digest": "dbdf7634acd585b597821b11b27e947cb2679479d2b727d7fae1d356b95f8a77",
-      "grade": "REDESIGN",
-      "group": "赎回流动性",
-      "question": "观察借款后再选份数是否值 5055 个原子？",
-      "reason": "只限按份额指令。允许原生按金额赎回后，固定请求 190000 已覆盖整个示例区间。应比较完整操作集及剩余资产。"
-    },
-    {
-      "claim": "YRD-GRID",
-      "spec_digest": "770f3dc1d6bcbbe9c87de5423252e16561daf654cd6d995cb1877fd88bbed7f2",
-      "grade": "KEEP",
-      "group": "提款次序",
-      "question": "哪种取款量和次序满足容损限制？",
-      "reason": "在给定策略账面和容损下，可取量集合断开。使用者能选顺序，需分清可选最佳和固定顺序。"
-    },
-    {
-      "claim": "YRD-CAP",
-      "spec_digest": "70a41139cd3cb0181a61aa88ce7c220865dfc8bf0fb4f526edb4bcbd686960dd",
-      "grade": "MERGE",
-      "group": "提款次序",
-      "question": "额度上限如何影响可保证回款？",
-      "reason": "主要反解原有容损曲线。若持有人能自行选择提款路径，就不能把另一顺序当成外部强加的风险。"
-    },
-    {
-      "claim": "VEST-CAP",
-      "spec_digest": "9c81774e652d521f99bf31f27d21ae583d9e2c30c466e71122ded86b4bc18dcb",
-      "grade": "KEEP",
-      "group": "锁仓再投入",
-      "question": "期中释放部分配对凭证需牺牲多少年末到账？",
-      "reason": "一次退出和重存的限定问题有可取到的分段边界。100 份垫资与凭证占用均须保留，不能解释为无成本收益。"
-    },
-    {
-      "claim": "VEST-CASH",
-      "spec_digest": "23a0ea3a7fb59aff7c2fb3a1d1d2fcb4120ce157270e9798f8ece283517adec1",
-      "grade": "REDESIGN",
-      "group": "锁仓再投入",
-      "question": "一秒到账延迟是否真的改变可出售数量？",
-      "reason": "夹具限制中途操作次数和末次领款时点。增加一次到期前领取即可改变上限，且领取不代表成交。"
-    },
-    {
-      "claim": "OCX-BANDS",
-      "spec_digest": "409ac226c33dc76018095da8879b0401fb822935bab4cf0ae928b79e178a1396",
-      "grade": "MERGE",
-      "group": "期权支付",
-      "question": "两个方向的收益能否合成同一到期回款？",
-      "reason": "两腿共用一个结算价，分翼结果可作窗口题的引理。权利金、库存来源和退出费用仍是外部条件。"
-    },
-    {
-      "claim": "OCX-WINDOW",
-      "spec_digest": "3a19421ec83de9c4ecb67ab9d4bd43e1f09cc9392a36bdcb8deef3d755623848",
-      "grade": "KEEP",
-      "group": "期权支付",
-      "question": "哪些成本允许存在完整的达标结算窗口？",
-      "reason": "能据窗口宽度排除过高成本。仅说明存在窗口。须按正权利金和垫资返还约束核算，原固定门槛标志不代表增补费用后的净收益。"
-    },
-    {
-      "claim": "ECP-PEN",
-      "spec_digest": "18bf7380f56ccfdf82df4a13575a6975bbe75f26c55c2e64d5b556fb547a123f",
-      "grade": "MERGE",
-      "group": "罚没分摊",
-      "question": "账面扣款是否能由合计值决定？",
-      "reason": "余额截断解释差异。该时期还不能提款，初始激活期与正式规范的对应也不完整。只保留算术边界。"
-    },
-    {
-      "claim": "RP-BURN",
-      "spec_digest": "0435f269e33b343718f4219c253c037a71df67382e4d5b650514907b893776f8",
-      "grade": "KEEP",
-      "group": "赎回流动性",
-      "question": "同一笔 72 rETH 指令为何从可兑变为拒绝？",
-      "reason": "资产回流与排队优先权改变即时现金。被拒时仍持有原资产，不能记为本金归零。"
-    },
-    {
-      "claim": "ROLL-END",
-      "spec_digest": "c1f3b559878961c373b5eca1b1debd518c0aff2f150e9bdab2193131d49bcee1",
-      "grade": "KEEP",
-      "group": "激励期限",
-      "question": "奖励追加会不会反而降低原截止日的可领额？",
-      "reason": "在固定截止日，延长发放可让 49 降至 40。延后退出可改变排序，适合比较资金占用。"
-    },
-    {
-      "claim": "LRC-ORDER",
-      "spec_digest": "94d2a02cf2625cc077bc268b492d1447ff6b0e2126d00915e809b820e5d6b42e",
-      "grade": "KEEP",
-      "group": "清算次序",
-      "question": "同一组清算目标，次序会怎样改变调用人毛补偿？",
-      "reason": "次序改变可清算集合与补偿。封闭供给 18000 已排除 40000 的目标，应研究调用人真实可交割收入。"
-    },
-    {
       "claim": "CJX-CLOCK",
-      "spec_digest": "66a18ce5a55b6e9eae28979419ae35c649a67ea1b4bc88bc4f13fb90a9436e01",
+      "spec_digest": "8b0a17cf0ef88407a2cbcedcc2ca35c7d21009bddb04eda32253fc2d2ee2c95d",
       "grade": "KEEP",
       "group": "计息时钟",
-      "question": "中途多计一次息会改变足额还款期限吗？",
-      "reason": "同一钱包和借款下出现预算翻转。期限只在百区块网格成立，未推出新增清算权。"
-    },
-    {
-      "claim": "SR-SAFE",
-      "spec_digest": "a7aa47025e57d98a8a9b420e36672b0f39de8bc3a777258fabe39f6a9774b2a4",
-      "grade": "MERGE",
-      "group": "激励期限",
-      "question": "重启分配的追加量何时够补回延期？",
-      "reason": "与 ROLL-END 共用重置时钟。保留协议差异作交叉核验，不再申请一个独立求解名额。"
-    },
-    {
-      "claim": "VE-CLAIM",
-      "spec_digest": "4ee137e4dc6aa3df76ddce55fc925f6aa2c639e9ebd3a733da05ea7da90870ab",
-      "grade": "KEEP",
-      "group": "奖励刷新",
-      "question": "领取与第三方尝试刷新先后能否改变累计额？",
-      "reason": "关键在尝试是否获准。两次都成功时差异可能消失。锁仓资产的成本也须计入。"
-    },
-    {
-      "claim": "DVS-PAY",
-      "spec_digest": "46de20c5bad59a15710965464ccee770c9377f8c86c8431664afa449dc9e9784",
-      "grade": "KEEP",
-      "group": "多池结算",
-      "question": "缺报事件相关性如何限制两池组合付款？",
-      "reason": "同步缺报和单池缺报的组合上界不同。报告状态不可由买方指定，抵押支付与买入成交须分列。"
-    },
-    {
-      "claim": "ECP-RESERVE",
-      "spec_digest": "841452c6c745f67bc2a4a94b899a94b1d343c3f089de74ac754236c1b790f48b",
-      "grade": "REDESIGN",
-      "group": "罚没分摊",
-      "question": "最小准备金和可调拨金额能否覆盖可提现损失？",
-      "reason": "调拨规则为新设想，且上游账面扣款时尚不能提款。需补足真实付款人、调拨权和资金到期日。"
-    },
-    {
-      "claim": "RP-SIZE",
-      "spec_digest": "a94878f1d579edf298db0ca197eb481e999aa3fbd54c2c884835722229c95ae4",
-      "grade": "REDESIGN",
-      "group": "赎回流动性",
-      "question": "看到空队列后能锁定多少赎回现金？",
-      "reason": "相同空队列可能对应不同可兑上限。场外买方交付未锚定，先检验可观察余额下的最佳操作。"
-    },
-    {
-      "claim": "ROLL-HOLD",
-      "spec_digest": "68501f82ce9da9440585aeef586162161311f36f9103229015874edec065dc30",
-      "grade": "REDESIGN",
-      "group": "激励期限",
-      "question": "观察追加金额后选择时机能否节约持有成本？",
-      "reason": "限定两个日期制造了优势，固定第 8 天退出已覆盖示例路径。应让所有合法时点参与比较。"
-    },
-    {
-      "claim": "LRC-FLOOR",
-      "spec_digest": "aa87f0c16c071f4f73a7159118dcc0c6bd5f5f0bf4919d3f6277f89a3cd7ce55",
-      "grade": "REDESIGN",
-      "group": "清算次序",
-      "question": "需要什么交易对手才能兑现清算补偿？",
-      "reason": "封闭供给已排除目标，倒推买价没有解决可成交量。改用实资买方和可达的保本约束。"
-    },
-    {
-      "claim": "BA-GUARD",
-      "spec_digest": "d2eb224ff26c9dff8a132b64cb9078391300704ea21564cc23e357621aeca4ba",
-      "grade": "REDESIGN",
-      "group": "批量竞价",
-      "question": "选单人在只见总量时要预留多少补偿？",
-      "reason": "7 的预算使用完整报价后改选。仅观察总额的示例要 11。先固定真实信息集再优化。"
-    },
-    {
-      "claim": "WQ-FLOOR",
-      "spec_digest": "d2d24ad143e3c77cde46f5bc43bca822a90243955e260d9b6426d22fe737a8f7",
-      "grade": "REDESIGN",
-      "group": "提款分配",
-      "question": "截止前实际能拿到多少现金？",
-      "reason": "把到账笔数当作外部输入后才能反推补款。需要可兑现的登记、顺序和支付时间规则。"
-    },
-    {
-      "claim": "LP-FRONT",
-      "spec_digest": "00ffb0d16f74c93ffbf966a48d7edf43eac4c1e5041b697291de2bb48712adba",
-      "grade": "REDESIGN",
-      "group": "做市退出",
-      "question": "报价上限能否转成 LP 持有人净回款？",
-      "reason": "聚合手续费和理想报价不保证个人收到同额。应同时纳入持仓份额、可成交深度和退出冲击。"
-    },
-    {
-      "claim": "RT-DEFER",
-      "spec_digest": "57b0ada0a7fbed2ee1e675c803b190aeca1a594adaebd7b4d124cab4fc5e4f1f",
-      "grade": "KEEP",
-      "group": "交易路由",
-      "question": "何时宁可留库存也不要强制卖完？",
-      "reason": "给定余货价值和保管成本后，可用分段边界选择清仓或留货。余货估值不是现金，需单列外部条件。"
-    },
-    {
-      "claim": "OPO-EDGE",
-      "spec_digest": "a31d3fc19e596e12ee9e2ec9cdc25a3474cb127571fe31c7647fa7038ce60345",
-      "grade": "KEEP",
-      "group": "联动订单",
-      "question": "余额及时释放后的一次重报值多少？",
-      "reason": "比较所有合格固定卖单、同时拆单和自动定量。余额释放与两档剩余深度是外加条件。"
-    },
-    {
-      "claim": "DRB-HEDGE",
-      "spec_digest": "be3be3abf3486e15fe9c0e12956a934f5f911be53df18152898b3708fd0574c0",
-      "grade": "KEEP",
-      "group": "到期交割",
-      "question": "相同毛支付能否换一种复制法降低最坏交割费？",
-      "reason": "把期货抵销和新增远端腿的成本放入同一预算。仅比较给定行权价、交割区间和计费假设。"
-    },
-    {
-      "claim": "OIF-PATH",
-      "spec_digest": "35c28c8fbae57d4811733725baa645c151a022522c62bd8e12ff3ee9787c239a",
-      "grade": "KEEP",
-      "group": "逐仓资金",
-      "question": "账单时点足额是否能覆盖两次结算之间的波动？",
-      "reason": "在指定费率和标记价范围内选择两边预存额。余额缺口的方向决定新增资金应投向哪一仓。"
-    },
-    {
-      "claim": "VPR-FREE",
-      "spec_digest": "322e82d9d344cb7a6cbb5ee20cae2e3823a56a6b5bd1cd7e78fd32ee45096e95",
-      "grade": "KEEP",
-      "group": "锁仓再投入",
-      "question": "增加一次合法补存能释放多少配对资产？",
-      "reason": "允许重复领取、补存和主动退出，考察有限次正额存入的真实机会成本。预充款转回不等于净利润。"
-    },
-    {
-      "claim": "UMB-TRIGGER",
-      "spec_digest": "98e861151bdbf5e6ac703833c9f962fbba9cdb1d85dd29f243f27ce54f9cb6c9",
-      "grade": "KEEP",
-      "group": "委托触发",
-      "question": "多给一个价差保护选项，能少锁多少逐仓保证金？",
-      "reason": "固定不允许误触的两种行情，求任意有限路径族上的最低追加额。触发符合条件仍可能无法成交。"
-    },
-    {
-      "claim": "DRC-CLOSE",
-      "spec_digest": "0933b8e313f27b30ad38f03fd7a9a05cd43216454c4801d9f0e1a2a275235fa5",
-      "grade": "KEEP",
-      "group": "价差退出",
-      "question": "允许短时少一档保护，可以释放多少备用金？",
-      "reason": "计算同一期权组合两段退出的最坏支出与备款前沿。资金占用成本须覆盖多付的钱和临时敞口风险。"
-    },
-    {
-      "claim": "LFO-EXIT",
-      "spec_digest": "fddfe0dc32001ceb9640bc745c4d0324c411765440c4ec10a7620208aa515855",
-      "grade": "KEEP",
-      "group": "流动性退出",
-      "question": "先撤自己的流动性再换币，会少收多少？",
-      "reason": "在两池与两档止价的单次交易模型内，把自己的手续费与撤回资产合并，再决定是否拆池。任意多次换币仍另列问题。"
-    },
-    {
-      "claim": "OSR-COST",
-      "spec_digest": "b683947995da5ef600e8aa878efff00de6ef770df212a5dd77f75344e7c6fd89",
-      "grade": "KEEP",
-      "group": "分档付款",
-      "question": "期权选几个行权价，才能用最少本金兜住两笔互斥付款？",
-      "reason": "在四档合成报价下，用同一自有资金比较现金、担保仓和买方头寸。采购商用兑付支付附加款，十倍毛回收不代表十倍余额。"
+      "question": "借款本金、还款区块、现金预算与利率模型均固定。中途只多做一次公开计息，原本足额的预算一定还够清偿吗？",
+      "reason": "额外计息改变同一预算的最迟全额还款区块，简式另由账户指数与总债义务约束。"
     },
     {
       "claim": "DFX-TRACK",
-      "spec_digest": "892389fdbef008154d8218b439c36d9357318b3f3d813870da505f2eb8c3009d",
+      "spec_digest": "808d35f57600f012cfcc08148c132b13cdc843dcc2542531705acbae27e8b6a8",
       "grade": "KEEP",
       "group": "交割后换币",
-      "question": "交割与换币错开时，两币都能随交割价调整值多少？",
-      "reason": "同一保底支付下，比较最坏超额备付。单币下界允许一侧为任意函数。毛资产跟踪误差不等于开仓成本。"
+      "question": "保底凭证到时支付 90000 USDC 与 0.9 BTC 当时净售价中的较大者。期权先按共同均价交割，随后只能将账内 BTC 一次卖完。能否事先选定组合，在每个场景都不欠付并实现最低备付？只让一种币的余额随交割均价变化要多留多少？",
+      "reason": "分离交割与换币时钟，得到对全部可覆盖余额规则的误差界及达界配置。"
     },
     {
-      "claim": "BGT-FLEX",
-      "spec_digest": "911801a33e95d190b8582f1517f2e84a7fa53ae6339be04acc44d1286331a39b",
+      "claim": "DRB-HEDGE",
+      "spec_digest": "87e8b97fed4b594b8fe55ca261e62b80ecc7c8b4f9fda80333641e82ec454c35",
       "grade": "KEEP",
-      "group": "交付改派",
-      "question": "外部库存可以晚指定收货人时，提前知道谁会迟到能省多少？",
-      "reason": "两家交付义务共享同一映射信息。改派仅适用于外部库存合同，平台成交的预市场订单保持原人和原方向。"
+      "group": "到期交割",
+      "question": "收取四份 BTC 反向看涨收益，须事前锁定对冲。只用 K 或再允许 2K 时，能覆盖所有正有理交割价的组合，在 K 上下 1% 内至少要预留多少费用？",
+      "reason": "同一全价格毛支付可以通过交割抵销与远端行权价降低指定窗口的收费上界。"
+    },
+    {
+      "claim": "DRC-CLOSE",
+      "spec_digest": "f373912286285121a4b5eb3cac86b6697b4e164bea2eb237af0a8f1c404189fa",
+      "grade": "KEEP",
+      "group": "价差退出",
+      "question": "同一费后支出上限下，空低多高各一张的 BTC 价差，逐笔完整保护或临时允许少 0.1 张，各要预存多少？计入资金成本和临时风险代价后，哪种委托更省？",
+      "reason": "首轮相同动作与后续分支可选动作共同决定保护容差和预存的取舍。"
+    },
+    {
+      "claim": "DVS-PAY",
+      "spec_digest": "dffa340bff4db2de658e6506eace46293defd047635c9a1561d1f017a1b242b9",
+      "grade": "KEEP",
+      "group": "多池结算",
+      "question": "同标的、同到期的高区间多头与低区间空头各 100 份。两池按各自报告时钟完成确认后，合计回款一定不超过同值报告时的上限 99.70 吗？",
+      "reason": "两池独立的确认时钟决定同一标的组合的回款上限，结果可约束支付承诺。"
+    },
+    {
+      "claim": "LFO-EXIT",
+      "spec_digest": "9786f48995e2f72a20d357827990e789f7bfa589b2ab1d9e1cce7d5b94d200f6",
+      "grade": "KEEP",
+      "group": "流动性退出",
+      "question": "限两档止价，每池可不卖或卖一次。甲可先撤任意整数流动性，卖出币 0 后再撤净。在相同止价下，先全撤能否同时保证币 0 支出不增且币 1 至少多留节省的调用费？相对只撤不卖，最多消耗 d 个币 0 时能多付多少币 1？",
+      "reason": "同时核算本金、自己承担的交易费与所得手续费后，可识别两池拆分和单池路线切换。"
+    },
+    {
+      "claim": "LQ-EDGE",
+      "spec_digest": "663624b6fac24a01f7309c1f237f3cadf44e54ae69e8b110c719789a906291ea",
+      "grade": "KEEP",
+      "group": "清算残债",
+      "question": "在 2000 至 3600 的偶数本金网格中，最少恢复额的跳点及所有本金对的最大罚金降幅是多少？",
+      "reason": "残债及健康度守卫产生非单调罚金，给出全域最大下降与唯一达到点。"
+    },
+    {
+      "claim": "OCX-WINDOW",
+      "spec_digest": "bada443bfc979a0e456e79b4ebccb9808889dfb70242e68c8b3334c2dcc388f4",
+      "grade": "KEEP",
+      "group": "期权支付",
+      "question": "已知到期价可能偏离预设中心上下各 30，计入净权利金、费用和垫资回收后，何时存在一个完整价格窗口，让每个终值下的净回款都达到期初投入的十倍？",
+      "reason": "同价结算与逐腿舍入决定完整窗口可承受的成本，包含一原子的区分边界。"
+    },
+    {
+      "claim": "OIF-PATH",
+      "spec_digest": "6eb9fb612c1174d67ee91a184c32d42de91578521261baf0b960aad576fdc14c",
+      "grade": "KEEP",
+      "group": "逐仓资金",
+      "question": "两笔独立逐仓反向持仓的四次资金费净额均为零。只检查每次核算前后，或连同其间任意合格标记价也要严格高于风险线，各需预存多少？给定任意总预算，哪些事前分配能覆盖全部路径？",
+      "reason": "同一资金费总额下，核算间的最低权益决定额外保证金的方向和金额。"
+    },
+    {
+      "claim": "OPO-EDGE",
+      "spec_digest": "9d81261e16b2276c0ec36e0d74cc68f680f6449993081d23a6acf831110d1faa",
+      "grade": "KEEP",
+      "group": "联动订单",
+      "question": "合成甲乙两簿事前不可区分。必须买满1000枚并保留至少1枚。相同资金下，一次固定卖出、预先拆单、OPO自动定量和确认FOK零成交后有权再卖一次，各能保证多少净回款？哪一种重报能严格改善？",
+      "reason": "零成交确认改变可重新使用的余额和动作，能在同一库存底线上提高保证额。"
+    },
+    {
+      "claim": "OSR-COST",
+      "spec_digest": "8614089bbed4c9bd42f4f98f329e5ce27b62781a4c441596d35511927bf117b3",
+      "grade": "KEEP",
+      "group": "分档付款",
+      "question": "运力采购商按同一BTC结算价支付分档附加款。可买看涨、看跌、持有现金和现货并卖出足额担保期权。只许买一种看涨行权价要多备多少本金？放开限制后应选哪两档，十倍毛兑付是否足以在付款后保本？",
+      "reason": "两级附加款使不同行权价有互补覆盖能力，真实的报价变化改变最省组合。"
+    },
+    {
+      "claim": "ROLL-END",
+      "spec_digest": "6d740dafbae48939a95f554c4883a50c35077de592af92c0ae1eeb74fe7a063b",
+      "grade": "KEEP",
+      "group": "激励期限",
+      "question": "两名持有人等额锁仓。任意合法正额追加奖励后，甲在原第 7 天取回本金并领取时的奖励都至少与未追加时相同吗？",
+      "reason": "追加重置奖励时钟，原到期日和新期末两种退出动作的到账不同。"
+    },
+    {
+      "claim": "RP-BURN",
+      "spec_digest": "09e7a032dd4c0e0adc99512b53d2c9678b4f37b1f2a7ac7c5ae25167e881d1ef",
+      "grade": "KEEP",
+      "group": "赎回流动性",
+      "question": "若兑换率和持有人份额均未改变，在给定的排队状态和整百分之一份额网格内，能否保证所有原先可一次销毁的 rETH 数量在回流和再分配后仍可一次销毁？",
+      "reason": "排队资金优先权改变一次销毁的现金可得性，同额持仓会得到不同执行结果。"
+    },
+    {
+      "claim": "RT-DEFER",
+      "spec_digest": "2b76853b1b82015abd96a272958cb533b51c1c3f19a868ccd85d24bd1961649e",
+      "grade": "KEEP",
+      "group": "交易路由",
+      "question": "持有 351 单位，第二条卖出路径最多接收 350。余货有独立净估值，留货另付一次固定费用。一次决策中哪些卖出数量和分配最优，何时强制全部卖出不会损失价值？",
+      "reason": "路线容量、固定收费和库存余值共同产生多个最优卖量及切换点。"
+    },
+    {
+      "claim": "ST-GUAR",
+      "spec_digest": "5d8371ff1123d712c5f823bb6ec33a3f47b95dae4291c7cbf858aa0fed29cd85",
+      "grade": "KEEP",
+      "group": "抢先结算",
+      "question": "双方在第 2880 至 4320 秒内依次解除，无论谁先解除，A 的记账奖励是否始终在 21 至 28 之间，且两个端点都可达到？",
+      "reason": "两种结算顺序给出可达到的共同下界与上界，可据此限定承诺。"
+    },
+    {
+      "claim": "UMB-TRIGGER",
+      "spec_digest": "0936cc68e25734057e89d0ac249110ad58e6ba598f0495e9316ff5ceba66a310",
+      "grade": "KEEP",
+      "group": "委托触发",
+      "question": "逐仓多头在两种单边偏离时都不能误触。对任意有限压力路径族，在首次触及维持额前一轮全仓都须具备止损触发资格。事前可拆单、选工作价或只加钱。何时允许价差保护能严格少占保证金？",
+      "reason": "价差保护改变不误触条件下可用的止损触发档，进而改变所需资金。"
+    },
+    {
+      "claim": "VPR-FREE",
+      "spec_digest": "716ae6d563228cc746331c0046294fab2370e00e21f5c85f50fe6c51eaa91b1e",
+      "grade": "KEEP",
+      "group": "锁仓再投入",
+      "question": "初存 100 E、锁 1000 P。自首个季度末起持续锁定至多 L 个 P，365 天前一秒累计到账至少 49 C。允许任意领取和全退，额外正额存款至多一至四次时最低整数 L 各是多少？",
+      "reason": "固定时间限制下，合法补存次数改变持续占用上限和可留用凭证。"
+    },
+    {
+      "claim": "YRD-GRID",
+      "spec_digest": "2bedf68706e291e7a6c793e8fd17b23f1925cf1a6d6c897ef13740dcc90efb99",
+      "grade": "KEEP",
+      "group": "提款次序",
+      "question": "同一持有人从同一快照按甲先乙后的固定策略顺序赎回，容损率为 5%。较大整份请求通过时，能否保证任一较小正整份请求也通过？",
+      "reason": "策略提款顺序与容损判定使可赎回量集合断开，影响单笔可取本金。"
     }
   ]
 }

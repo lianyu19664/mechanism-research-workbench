@@ -2,9 +2,14 @@
 import json
 import unittest
 
-from action_diagnostics import failure_handoff, repair_review, MAX_LOG
-from action_routes import LEGACY_JOBS as JOBS, LEGACY_STAGES as STAGES
-from orchestrator import Queue
+if __package__:
+    from .action_diagnostics import failure_handoff, repair_review, MAX_LOG
+    from .action_routes import LEGACY_JOBS as JOBS, LEGACY_STAGES as STAGES
+    from .orchestrator import Queue
+else:
+    from action_diagnostics import failure_handoff, repair_review, MAX_LOG
+    from action_routes import LEGACY_JOBS as JOBS, LEGACY_STAGES as STAGES
+    from orchestrator import Queue
 
 RUN = "7123"
 HEAD = "2" * 40

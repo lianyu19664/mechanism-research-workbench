@@ -1,17 +1,25 @@
 /** Public catalog and synthetic in-memory metadata only. No Worker, jobs or network. */
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {synthesizeStrategy} from '../registry/strategy.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import test from 'node:test'
 import {valueGate,VALUE_REPLAY_SQL} from '../registry/value.mjs'
 import {interpretDirection,rankDirections,rankDirectionsD1} from '../registry/directions.mjs'
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8')
-const frozen=JSON.parse(read('../control/index.json'))
-delete frozen.assessments
+const catalog=JSON.parse(read('../control/index.json'))
+// Synthetic cases exercise all four grades without reintroducing retired
+// editions or relying on a particular order of the production catalog.
+const frozen={claims:['DEMO','DEMO-A','DEMO-B','DEMO-C','INACTIVE'].map((id,i)=>({
+  id,root:'ROOT-DEMO',family:'DEMO',live:i!==4,priority:100-i,
+  spec_digest:String(i).repeat(64),semantic:String(i+1).repeat(64),
+  parent:i===1?'DEMO':null,requires:i===1?'REFUTED':null,relation:i===1?'REVISION':null,
+  goal:i===1?'PROVE':'REFUTE',scope:'synthetic'
+}))}
 const live=frozen.claims.filter(c=>c.live)
 const claim=id=>frozen.claims.find(c=>c.id===id)
-const grade={ST:'DROP','ST-GUAR':'KEEP','ST-MULT':'REDESIGN','ST-CASH':'MERGE'}
+const grade={DEMO:'DROP','DEMO-A':'KEEP','DEMO-B':'REDESIGN','DEMO-C':'MERGE'}
 const baseline='a'.repeat(40)
 const wrong='b'.repeat(64)
 function policy(){
@@ -29,7 +37,7 @@ test('absent key preserves legacy editions and never promotes inactive or unsubm
   assert.deepEqual(gate.assessments,[])
   assert.deepEqual(ids(gate),live.map(c=>c.id))
   for(const c of frozen.claims)assert.equal(gate.canStart(c.id,c.spec_digest),c.live)
-  for(const id of ['ECP','RP-SWEEP','LRC','ROLL','NOT-SUBMITTED']){
+  for(const id of ['INACTIVE','NOT-SUBMITTED']){
     assert.equal(gate.canStart(id,wrong),false)
     assert.ok(!ids(gate).includes(id))
   }
@@ -47,16 +55,16 @@ test('one exact public row per live edition, stable order and immutable decision
     assert.equal(gate.canStart(c.id,wrong),false)
     assert.equal(ids(gate).includes(c.id),kept)
   }
-  assert.equal(gate.canStart('ST',claim('ST-GUAR').spec_digest),false)
-  const st=p.assessments.find(r=>r.claim==='ST')
+  assert.equal(gate.canStart('DEMO',claim('DEMO-A').spec_digest),false)
+  const st=p.assessments.find(r=>r.claim==='DEMO')
   st.grade='KEEP'
   st.reason='changed after validation'
-  p.claims.find(c=>c.id==='ST-GUAR').spec_digest=wrong
-  assert.equal(gate.canStart('ST',st.spec_digest),false)
+  p.claims.find(c=>c.id==='DEMO-A').spec_digest=wrong
+  assert.equal(gate.canStart('DEMO',st.spec_digest),false)
   assert.deepEqual(gate.assessments,saved.assessments)
   assert.throws(()=>gate.assessments[0].grade='DROP',TypeError)
   assert.throws(()=>gate.ranking.claims.pop(),TypeError)
-  assert.equal(saved.claims.find(c=>c.id==='ST').live,true)
+  assert.equal(saved.claims.find(c=>c.id==='DEMO').live,true)
 })
 
 test('invalid annotations block all new work, never publish an incomplete assessment list',()=>{
@@ -66,8 +74,8 @@ test('invalid annotations block all new work, never publish an incomplete assess
     p=>p.assessments.push(extra),
     p=>p.assessments[0]=extra,
     p=>p.assessments[1]=p.assessments[0],
-    p=>Object.assign(p.assessments[0],{claim:'BA',spec_digest:claim('BA').spec_digest}),
-    p=>Object.assign(p.assessments[0],{claim:'ECP',spec_digest:claim('ECP-PEN').lead_digest}),
+    p=>Object.assign(p.assessments[0],{claim:'INACTIVE',spec_digest:claim('INACTIVE').spec_digest}),
+    p=>Object.assign(p.assessments[0],{claim:'NOT-SUBMITTED',spec_digest:wrong}),
     p=>p.assessments[0].spec_digest=wrong,
     p=>p.assessments[0].grade='keep',
     p=>p.assessments[0].grade='ALLOW',
@@ -99,14 +107,14 @@ test('a blocked historical parent can support a KEEP child but notes cannot re-e
   const p=policy(),gate=valueGate(p)
   const eligible=live.map(c=>({claim:c.id,phase:c.goal,parent:c.parent??null,
     relation:c.relation,parent_outcome:c.requires,root:c.root,rank:c.priority}))
-  const note=interpretDirection('优先 ST-GUAR',gate.ranking)
-  assert.equal(note.weights['ROOT-ST'],12000)
+  const note=interpretDirection('优先 DEMO-A',gate.ranking)
+  assert.equal(note.weights['ROOT-DEMO'],12000)
   const rows=[{id:'d',ordinal:1,weight:JSON.stringify(note),status:'RECORDED',until_wave:2}]
   const ranked=rankDirections(eligible,rows,2,gate.ranking)
-  assert.equal(ranked.find(r=>r.claim==='ST-GUAR').weight_bps,12000)
-  for(const id of ['ST','ST-MULT','ST-CASH'])assert.ok(!ranked.some(x=>x.claim===id))
+  assert.equal(ranked.find(r=>r.claim==='DEMO-A').weight_bps,12000)
+  for(const id of ['DEMO','DEMO-B','DEMO-C'])assert.ok(!ranked.some(x=>x.claim===id))
   assert.deepEqual(ranked.map(r=>r.claim).sort(),ids(gate).sort())
-  const child=eligible.find(v=>v.claim==='ST-GUAR')
+  const child=eligible.find(v=>v.claim==='DEMO-A')
   assert.deepEqual(rankDirections([{...child,parent_outcome:'PROVED'}],rows,2,gate.ranking),[])
   assert.deepEqual(valueGate(p).assessments,p.assessments)
 })
@@ -161,7 +169,7 @@ function replayDB(t,id) {
 
 test('a pinned active certificate retains replay access at every grade and routine work remains KEEP-only',t=>{
   const gate=valueGate(policy())
-  for(const id of ['ST','ST-GUAR','ST-MULT','ST-CASH']){
+  for(const id of ['DEMO','DEMO-A','DEMO-B','DEMO-C']){
     const {db,c,replay,guard}=replayDB(t,id)
     assert.equal(gate.canStart(c.id,c.spec_digest),grade[id]==='KEEP')
     assert.equal(replay(),true)
@@ -176,7 +184,7 @@ test('a pinned active certificate retains replay access at every grade and routi
 })
 
 test('admission, replay, conflict, stale policy and unrelated results cannot supply a replay exception',t=>{
-  const {db,replay}=replayDB(t,'ST')
+  const {db,replay}=replayDB(t,'DEMO')
   for(const mutation of [
     "UPDATE results SET active=0",
     "UPDATE results SET polarity='ADMITTED'",
@@ -206,8 +214,49 @@ test('admission, replay, conflict, stale policy and unrelated results cannot sup
 })
 
 test('the current edition covers all live subjects',()=>{
-  const x=JSON.parse(read('../control/index.json'))
+  const x=catalog
   const gate=valueGate(x)
   assert.equal(gate.mode,'ACTIVE')
   for(const r of x.assessments)assert.equal(gate.canStart(r.claim,r.spec_digest),r.grade==='KEEP')
+})
+
+test('a newly frozen independent catalog suggests ADMIT only and publishes no conclusions',()=>{
+  const roots=catalog.claims.filter(c=>c.live&&!c.parent&&!c.formalizes)
+  assert.ok(roots.length>0)
+  const s={phase:2,asof:1,baseline,counts:{conflicts:0},
+    nodes:roots.map(c=>({...c,stage:'READY',admitted:null,result_id:null})),
+    queue:roots.map(c=>({claim:c.id,phase:'ADMIT',state:'QUEUED',rank:c.priority})),
+    budgets:[...new Set(roots.map(c=>c.root))].map(root=>({root,no_gain:0,
+      token_limit:120000,cpu_limit:21600,tokens_spent:0,token_hold:0,cpu_spent:0,cpu_hold:0}))}
+  const current={claims:roots}
+  const {choices,cards,held}=synthesizeStrategy(s,current,{baseline})
+  assert.deepEqual(choices.map(c=>c.claim).sort(),roots.map(c=>c.id).sort())
+  assert.ok(choices.every(c=>c.phase==='ADMIT'))
+  assert.deepEqual(cards,[])
+  assert.deepEqual(held,[])
+  s.nodes[0].spec_digest=wrong
+  assert.deepEqual(synthesizeStrategy(s,current,{baseline}).held,[roots[0].id])
+})
+
+test('strategy text must match certified evidence and provenance for this edition',()=>{
+  const c=catalog.claims.find(c=>c.live&&!c.parent&&!c.formalizes)
+  const polarity=c.goal==='PROVE'?'PROVED':'REFUTED'
+  const id='R'+'1'.repeat(32),admitted='R'+'2'.repeat(32)
+  const p={claim:c.id,scope:c.scope,active:1,verified_at:1,spec_digest:c.spec_digest,
+    mode:'lake-build',issues:[],variant:'NORMAL',job_state:'ALL_GREEN',log:'4'.repeat(64),
+    environment:'2'.repeat(64),state:'CERTIFIED',baseline,parent_result:null}
+  const s={phase:2,baseline,counts:{conflicts:0},asof:2,
+    nodes:[{...c,stage:polarity,result_id:id,admitted}],
+    proofs:[{...p,id:admitted,run:'1',phase:'ADMIT',polarity:'ADMITTED',subject_hash:wrong},
+      {...p,id,run:'2',phase:c.goal,prior:wrong,polarity,summary:c.summary}],
+    digests:[{id,claim:c.id,kind:polarity,name:c.digest.name,body:c.summary,next_move:c.digest.next}],
+    provenance:[{...p,id,run:'2',phase:c.goal,semantic:c.semantic,source:c.source,
+      parent:null,relation:null,requires:null,formalizes:null,lead_digest:null}]}
+  const synth=()=>synthesizeStrategy(s,{claims:[c]},{baseline})
+  assert.equal(synth().cards[0].facts[0].text,c.summary)
+  s.digests[0].body='unverified'
+  assert.deepEqual(synth().cards,[])
+  s.digests[0].body=c.summary
+  delete s.provenance
+  assert.deepEqual(synth().cards,[])
 })

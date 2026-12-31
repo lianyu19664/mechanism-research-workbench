@@ -20,7 +20,7 @@ function fixture(files, solc) {
   const pin = '3e1956c550ca48e289044c7c0bd892403081b4b5e17e77ce707c815ce6c4228f'
   assert.equal(sha(compiler), pin)
   files['solc0612/soljson.js'] = pin
-  for (const name of ['VestFixture.sol', 'vpr-run.cjs', 'lead.json']) {
+  for (const name of ['VestFixture.sol', 'vpr-run.cjs']) {
     files['VPR/' + name] = sha(file(name))
   }
   const sources = JSON.parse(file('../../sources.json').toString('utf8'))

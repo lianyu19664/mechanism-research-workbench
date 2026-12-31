@@ -1,5 +1,6 @@
 from common import *
 import lean_deps
+from submission import MAX_BYTES, validate_files
 def claim():
     t=os.environ['TICKET'];require(re.fullmatch(r'T[a-f0-9]{32}',t),'TICKET')
     response=registry('prepare',{'ticket':t})
@@ -9,6 +10,14 @@ def claim():
     require(re.fullmatch('submit/[a-z0-9][a-z0-9-]{1,62}',m['branch']) and re.fullmatch('[0-9a-f]{40}',m['head']),'REF')
     save(OUT/'lease.json',response)
     print('Worker bound task to requested run and commit')
+
+def submitted_paths(files, tree, phase):
+    require(all(tree.get(k)==v for k,v in files.items()),'PIN_MISMATCH')
+    submitted=tree.keys()-files.keys()
+    require(all(f.startswith('submission/') for f in submitted),'CANDIDATE_PATHS')
+    validate_files((f[11:] for f in submitted), phase)
+    return submitted
+
 def inspect():
     response=load(OUT/'lease.json');m=response['meta']
     base=m['baseline'];head=m['head'];id=m['claim']
@@ -23,15 +32,11 @@ def inspect():
     require(git('rev-parse','FETCH_HEAD').decode().strip()==head,'BRANCH_MOVED')
     require(git('show','-s','--format=%P',head).decode().strip()==base,'PARENT')
     tree=read_tree(head)
-    require(all(tree.get(k)==v for k,v in files.items()),'PIN_MISMATCH')
-    required={'submission/'+x for x in ('Model.lean','Admission.lean','Proof.lean')}
-    optional={'submission/'+x for x in ('proposal.json','audits.json','vectors.json')}
-    submitted=tree.keys()-files.keys()
-    require(required<=submitted<=required|optional,'CANDIDATE_PATHS')
+    submitted=submitted_paths(files,tree,m['phase'])
     parts={}
     for f in sorted(submitted):
         mode,oid=tree[f]
-        require(mode=='100644' and 0<int(git('cat-file','-s',oid))<65536,'BAD_CANDIDATE_OBJECT')
+        require(mode=='100644' and 0<int(git('cat-file','-s',oid))<=MAX_BYTES,'BAD_CANDIDATE_OBJECT')
         raw=git('cat-file','blob',oid)
         require(not re.search(rb'gh[pousr]_|github_pat_|cfat_|-----BEGIN .*PRIVATE KEY',raw),'LEAK')
         parts[f[11:]]=raw.decode('utf-8')

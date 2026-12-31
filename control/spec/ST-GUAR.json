@@ -1,19 +1,19 @@
 {
   "schema": "claim/2",
-  "claim": "ST-GUAR@1",
+  "claim": "ST-GUAR@2",
   "root": "ROOT-ST",
-  "previous": "ST@1",
-  "origin": "REVISION",
-  "decision": "双方在第 2880 至 4320 秒内依次解除，A 能否保证至少 21 且最多 28？",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "双方在第 2880 至 4320 秒内依次解除，无论谁先解除，A 的记账奖励是否始终在 21 至 28 之间，且两个端点都可达到？",
   "economic_endpoint": {
     "actor": "LP-A",
     "asset": "RewardToken",
     "event": "UnstakeCredit",
-    "usability": "LEDGER_ONLY",
     "horizon": "t4320s",
-    "comparator": "At2880s",
-    "minimum_effect": "1",
-    "unit": "atoms"
+    "comparator": "BothOrdersTightBounds",
+    "unit": "atoms",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
   },
   "primary_anchor": {
     "source_id": "ST02",
@@ -24,21 +24,26 @@
     "kind": "CODE"
   },
   "sources_digest": "343a140f75c2c8e3aa4e86a138bb2b2da2b8f0998656f6b8ff8fd02b7e527458",
-  "model_digest": "3814ac5364dc9a795449aeab1a94f39b7b6813e9f2d6185270407a42ed82fcbb",
-  "domain_digest": "88e84826e6fecd4eee46ccd4a6f972424c23b43c49dd62e770c5bc52b47056d0",
-  "typed_ir_digest": "118a31476a0aaa124cc58e286e02e3c7ed7e689ec9baa3e0a5741ebd918ae837",
+  "model_digest": "55163df81bcf83837fd34ad5bf70db4e4e2afbf9627d231a69573fdc67b0959e",
+  "domain_digest": "df2a087b42f45e264e2364254efbdaf82d583f2b3932df467563e5f7e50b788b",
+  "typed_ir_digest": "b64eabe01ac4a95984ff06a6238671c0e73394298775c03d6a80106a6a711090",
   "quantifier_digest": "15e953792bacac0b8674f84b1953328dbcafd954ff2c617e3769b5cf2b7a270c",
-  "visibility_digest": "be12cf10c0f1249276df3fdf8d1161eb192c1403b0f7083f210e676158743974",
+  "visibility_digest": "b26a0c15d9378ff876c58bbf99abe62ec49c41ea437f9adbd9131d8e98aa7fb6",
   "unit_clock_digest": "0efb4a933f25d23ffa74667458588926dcdba5f155833b0bc7449cf7d3499147",
   "step": "Staker.step",
   "entry": "Staker.admissible",
   "target": "Staker.bounds",
-  "negation": "Task.negation",
+  "negation": "Staker.boundsFailure",
   "kind": "FORALL",
   "assumptions": [
     {
       "id": "S1",
-      "predicate": "Staker.SCOPE1",
+      "statement": "incentive=96",
+      "lean": [
+        "Staker.firstAward",
+        "Staker.secondAward"
+      ],
+      "scope_note": "两次奖励均从初始 96 份预算计算。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
@@ -46,7 +51,12 @@
     },
     {
       "id": "S2",
-      "predicate": "Staker.SCOPE2",
+      "statement": "duration=2880",
+      "lean": [
+        "Staker.legal",
+        "Staker.canUnstake"
+      ],
+      "scope_note": "以 2880 秒为到期与第三方可解除的起点。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
@@ -54,7 +64,11 @@
     },
     {
       "id": "S3",
-      "predicate": "Staker.SCOPE3",
+      "statement": "A joins at 960, B at 0",
+      "lean": [
+        "Staker.units"
+      ],
+      "scope_note": "以 960 秒和 0 秒分别作为两仓的累计起点。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
@@ -62,7 +76,11 @@
     },
     {
       "id": "S4",
-      "predicate": "Staker.SCOPE4",
+      "statement": "both settle in [2880,4320]",
+      "lean": [
+        "Staker.legal"
+      ],
+      "scope_note": "两次解除时点均在闭区间内，允许同秒先后执行。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
@@ -70,7 +88,11 @@
     },
     {
       "id": "S5",
-      "predicate": "Staker.SCOPE5",
+      "statement": "shared actors, two distinct accounts",
+      "lean": [
+        "Staker.credit"
+      ],
+      "scope_note": "按仓位编号分别记账；两地址互异属于账户夹具约定。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
@@ -78,23 +100,13 @@
     },
     {
       "id": "S6",
-      "predicate": "Staker.SCOPE6",
-      "class_id": "SCOPE",
-      "known_by": "INIT",
-      "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
-      "joint_branch": "JOINT"
-    },
-    {
-      "id": "S7",
-      "predicate": "Staker.SCOPE7",
-      "class_id": "SCOPE",
-      "known_by": "INIT",
-      "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
-      "joint_branch": "JOINT"
-    },
-    {
-      "id": "S8",
-      "predicate": "Staker.SCOPE8",
+      "statement": "both orders, third party can trigger either transaction",
+      "lean": [
+        "Staker.legal",
+        "Staker.canUnstake",
+        "Staker.bounds"
+      ],
+      "scope_note": "允许两个先后顺序。到期后第三方也可解除，持有人不能控制先后。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
@@ -102,7 +114,9 @@
     },
     {
       "id": "E1",
-      "predicate": "Staker.EXTERNAL1",
+      "statement": "constant active liquidity A:B:other=3:4:1",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。constant active liquidity A:B:other=3:4:1",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
@@ -110,7 +124,9 @@
     },
     {
       "id": "E2",
-      "predicate": "Staker.EXTERNAL2",
+      "statement": "no price move or withdrawal during program",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。no price move or withdrawal during program",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
@@ -118,7 +134,9 @@
     },
     {
       "id": "E3",
-      "predicate": "Staker.EXTERNAL3",
+      "statement": "flat oracle and NFT manager fixtures",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。flat oracle and NFT manager fixtures",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
@@ -126,7 +144,9 @@
     },
     {
       "id": "E4",
-      "predicate": "Staker.EXTERNAL4",
+      "statement": "no gas in ledger comparison",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。no gas in ledger comparison",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "seconds, RewardToken atoms, 1/8 seconds, Q128",
@@ -137,8 +157,7 @@
     "JOINT",
     "NORMAL",
     "BOUNDARY",
-    "SEQUENCE",
-    "REVERT"
+    "CONTROL"
   ],
   "joint_witnesses": [
     "Task.admit"
@@ -147,14 +166,14 @@
   "transfer": "UNRELATED",
   "transfer_cert": null,
   "deployment_attestation": null,
-  "cost_ledger_digest": "eeaeec91049847dafc030e819f673ebb917e023b937aaa53a26b10f8fc1ef83c",
-  "payoff_bridge_digest": "028c1a8d569fb29112b9b01bdb288d7c4dcca151d5e971dd61e5237f7ff3b97a",
+  "cost_ledger_digest": "c1bf1ebdca7761121a60e26d7c78b10e37d434249ded5b03c7d49f29f52fab79",
+  "payoff_bridge_digest": "9d6ace4f9d56febdf334fd5fcde4c4eccb180cb6784ac68bbeb9598725ac6721",
   "budget": {
     "root": "ROOT-ST",
     "cap_tokens": 120000,
     "cap_cpu_s": 21600,
     "wall_s": 32400,
     "deadline": "2027-01-15T00:00:00Z",
-    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
   }
 }

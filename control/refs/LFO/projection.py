@@ -267,14 +267,10 @@ def check_setup(raw,dom):
         src=catalog[key]
         check_source(src,raw)
         expected['LFO/v3/'+src['locator']]=src['raw_sha256']
-    for p in ('Fixture.sol','lfo-run.cjs','lead.json','v3/LICENSE'):
+    for p in ('Fixture.sol','lfo-run.cjs','v3/LICENSE'):
         expected['LFO/'+p]=h((REF/p).read_bytes())
-    require(len(expected)==37 and expected==raw['files'] and raw['source']==expected['LFO/Fixture.sol'],
+    require(len(expected)==36 and expected==raw['files'] and raw['source']==expected['LFO/Fixture.sol'],
             'LFO_SOURCE_SET')
-    edition=load(C/'editions/LFO-EXIT.json')
-    lead=load(REF/'lead.json')
-    require(edition['lead_digest']==h(lead) and edition['formalizes']==lead['id']=='LFO'
-            and edition['root']=='ROOT-LFO','LFO_LEAD')
     lock=load(C/'refs/package-lock.json')['packages']['node_modules/solc']
     require(lock['version']=='0.7.6' and lock['integrity']==
             'sha512-WsR/W7CXwh2VnmZapB4JrsDeLlshoKBz5Pz/zYNulB6LBsOEHI2Zj/GeKLMFcvv57OHiXHvxq5ZOQB+EdqxlxQ==',

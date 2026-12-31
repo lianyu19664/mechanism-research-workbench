@@ -1,20 +1,20 @@
 {
   "schema": "route/2",
   "id": "DIRECT-ROLL-END",
-  "parent": "ROLL-END@1",
-  "parent_digest": "5eae9b6169f5fec4b9559b260b4af972888a779a8673dfcef7ea2d6206df0767",
+  "parent": "ROLL-END@2",
+  "parent_digest": "72d6caf913487e9d77b821653e14cf623618d422bf7219148afd2cc9c6321965",
   "mode": "DIRECT",
   "edges": [],
   "compose": null,
   "coverage": null,
-  "obligation_digest": "e213c93502c1b5a9672578b13a06ac4a7a03dd32c6a9670a7d96801002c86617",
+  "obligation_digest": "f3e74709177be55d18ed2c8f01bfbc98d3b834e4753e911c105488b9bdea3f21",
   "rank_before": [
-    5,
+    3,
     2,
     6,
     15
   ],
   "rank_worst_after": null,
   "gain_artifact": null,
-  "scope_digest": "94b8249eb5a948a815016192185870776736ad4e9b895c53244a5c484384fa6c"
+  "scope_digest": "67a9a1a413d61c804259a652425b0e01110ede6c6a841dbcca67cc14d375ea43"
 }

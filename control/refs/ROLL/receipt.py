@@ -72,7 +72,7 @@ def source_list():
 def check_files(raw):
     need(raw['compiler']==COMPILER and raw['target']=='istanbul' and
          raw['optimizerRuns']==200 and raw['fork']=='shanghai','ROLL_COMPILER')
-    local = ['Fixture.sol','adapter.cjs','run.cjs','proposal.json','abi.json']
+    local = ['Fixture.sol','adapter.cjs','run.cjs','abi.json']
     files = {'ROLL/'+f:h((ROOT/f).read_bytes()) for f in local}
     for f in ('package.json','package-lock.json'):
         files[f] = h((ROOT.parent/f).read_bytes())
@@ -86,7 +86,7 @@ def check_files(raw):
         data = (ROOT/'upstream'/unit).read_bytes()
         need(len(data)==item['bytes'] and h(data)==item['raw_sha256'],'ROLL_UPSTREAM')
         files['ROLL/upstream/'+unit] = item['raw_sha256']
-    need(len(files)==21 and raw['files']==files and raw['source']==files['ROLL/Fixture.sol'],'ROLL_FILE_SET')
+    need(len(files)==20 and raw['files']==files and raw['source']==files['ROLL/Fixture.sol'],'ROLL_FILE_SET')
 
 
 def bind(raw, family, epoch, order):

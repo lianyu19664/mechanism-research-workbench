@@ -54,9 +54,8 @@ class Preflight(unittest.TestCase):
             folder.mkdir()
             self.folders[c]=folder
             (folder/"Model.lean").write_bytes(b"metadata-only")
-            (folder/"Admission.lean").write_bytes(b"metadata-only")
             encode(folder/"vectors.json",dict(claim=c))
-            (folder/"Proof.lean").write_bytes(b"x"*(core-sum(p.stat().st_size for p in folder.iterdir())))
+            (folder/"Admission.lean").write_bytes(b"x"*(core-sum(p.stat().st_size for p in folder.iterdir())))
             if attach:
                 (folder/"audits.json").write_bytes(b"y"*(attach-2))
                 (folder/"proposal.json").write_bytes(b"[]")
@@ -92,7 +91,7 @@ class Preflight(unittest.TestCase):
             return [json.loads(line) for line in dest.getvalue().splitlines()]
         return json.loads(dest.getvalue())
 
-    def test_three_lean_files_are_measured_but_estimates_cannot_authorize(self):
+    def test_two_admission_files_are_measured_but_estimates_cannot_authorize(self):
         self.create(attach=0)
         vectors=self.folders["C00"]/"vectors.json"
         size=vectors.stat().st_size
@@ -112,7 +111,7 @@ class Preflight(unittest.TestCase):
         self.assertFalse(self.journal.exists())
         self.assertEqual(self.prepare()["queue_bodies"][0]["token_ceiling"],5000-size)
 
-    def test_body_matches_six_files_minimum_and_per_case_allowance(self):
+    def test_body_matches_five_admission_files_minimum_and_per_case_allowance(self):
         self.create(2,core=1000,attach=500,allowance=100)
         p=self.pub(allowances={"C01":2000})
         self.assertEqual(p["cases"]["C00"]["token_ceiling"],2000)
@@ -122,6 +121,31 @@ class Preflight(unittest.TestCase):
         self.assertEqual(a.calls,1)
         self.assertEqual([x["token_ceiling"] for x in b["queue_bodies"]],[2000,3500])
         self.assertTrue(all(x["direction_key"]==KEY for x in b["queue_bodies"]))
+
+    def test_phase_comes_from_queue_and_is_bound_through_dispatch(self):
+        self.create()
+        p = self.pub()
+        folder = self.folders["C00"]
+        proof = folder/"Proof.lean"
+        proof.write_text("example")
+        with self.assertRaisesRegex(ValueError, "CANDIDATE_PATHS"):
+            self.pub()
+        with self.assertRaisesRegex(ValueError, "CANDIDATE_PATHS"):
+            self.prepare(pub=p)
+        proof.unlink()
+        with self.assertRaisesRegex(ValueError, "submission phase"):
+            self.prepare(pub=p, d=[details("C00", phase="PROVE")])
+        subject(self.s, 0, "ADMIT")
+        with self.assertRaisesRegex(ValueError, "submission phase"):
+            self.prepare(pub=p)
+        with self.assertRaisesRegex(ValueError, "CANDIDATE_PATHS"):
+            self.pub()
+        proof.write_bytes(b"x" * 3000)
+        sol = self.pub()
+        self.assertEqual(sol["cases"]["C00"]["phase"], "PROVE")
+        self.assertEqual(sol["quotes"]["C00"], {"PROVE": [11000, 11000]})
+        b = self.prepare(pub=sol, d=[details("C00", phase="PROVE")])
+        self.assertEqual(b["queue_bodies"][0]["token_ceiling"], 11000)
 
     def test_threshold_451_and_one_byte_over(self):
         self.create(core=18197,attach=8000,allowance=2000)

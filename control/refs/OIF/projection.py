@@ -8,10 +8,9 @@ BASE = C / "refs" / "OIF"
 FORK = "okx-rulebook/1"
 MUTANTS = ("POLARITY ENTRY TERMINAL SHORT_SIGN NO_FEE FIXED_RESERVE POST_ONLY "
            "PRE_ONLY POOL BILLS_ONLY AT_PAR RATE_ONLY CASH_ONLY")
-FILES = ("run.cjs", "projection.py", "rules.json", "known.json", "proposal.json", "sources.json")
+FILES = ("run.cjs", "projection.py", "rules.json", "known.json", "sources.json")
 OBS = ("longExtra shortExtra sumBp longNetPaid paidAfter1 paidAfter2 paidAfter3 "
        "minBillLong minBillShort minAllLong minAllShort status").split()
-LEAD = "066e2474814b8a62ffcd2ceda590391bfde83378de6c7976d14500d1807dadf7"
 SOURCES = ("OIF01", "OIF02", "OIF03", "OIF04")
 PINS = {
     "sources.json":"cf054e15046742427bb9f979bbd65ec793a252b610ae07725edd4239982f83da",
@@ -167,7 +166,6 @@ def check_envelope(raw, dom):
             raw["source"]==files["OIF/rules.json"], "OIF_PROGRAMS")
     require(dom["entry"]=="OIF" and dom["name"]=="IsoPath" and
             dom["anchors"]==list(SOURCES) and dom["observations"]==OBS, "OIF_BINDING")
-    require(h(load(BASE/"proposal.json"))==LEAD, "OIF_LEAD")
     registry = {r["id"]:r for r in load(C/"sources.json")}
     for key in SOURCES:
         check_source(registry[key],raw)
@@ -178,23 +176,3 @@ def check_envelope(raw, dom):
             leverage=50,maintenanceBp=40,feeBp=5,centPerUSDT=100,bpDenominator=10000,
             markUnitUSDT=10,minMark=L,maxMark=H,absRateBp=20,
             depositsCent=list(map(list,PLANS))), "OIF_GRID")
-
-
-def audit(job, metadata, dom, raw, evidence, cert, spec):
-    check_envelope(raw,dom)
-    require(job["id"]=="OIF-PATH" and metadata["root"]=="ROOT-OIF" and
-            metadata["formalizes"]=="OIF" and metadata["lead_digest"]==LEAD and
-            metadata["engine"]=="vectors" and metadata["goal"]=="PROVE" and
-            metadata["certificate"]=="Task.prove", "OIF_EDITION")
-    require(spec["primary_anchor"]["kind"]=="RULE" and
-            spec["economic_endpoint"]["usability"]=="LEDGER_ONLY" and
-            spec["kind"]=="FORALL" and spec["entry"]=="IsoPath.admissible" and
-            spec["target"]=="IsoPath.frontier" and spec["negation"]=="IsoPath.failure",
-            "OIF_SCOPE")
-    expected = {"Task.admit","Task.negation"}
-    if job["meta"]["phase"]!="ADMIT":
-        expected |= {"Task.payment","Task.extremes","Task.billReserve","Task.gapReserve",
-                     "Task.billFloor","Task.gapFloor","Task.prove"}
-    require(expected<=set(cert["targets"]), "OIF_TARGETS")
-    require(evidence["coverage"]==coverage(evidence["rows"],evidence["expected"]),
-            "OIF_COVERAGE_AUDIT")

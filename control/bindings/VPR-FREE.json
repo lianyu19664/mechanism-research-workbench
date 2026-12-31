@@ -46,11 +46,11 @@
   ],
   "endpoint": [
     "VestingHolder",
-    "ClaimableToken",
-    "WalletInflow",
-    "BeforeMaturity",
+    "PairedToken",
+    "MinimumLockCap",
+    "QuarterToBeforeMaturity",
     "DepositBudget",
-    "Atom"
+    "WholeP"
   ],
   "observations": [
     "elapsed",

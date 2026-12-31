@@ -11,20 +11,14 @@ def secondAward (i x y : Nat) : Nat :=
 def credit (i x y : Nat) : Nat :=
   if i = 1 then firstAward i x else secondAward i x y
 def ontime : Nat := credit 1 2880 2880
-def late (x : Nat) : Nat := credit 2 x 4320
-def window (x : Nat) : Prop := 2880 ≤ x ∧ x ≤ 4320
-def noFlip : Prop :=
-  ∀ x y : Nat, window x → window y → ¬ (late x < ontime ∧ ontime < late y)
-def failure : Prop :=
-  ∃ x y : Nat, window x ∧ window y ∧ late x < ontime ∧ ontime < late y
 def bounds : Prop :=
   (∀ i x y : Nat, legal i x y → 21 ≤ credit i x y ∧ credit i x y ≤ 28) ∧
   (legal 2 2880 4320 ∧ credit 2 2880 4320 = 21) ∧
   (legal 2 4320 4320 ∧ credit 2 4320 4320 = 28)
--- p is a price in 1/10000 settlement units. W=100, net loss d>=2.
-def tenfold : Prop := bounds →
-  ∀ i x y n p d : Nat, legal i x y → n ≤ credit i x y → 2 ≤ d →
-    (900+d)*10000 ≤ n*p → 9020000 ≤ 28*p ∧ (n ≤ 21 → 9020000 ≤ 21*p)
+def boundsFailure : Prop :=
+  (∃ i x y : Nat, legal i x y ∧ (credit i x y < 21 ∨ 28 < credit i x y)) ∨
+  ¬ (legal 2 2880 4320 ∧ credit 2 2880 4320 = 21) ∨
+  ¬ (legal 2 4320 4320 ∧ credit 2 4320 4320 = 28)
 def step (i x y third veto : Nat) : List Nat :=
   let u := units i x
   let v := units (3-i) y
@@ -37,10 +31,8 @@ def step (i x y third veto : Nat) : List Nat :=
   if third = 1 ∧ canUnstake false x = false then [] else
     [attempt,i,if i = 1 then f else 0,if i = 2 then f else 0,96-f,u,1,
      if i = 2 then 1 else 0,if i = 1 then 1 else 0,3-i,a,b,remain,u+v,0,0,0,remain]
-def visible (t : Nat) (isOwner : Bool) (_future : Nat) := canUnstake isOwner t
 def admissible : Prop :=
   (∃ i x y : Nat, legal i x y) ∧
   canUnstake false 2879 = false ∧ canUnstake false 2880 = true ∧
-  canUnstake true 2879 = true ∧ ontime = 24 ∧
-  (∀ t own f g, visible t own f = visible t own g)
+  canUnstake true 2879 = true ∧ ontime = 24
 end Staker

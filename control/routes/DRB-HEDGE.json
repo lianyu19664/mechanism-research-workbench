@@ -1,8 +1,8 @@
 {
   "schema": "route/2",
   "id": "COMPOSE-DRB-HEDGE",
-  "parent": "DRB-HEDGE@1",
-  "parent_digest": "96c1444d3187244d2c6b09f3a88bb00e70c171b210579a59a6d2c5045c016ec7",
+  "parent": "DRB-HEDGE@2",
+  "parent_digest": "d8b46cc417a03ba7542433afbe7d57eeef907b35d1396a21852319d91318d9aa",
   "mode": "COMPOSE",
   "edges": [
     {
@@ -54,5 +54,5 @@
     0
   ],
   "gain_artifact": "284edd02d0a6a10ba4f8d3b45416470609eee84c9ec73ab2386e261e07474c66",
-  "scope_digest": "f1efde89fe45c83894f6474572fa09869688005b61cca7a23ffdbdee70dad6e0"
+  "scope_digest": "46737e96910cc0ba71b634f87a7a931e0bbbe7ae89ff0f8305d6a114d30b623a"
 }

@@ -1,6 +1,6 @@
 {
   "schema": "claim/2",
-  "claim": "OSR-COST@1",
+  "claim": "OSR-COST@2",
   "root": "ROOT-OSR",
   "previous": null,
   "origin": "SOURCE",
@@ -8,12 +8,12 @@
   "economic_endpoint": {
     "actor": "Buyer",
     "asset": "USDT",
-    "event": "PayoutAfterSurcharge",
-    "usability": "LEDGER_ONLY",
-    "horizon": "AfterExpiry",
+    "event": "MinimumCapital",
+    "horizon": "BeforePurchase",
     "comparator": "SingleLongCallStrike",
-    "minimum_effect": "1",
-    "unit": "Cent"
+    "unit": "Cent",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
   },
   "primary_anchor": {
     "source_id": "OSR01",
@@ -25,10 +25,10 @@
   },
   "sources_digest": "467be80ba69befe9c60b276a7a42bdae6eb6a9c9f755d2d76bfb85efd587dbfc",
   "model_digest": "10a21753889215cc98272b9e8c891aacd6333685aad6a1046edcf6bd86d47270",
-  "domain_digest": "3e5f3aea045ff89e6f573ec072c73897adbf508e72252d062b187309b4908cf6",
+  "domain_digest": "c9a3cc2cc6c73058a6dce0ebe2773e399a041ff43099ac1689385582cd76dd77",
   "typed_ir_digest": "a70f03afa9159b6909b895527eec260a82ddd7693fd9f4b227bab245ab0f1eca",
   "quantifier_digest": "293fed6bd04251b76fa0d3f83a742c3d38c1540ad6eb9726ff88b3d58a67d5ce",
-  "visibility_digest": "da18f3df582ceb5e8077e67a43b501a78bafaa29719c71acc3cab9ae54ca0ec7",
+  "visibility_digest": "16eb1755e117b50b969b85619f6559b60ce5817d3a897ff0da99cba6d0c0971e",
   "unit_clock_digest": "dc3607e68618a657644538b00bd4d943579213d69e00f6eda96f6d4f9126f36e",
   "step": "Osr.step",
   "entry": "Osr.admissible",
@@ -38,7 +38,13 @@
   "assumptions": [
     {
       "id": "S1",
-      "predicate": "Osr.SCOPE1",
+      "statement": "四档行权价60000、62000、64000、68000。结算价低于62000时免付，自62000起付2000，自68000起改付总额20000。一次买入后持有至到期。",
+      "lean": [
+        "Osr.strike",
+        "Osr.due",
+        "Osr.gross"
+      ],
+      "scope_note": "四档行权价共同使用一个结算价，两个付款阈值都包含等号。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
@@ -46,7 +52,14 @@
     },
     {
       "id": "S2",
-      "predicate": "Osr.SCOPE2",
+      "statement": "单档限制仅约束看涨买方持仓的行权价数量，允许零档。现金可保留，现货、所有看跌以及足额担保卖方可加入。卖出看涨占用BTC，卖出看跌占用行权金额。权利金只能计一次。",
+      "lean": [
+        "Osr.one",
+        "Osr.writtenCall",
+        "Osr.writtenPut",
+        "Osr.combine"
+      ],
+      "scope_note": "限制看涨买方档数，辅助腿以担保后的净成本合计。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
@@ -54,7 +67,15 @@
     },
     {
       "id": "S3",
-      "predicate": "Osr.SCOPE3",
+      "statement": "买方以USDT收正差额。卖方按行权价实物交割，价平也交割。辅助腿用现金加剩余BTC估值证明下界。现金、现货、每张看跌及担保空仓的成本均为正。",
+      "lean": [
+        "Osr.callCash",
+        "Osr.callCoin",
+        "Osr.putCash",
+        "Osr.putCoin",
+        "Osr.envelope"
+      ],
+      "scope_note": "价平与实物交割按规则分别计入现金和剩余币，用两个端点的界约束辅助腿。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
@@ -62,7 +83,13 @@
     },
     {
       "id": "S4",
-      "predicate": "Osr.SCOPE4",
+      "statement": "b等于300时选62000作展示，证明涵盖全部3y+2z=600的非负整数混合。正式损益区间只针对选定的一组。十倍按毛兑付与所付权利金比较。付款后余额再与初始本金比较。",
+      "lean": [
+        "Osr.chosen",
+        "Osr.allocation",
+        "Osr.outcome"
+      ],
+      "scope_note": "报价为 300 时允许多种混合；付款后余额与毛兑付分开判断。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
@@ -70,7 +97,9 @@
     },
     {
       "id": "E1",
-      "predicate": "Osr.EXTERNAL1",
+      "statement": "采购合同是合成义务。附加款与期权使用同一最终结算价。结算完成、现金已可用后才付款。没有时间差、指数基差、税费、借款、额外来款或中途交易。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。采购合同是合成义务。附加款与期权使用同一最终结算价。结算完成、现金已可用后才付款。没有时间差、指数基差、税费、借款、额外来款或中途交易。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
@@ -78,7 +107,9 @@
     },
     {
       "id": "E2",
-      "predicate": "Osr.EXTERNAL2",
+      "statement": "四档同时有效的全包报价假定可按所需数量成交。现货60000。四档看涨买入价1000、450、b、80。看跌买入价为同档看涨价加行权价再减60000。卖出价低20。无跨期限、额外行权价或折扣。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。四档同时有效的全包报价假定可按所需数量成交。现货60000。四档看涨买入价1000、450、b、80。看跌买入价为同档看涨价加行权价再减60000。卖出价低20。无跨期限、额外行权价或折扣。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
@@ -86,7 +117,9 @@
     },
     {
       "id": "E3",
-      "predicate": "Osr.EXTERNAL3",
+      "statement": "以USDT起步，现货按0.01 BTC计，担保不复用。下界允许权利金全部再投资、忽略下单先后对峰值资金的限制、允许同档多空同时存在，并把到期剩余BTC按S免费变现。真实平台每一合约只允许一个方向。正向方案全为买方，无须这些放宽条件。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。以USDT起步，现货按0.01 BTC计，担保不复用。下界允许权利金全部再投资、忽略下单先后对峰值资金的限制、允许同档多空同时存在，并把到期剩余BTC按S免费变现。真实平台每一合约只允许一个方向。正向方案全为买方，无须这些放宽条件。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
@@ -94,7 +127,9 @@
     },
     {
       "id": "E4",
-      "predicate": "Osr.EXTERNAL4",
+      "statement": "假设具备产品资格且合同在同一有效到期日正常结算。整价和整张使所有模型金额精确落在分位。未确认真实可成交深度或真实行权价表。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。假设具备产品资格且合同在同一有效到期日正常结算。整价和整张使所有模型金额精确落在分位。未确认真实可成交深度或真实行权价表。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "S、行权价和b按整数USDT每BTC计。一张0.01 BTC，现金列按0.01 USDT计，BTC列按0.01 BTC计。",
@@ -105,7 +140,6 @@
     "JOINT",
     "NORMAL",
     "BOUNDARY",
-    "SEQUENCE",
     "CONTROL"
   ],
   "joint_witnesses": [
@@ -115,14 +149,14 @@
   "transfer": "UNRELATED",
   "transfer_cert": null,
   "deployment_attestation": null,
-  "cost_ledger_digest": "e8566c233fcfe77d32a4e76ba6c74096ebbb2b4d1d9a20916063527ccfcf855a",
-  "payoff_bridge_digest": "cd3242610d35fa32619cc627607983d5dc155aab256cb4d7d03aef686f53c9d1",
+  "cost_ledger_digest": "734a6da0ca474e03569f39b3b49193390ab57696f81a95bfd4fb01af9fce9ff4",
+  "payoff_bridge_digest": "37cf6c98ca737e9e18a41999f1e090ef9e5a97f57b8f53eb49bb0605c9bea1a6",
   "budget": {
     "root": "ROOT-OSR",
     "cap_tokens": 120000,
     "cap_cpu_s": 21600,
     "wall_s": 32400,
     "deadline": "2027-01-15T00:00:00Z",
-    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
   }
 }

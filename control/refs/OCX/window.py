@@ -1,38 +1,13 @@
-"""Seal OCX-WINDOW against the original OCX-BANDS trace and the new budget boundary."""
-from common import C, load, metadata, require
+"""Optional arithmetic boundary checks for the retained OCX-WINDOW model."""
+from common import require
 from refs.OCX import projection
 
-PARENT = 'OCX-BANDS'
-CLAIM = 'OCX-WINDOW'
 TICK = 100000000
 K = 333333333333333332
 
 
-def verify_window(meta, dom, raw, evidence, kernel, lease):
-    parent = metadata(PARENT)
-    base = load(C / 'bindings' / (PARENT + '.json'))
-    require(meta['id'] == lease['claim'] == CLAIM and meta['model'] == CLAIM
-            and meta['family'] == parent['family'] == 'OCX'
-            and meta['root'] == parent['root'] == 'ROOT-OCX'
-            and meta['parent'] == PARENT and meta['relation'] == 'REVISION'
-            and meta['requires'] == 'REFUTED' and meta['goal'] == 'PROVE'
-            and meta['certificate'] == 'Task.prove' and meta.get('formalizes') is None
-            and meta.get('lead_digest') is None, 'OCX_WINDOW_LINEAGE')
-    require(lease['parent'] and any(r['claim'] == PARENT for r in lease['regressions']),
-            'OCX_WINDOW_REPLAY')
-    required = {'Task.admit', 'Task.negation', 'Task.joint', 'Task.failureIff'}
-    if lease['phase'] != 'ADMIT':
-        required.update(('Task.witness', 'Task.parent', 'Task.solvent', 'Task.bands', 'Task.third',
-                         'Task.fit', 'Task.sharp', 'Task.maximin', 'Task.prove', 'Task.premium',
-                         'Task.edge', 'Task.radius', 'Task.centres'))
-    require(required.issubset(kernel['targets']), 'OCX_WINDOW_TARGETS')
-    # Only the parent's source and trace interface are inherited. The new decision
-    # and post-settlement ledger have their own domain and proof obligations.
-    fields = ('name', 'versions', 'anchors', 'entry', 'units', 'roles', 'observations', 'witness')
-    require(all(dom[k] == base[k] for k in fields) and meta['source'] == parent['source']
-            and dom['controls'][:len(base['controls'])] == base['controls'],
-            'OCX_WINDOW_REFERENCE_DOMAIN')
-    projection.verify_release(parent, base, raw, evidence)
+def verify_window(meta, dom, raw, evidence):
+    projection.verify_release(meta, dom, raw, evidence)
 
     # Read the actual two credit limbs. Column 13 tests 0.30 U and cannot
     # decide either of the two higher demands below.

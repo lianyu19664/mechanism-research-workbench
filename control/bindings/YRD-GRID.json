@@ -38,10 +38,10 @@
   "endpoint": [
     "Owner",
     "Underlying",
-    "BalanceDelta",
+    "RedemptionSuccess",
     "SingleRedeem",
-    "ShareBudget",
-    "microAsset"
+    "LargerSuccessfulRedemption",
+    "Boolean"
   ],
   "observations": [
     "guard",

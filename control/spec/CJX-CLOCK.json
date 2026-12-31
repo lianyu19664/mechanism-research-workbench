@@ -1,6 +1,6 @@
 {
   "schema": "claim/2",
-  "claim": "CJX-CLOCK@1",
+  "claim": "CJX-CLOCK@2",
   "root": "ROOT-CJX",
   "previous": null,
   "origin": "SOURCE",
@@ -9,11 +9,11 @@
     "actor": "Borrower",
     "asset": "Underlying",
     "event": "FullRepayment",
-    "usability": "DISPOSABLE",
     "horizon": "TerminalBlock",
     "comparator": "AccrualSchedule",
-    "minimum_effect": "1",
-    "unit": "TenthAsset"
+    "unit": "TenthAsset",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
   },
   "primary_anchor": {
     "source_id": "CJX02",
@@ -28,7 +28,7 @@
   "domain_digest": "4f221a8995603d4288413372bb845320198afcdfc041852012b2ca74692b2b4e",
   "typed_ir_digest": "eb7f763c98c5495cb617bdf077a1f9718ddd84484c2c4a173d05313a93d34b8b",
   "quantifier_digest": "efb06bc47feeb599ca9e3258bed7555a1a5afc88ebc56873ebddf18be199bbe1",
-  "visibility_digest": "8c7f92e3dc1f374ca5ed5a75969f0ae2db8d6798fdf04a2e420a7175d7a21d9c",
+  "visibility_digest": "38eaed4b6aa03176b9ad2fe8815c83c561e48cd9f68ea5cb626f015983f52ec3",
   "unit_clock_digest": "e242803ee08fcc8ed7893314b941b39fb3f2f8399144a38db5f4bad14bd6c71d",
   "step": "Checkpoint.step",
   "entry": "Checkpoint.admissible",
@@ -38,7 +38,13 @@
   "assumptions": [
     {
       "id": "S1",
-      "predicate": "Checkpoint.SCOPE1",
+      "statement": "初始发行 155 万，存款人存 125 万，借款人自有 10 万并同块借入 100 万。初始兑换率为 1，初始储备为零。",
+      "lean": [
+        "Checkpoint.principal",
+        "Checkpoint.util",
+        "Checkpoint.admissible"
+      ],
+      "scope_note": "模型固定本金、池内余款和预算，发行、存款及许可流程由夹具提供。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
@@ -46,7 +52,12 @@
     },
     {
       "id": "S2",
-      "predicate": "Checkpoint.SCOPE2",
+      "statement": "储备率 25%，折点 80%。基数、常规斜率、跳升斜率按每区块分别为 0.00000002、0.0000001、0.000008。",
+      "lean": [
+        "Checkpoint.cut",
+        "Checkpoint.rate"
+      ],
+      "scope_note": "储备按四分之一计提，利率在利用率 80% 处分段。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
@@ -54,7 +65,13 @@
     },
     {
       "id": "S3",
-      "predicate": "Checkpoint.SCOPE3",
+      "statement": "n 取 0 至 10000 的整数。m=0 无中途计息，m=1 在借款后第 400000 区块额外计息。两条路径均在第 400000+100n 区块读取报价、计息两次并以 uint256.max 全额还款。",
+      "lean": [
+        "Checkpoint.domain",
+        "Checkpoint.aggregate",
+        "Checkpoint.account"
+      ],
+      "scope_note": "模式选择是否在第 400000 区块分段计息，末端间隔取 100 的整数倍；实际还款调用由夹具执行。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
@@ -62,7 +79,12 @@
     },
     {
       "id": "S4",
-      "predicate": "Checkpoint.SCOPE4",
+      "statement": "n=0 时额外计息与末次计息同块。报价列在末次显式计息之前读取，同块重复计息不再增加债务。",
+      "lean": [
+        "Checkpoint.preRate",
+        "Checkpoint.indexValue"
+      ],
+      "scope_note": "报价使用末次计息前的利率，额外同块间隔为零。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
@@ -70,7 +92,13 @@
     },
     {
       "id": "S5",
-      "predicate": "Checkpoint.SCOPE5",
+      "statement": "首次失败须原样回滚。先补足缺口减一个原子再尝试，仍须回滚，再补一个原子并还清。",
+      "lean": [
+        "Checkpoint.clears",
+        "Checkpoint.need",
+        "Checkpoint.step"
+      ],
+      "scope_note": "仅编码首笔失败和补款额，不验证外部调用的回滚与两次补款过程。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
@@ -78,7 +106,9 @@
     },
     {
       "id": "E1",
-      "predicate": "Checkpoint.EXTERNAL1",
+      "statement": "借款许可由合成控制器给定。未验证真实市场的抵押、额度或清算资格。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。借款许可由合成控制器给定。未验证真实市场的抵押、额度或清算资格。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
@@ -86,7 +116,9 @@
     },
     {
       "id": "E2",
-      "predicate": "Checkpoint.EXTERNAL2",
+      "statement": "六位小数代币精确转账，授权充足。无手续费或交易成本，期间不清算。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。六位小数代币精确转账，授权充足。无手续费或交易成本，期间不清算。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
@@ -94,7 +126,9 @@
     },
     {
       "id": "E3",
-      "predicate": "Checkpoint.EXTERNAL3",
+      "statement": "无其他存借、还款、利率参数变化、计息或外部资金流。110 万预算包含未花用的 100 万本金。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。无其他存借、还款、利率参数变化、计息或外部资金流。110 万预算包含未花用的 100 万本金。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
@@ -102,7 +136,9 @@
     },
     {
       "id": "E4",
-      "predicate": "Checkpoint.EXTERNAL4",
+      "statement": "独立补款方持有 20 万。首次还款失败后才补款，补款重试不改变首次结果。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。独立补款方持有 20 万。首次还款失败后才补款，补款重试不改变首次结果。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "借款后 400000+100n 区块。m 为额外计息标记。利率列每格每区块 10⁻⁷，金额列每格 0.1 币即 100000 原子，补款阈值 c 以原子计。",
@@ -113,8 +149,7 @@
     "JOINT",
     "NORMAL",
     "BOUNDARY",
-    "SEQUENCE",
-    "REVERT"
+    "CONTROL"
   ],
   "joint_witnesses": [
     "Task.admit"
@@ -123,7 +158,7 @@
   "transfer": "UNRELATED",
   "transfer_cert": null,
   "deployment_attestation": null,
-  "cost_ledger_digest": "4032480d573d345c5d98bc5b92954e2e07e14177fe08f2fe1ec7c3645145cb48",
+  "cost_ledger_digest": "17a28a828bbc0ec165e2ed3a2e59073e76e1e23b33999eaf7d25205489b0046f",
   "payoff_bridge_digest": "2498b349d0aaadb37ed3ed36772e80c00cac6f079126e691ff0877d6ef4c5702",
   "budget": {
     "root": "ROOT-CJX",
@@ -131,6 +166,6 @@
     "cap_cpu_s": 21600,
     "wall_s": 32400,
     "deadline": "2027-01-15T00:00:00Z",
-    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
   }
 }

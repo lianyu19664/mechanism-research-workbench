@@ -15,20 +15,20 @@ import tempfile
 import time
 
 if __package__:
-    from .submit import candidate_files, NAMES as FILES, REQUIRED
-    from .planner import ACTIVE, CPU, FOLLOW_TOKENS, GOALS, ROOT_TIME, TTL, envelope, legal_cost, plan, queue_bodies, unique
+    from .submit import candidate_files, NAMES as FILES, required_files, OPTIONAL
+    from .planner import ACTIVE, CPU, FOLLOW_TOKENS, GOALS, ROOT_TIME, TTL, eligible_claims, envelope, legal_cost, plan, queue_bodies, unique
 else:
-    from submit import candidate_files, NAMES as FILES, REQUIRED
-    from planner import ACTIVE, CPU, FOLLOW_TOKENS, GOALS, ROOT_TIME, TTL, envelope, legal_cost, plan, queue_bodies, unique
+    from submit import candidate_files, NAMES as FILES, required_files, OPTIONAL
+    from planner import ACTIVE, CPU, FOLLOW_TOKENS, GOALS, ROOT_TIME, TTL, eligible_claims, envelope, legal_cost, plan, queue_bodies, unique
 
 RESEARCH = {"ADMIT", *GOALS}
-MAX_ADDITIONS, MAX_DEPTH, MAX_BRANCHING = 24, 5, 4   # policy.json and design/01
+MAX_ADDITIONS, MAX_DEPTH, MAX_BRANCHING = 24, 5, 4   # control/policy.json
 SCHEMA = "root-budget/1"
 
 
-def measure(folder, allowance):
-    """Count three required Lean files and any optional attachments."""
-    total = sum(p.stat().st_size for p in candidate_files(folder).values())
+def measure(folder, allowance, *, phase):
+    """Count only the current phase and any optional attachments."""
+    total = sum(p.stat().st_size for p in candidate_files(folder, phase).values())
     return dict(submission_bytes=total, allowance=allowance, token_ceiling=envelope(total, allowance))
 
 
@@ -315,6 +315,7 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
     if previous and (previous.get("schema")!=SCHEMA or now<previous["now"] or state["asof"]<previous["asof"]):
         raise ValueError("checkpoint or snapshot regressed")
     nodes, catalog = (unique(state[k],"id") for k in ("nodes","catalog"))
+    approved = eligible_claims(state, catalog)
     queue, budgets = unique(state["queue"],"claim"), unique(state["budgets"],"root")
     proofs = unique(state["proofs"],"id")
     links = {(k["parent"],k["child"]):k for k in state["links"]}
@@ -408,6 +409,8 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
         issue = gates.get(c,"NOT_LIVE")
         if c in active or c in pending:
             issue = "BUSY"
+        elif c not in approved and a.get("live"):
+            issue = "VALUE_BLOCKED"
         elif not issue:
             if repair != (q["state"]=="REPAIR"):
                 issue = "SEPARATE_BATCH"

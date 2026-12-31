@@ -3,7 +3,7 @@
   "title": "到期价误差与十倍净回款的投入上限",
   "question": "已知到期价可能偏离预设中心上下各 30，计入净权利金、费用和垫资回收后，何时存在一个完整价格窗口，让每个终值下的净回款都达到期初投入的十倍？",
   "headline": "预设中心为 210 时，最差回款比合仓计算少一个原子",
-  "summary": "设 I 为净权利金、前期费用和垫资之和，R 为垫资收回额，E 为后付费用，均按标的币最小单位计。存在覆盖上下各 30 的完整十倍窗口，当且仅当 10I + E ≤ 333333333333333332 + R。取等时只有 [180, 240] 可行。沿用原总投入 0.03 且无额外现金流时，最大半径为 47.61904761。仅比较同一终值下的逐仓账面结算，价格范围和外部现金流须事前给定。",
+  "summary": "设 I 为净权利金、前期费用和垫资之和，R 为垫资收回额，E 为后付费用，均按标的币最小单位计。存在覆盖上下各 30 的完整十倍窗口，当且仅当 10I + E ≤ 333333333333333332 + R。取等时只有 [180, 240] 可行。总投入 0.03 且无额外现金流时，最大半径为 47.61904761。仅比较同一终值下的逐仓账面结算，价格范围和外部现金流须事前给定。",
   "next": "允许两组价差的成交份数不同，再求完整价格窗口的最大保证额。",
   "goal": "PROVE",
   "target": "windowLaw",
@@ -37,7 +37,7 @@
       "all positive net premiums, nonnegative entry fees, reserve, refund up to reserve, and terminal charge in U atoms",
       "one full window with centre m fixed before any realized p, then every integer p with |p-m| <= r, all vaults priced at this p",
       "existence of such a centre at r=3000000000 iff the budget inequality holds, plus all centres and radii at or above this radius and demand",
-      "at parent cost 0.03 U with zero extra flows, all centres and radii including equality and one-tick overshoot"
+      "at baseline cost 0.03 U with zero extra flows, all centres and radii including equality and one-tick overshoot"
     ],
     "units": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
     "external": [
@@ -55,7 +55,7 @@
       "positive premium A, nonnegative entry fees B, reserve C, refund D <= C, terminal charge E, test total(p) + D >= 10*(A+B+C) + E in U atoms",
       "p = 16000000000 + 160000*h + l, -80000 <= l < 80000, p in [1e8,300e8]",
       "require 1e8 + r <= m and m + r <= 300e8, no clipping or empty window, every p in the inclusive interval satisfies the test",
-      "step flag remains the parent's 0.30 U test, net guarantee uses the high and low limbs of the actual joint credit, no merged rounding"
+      "step flag remains a diagnostic 0.30 U test, net guarantee uses the high and low limbs of the actual joint credit, no merged rounding"
     ],
     "roles": [
       "spread buyer",
@@ -94,7 +94,7 @@
       "counterparty refund and zero, one or two residual U atoms",
       "full 90..120 and 180..240 bands at 333333333333333332 atoms with each endpoint shifted by one tick both ways",
       "at 240 each spread floors separately, so increasing the terminal charge by one atom rules out every full radius-30 window",
-      "parent at 0.03 U with no extra cash flows, two adjacent optimal centres and one-tick failures on either side",
+      "baseline at 0.03 U with no extra cash flows, two adjacent optimal centres and one-tick failures on either side",
       "precommitted ledger, valid refunds and full window required even at boundary, endpoints cannot bridge the price gap"
     ],
     "witness": [
@@ -239,8 +239,80 @@
   "engine": "evm",
   "kind": "FORALL",
   "root": "ROOT-OCX",
-  "parent": "OCX-BANDS",
-  "relation": "REVISION",
-  "requires": "REFUTED",
-  "certificate": "Task.prove"
+  "assumption_links": {
+    "S1": {
+      "lean": [
+        "OptionBands.legal"
+      ],
+      "note": "只使用同一期限的共同终价，抵押物精度与到期时间由夹具给定。"
+    },
+    "S2": {
+      "lean": [
+        "OptionBands.a",
+        "OptionBands.b",
+        "OptionBands.total"
+      ],
+      "note": "两组价差分别读取同一终价并合计。"
+    },
+    "S3": {
+      "lean": [
+        "OptionBands.margin",
+        "OptionBands.covered"
+      ],
+      "note": "两笔反向仓分别核算担保，不跨仓合并取整。"
+    },
+    "S4": {
+      "lean": [
+        "OptionBands.netWindow"
+      ],
+      "note": "净权利金严格为正，返还不得超过垫资，终端收费单列。"
+    },
+    "S5": {
+      "lean": [
+        "OptionBands.tick",
+        "OptionBands.legal"
+      ],
+      "note": "参考编码用于重建价格，通用陈述采用允许的整数价格范围。"
+    },
+    "S6": {
+      "lean": [
+        "OptionBands.window",
+        "OptionBands.netWindow"
+      ],
+      "note": "闭区间必须整体落在价格域内，检查所有终价。"
+    },
+    "S7": {
+      "lean": [
+        "OptionBands.step",
+        "OptionBands.credit",
+        "OptionBands.total"
+      ],
+      "note": "观测标记只反映固定阈值，保证按两组各自取整后的和判断。"
+    },
+    "E1": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。four distinct whitelisted unexpired series are tradable before T, type-0 funded reverse positions"
+    },
+    "E2": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。exact token transfers, approvals, balances, sufficient interim writer capital, intact collateral pool, active controller"
+    },
+    "E3": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。buyer uses own U capital only, pays net premium and entry fees, posts a separate reserve, recovers at most this reserve and pays terminal charge from proceeds and refund"
+    },
+    "E4": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。one finalized expiry feed per asset after dispute periods, Q price 1, no claims about execution probability"
+    },
+    "E5": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。all cash amounts and the full uncertainty window are set before expiry, independent of p, no financing, other transfers or returns"
+    },
+    "E6": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。cash ledger and uncertainty range are independent assumptions; no assertion about obtaining this price range, trades, reserve contract or actual payouts"
+    }
+  },
+  "version": 2
 }

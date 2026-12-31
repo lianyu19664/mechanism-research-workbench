@@ -1,8 +1,8 @@
 {
   "schema": "route/2",
   "id": "COMPOSE-CJX-CLOCK",
-  "parent": "CJX-CLOCK@1",
-  "parent_digest": "e4c4ae9524def05188a8dc1f2ba6bc0d784b7d803ad9b04a1e92eba2f83a00d6",
+  "parent": "CJX-CLOCK@2",
+  "parent_digest": "6d397c540a50cfa9bf714e275bd2e600685c760c258ce496108594ffbac3a518",
   "mode": "COMPOSE",
   "edges": [
     {

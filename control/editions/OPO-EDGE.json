@@ -59,7 +59,7 @@
       "Y",
       "NetSoldCash",
       "RetryDeadline",
-      "FixedInventoryFloor",
+      "BestFixedSale",
       "Quote1e8"
     ],
     "observations": [
@@ -227,9 +227,57 @@
   "anchor_kind": "RULE",
   "entry": "Opo.admissible",
   "negation": "Opo.failure",
-  "certificate": "Task.prove",
   "engine": "vectors",
-  "formalizes": "OPO-RETRY",
-  "lead_digest": "e41b8b28740431e57baabe930bed2a6f8e36f5675ad0d2d352a40b7bbafd524e",
-  "root": "ROOT-OPO-RETRY"
+  "root": "ROOT-OPO-RETRY",
+  "assumption_links": {
+    "S1": {
+      "lean": [
+        "Opo.legal",
+        "Opo.fill",
+        "Opo.fires"
+      ],
+      "note": "同时检查名义额和档位，重报只在合格首单按时确认零成交时启用。"
+    },
+    "S2": {
+      "lean": [
+        "Opo.parallel",
+        "Opo.sweep",
+        "Opo.twoStage"
+      ],
+      "note": "两个盘口使用同一首单；并行卖单共享库存，重试只在首卖无消耗时进行。"
+    },
+    "S3": {
+      "lean": [
+        "Opo.cash",
+        "Opo.code",
+        "Opo.step"
+      ],
+      "note": "卖出现金按成交额计，排除库存市值和买入成本；样例解码范围只适用于观测。"
+    },
+    "S4": {
+      "lean": [
+        "Opo.both",
+        "Opo.retry",
+        "Opo.autoSale"
+      ],
+      "note": "所有保证只覆盖两本合成盘口，不推断真实撮合或最大时延。"
+    },
+    "E1": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。初始100 Y加旧1 X，X非BNB。买入1000 X按0.10000一次全成，扣1 X。卖出佣金为成交额的0.001，无其他费用或折扣。重报费只在实际发送时从卖出收入结算，费用过高可放弃重报。"
+    },
+    "E2": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。两簿高档0.09905分别有998或999枚，低档0.09900均有1枚。余量保留、无外部变化、从高买价起按挂单价成交、资金释放与结算延迟是合成假设。交易人事前不能读两簿差别。"
+    },
+    "E3": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。标的、整手、价格与时效获准，无其他资格或价格带阻断。给定最低名义额98.950，另设NOTIONAL时不收紧。无借币、资金补充、其他可用卖量或撤改单。"
+    },
+    "E4": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。普通卖单在首买结算后操作。OTO宽松对照假设届时验余额，严格对照假设提交时须有足量旧币，因而无法启动。OPO旧锁在整个窗口内不可解锁。未调用交易所。"
+    }
+  },
+  "version": 2
 }

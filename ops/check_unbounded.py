@@ -43,10 +43,9 @@ class LocalWindow(unittest.TestCase):
     def test_phase_one_always_serial(self):
         s,q=registry(64)
         s["phase"]=1
-        s["catalog"][0]["id"]=s["nodes"][0]["id"]=s["queue"][0]["claim"]="ST"
         for value in (None,40,1):
             plan=planner.plan(s,window=value)
-            self.assertEqual(chosen(plan),["ST"])
+            self.assertEqual(chosen(plan),["C00"])
             self.assertEqual(plan["window"],1)
         subject(s,0,"ADMIT",status="RUNNING")
         self.assertFalse(chosen(planner.plan(s)))

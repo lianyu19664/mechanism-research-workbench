@@ -1,13 +1,13 @@
 {
   "schema": "route/2",
   "id": "DIRECT-ST-GUAR",
-  "parent": "ST-GUAR@1",
-  "parent_digest": "d89243e227227cc4b319d0e9761ee2214497c21fb4edb2be5d2b2f7ff0168cf9",
+  "parent": "ST-GUAR@2",
+  "parent_digest": "482f0b0887db4ebd6b23ec54a79533094427251e21a28066545f7f5fc8f7a8d8",
   "mode": "DIRECT",
   "edges": [],
   "compose": null,
   "coverage": null,
-  "obligation_digest": "fc128048019aac94f161ca122ec5f4c8eb2715718ce23153a7ad185bdb1e1f20",
+  "obligation_digest": "ee468bdf0b842e04e712b5034f75e9a7612e91e9817c15929aa78ab8f6da96aa",
   "rank_before": [
     4,
     2,
@@ -16,5 +16,5 @@
   ],
   "rank_worst_after": null,
   "gain_artifact": null,
-  "scope_digest": "88e84826e6fecd4eee46ccd4a6f972424c23b43c49dd62e770c5bc52b47056d0"
+  "scope_digest": "df2a087b42f45e264e2364254efbdaf82d583f2b3932df467563e5f7e50b788b"
 }

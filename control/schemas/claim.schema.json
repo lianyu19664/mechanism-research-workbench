@@ -4,8 +4,16 @@
   "type": "object",
   "additionalProperties": false,
   "dependentRequired": {
-    "lean_profile": ["lean_lock"],
-    "lean_lock": ["lean_profile"]
+    "lean_profile": [
+      "lean_lock"
+    ],
+    "lean_lock": [
+      "lean_profile"
+    ],
+    "lean_imports": [
+      "lean_profile",
+      "lean_lock"
+    ]
   },
   "required": [
     "schema",
@@ -268,21 +276,18 @@
         "additionalProperties": false,
         "required": [
           "id",
-          "predicate",
           "class_id",
           "known_by",
           "unit",
-          "joint_branch"
+          "joint_branch",
+          "statement",
+          "lean",
+          "scope_note"
         ],
         "properties": {
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
-            "maxLength": 160
-          },
-          "predicate": {
-            "type": "string",
-            "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
             "maxLength": 160
           },
           "class_id": {
@@ -311,6 +316,23 @@
             "type": "string",
             "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,95}$",
             "maxLength": 160
+          },
+          "lean": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$",
+              "maxLength": 160
+            }
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scope_note": {
+            "type": "string",
+            "minLength": 4
           }
         }
       },
@@ -430,6 +452,17 @@
           "pattern": "^[0-9a-f]{64}$",
           "maxLength": 160
         }
+      }
+    },
+    "lean_imports": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 256,
+        "pattern": "^[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)*$"
       }
     }
   },

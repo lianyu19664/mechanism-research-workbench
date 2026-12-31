@@ -8,31 +8,22 @@ from pathlib import Path
 from common import C, OUT, h, load, require, save
 from composition import build as compose
 import lean_deps
+from submission import no_holes, proof_surface, validate_files
 
 
 def parts(job):
+    validate_files(job['parts'], job['meta']['phase'])
     goals = load(C/'obligations.json')[job['id']]
     yield 'Admission.lean', goals['admit']
     if job['meta']['phase'] != 'ADMIT':
         yield 'Proof.lean', goals['final']
 
 
-def no_holes(source):
-    # Task.admit is a frozen theorem name and may also occur in later proofs.
-    source = re.sub(r'(?<![\w.])Task\.admit\b', '', source)
-    require(not re.search(r'\b(?:sorry|sorryAx|admit)\b', source), 'FORBIDDEN_PROOF')
-
-
 def grammar(job):
     code = []
     for filename, goals in parts(job):
         source = job['parts'][filename]
-        no_holes(source)
-        # Candidate files contain theorem bodies, not commands or Lake configuration.
-        require(not re.search(r'\b(?:import|module|prelude|set_option|run_tac|run_elab|'
-                              r'initialize|builtin_initialize|syntax|macro|elab|axiom|'
-                              r'unsafe|implemented_by|extern|IO)\b|#|--|/-|[«»\x00]', source),
-                'FORBIDDEN_PROOF')
+        proof_surface(source)
         headers = [line for line in source.splitlines() if line.strip() and not line[0].isspace()]
         wanted = [f'theorem {name} : {ty} := by' for name, ty in goals.items()]
         require(headers == wanted and len(re.findall(r'\btheorem\b', source)) == len(wanted),

@@ -24,7 +24,7 @@ function fixture(files, solc) {
     assert.equal(sha(b),s.raw_sha256)
     assert.equal(b.length,s.bytes)
   }
-  for (const name of ['Fixture.sol','lead.json','lfo-run.cjs','v3/LICENSE']) files['LFO/'+name] = sha(read(name))
+  for (const name of ['Fixture.sol','lfo-run.cjs','v3/LICENSE']) files['LFO/'+name] = sha(read(name))
   return read('Fixture.sol').toString('utf8')
 }
 

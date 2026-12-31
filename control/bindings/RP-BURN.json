@@ -49,7 +49,7 @@
     "B pays 8 ETH per simulated variable minipool. One ETH stays in the minipool and 7 ETH enters vault custody as node credit. The vault holds only deposit pool assets.",
     "Four initial 31 ETH matches, then three 24 ETH user remittances to the token. No validator eligibility, consensus or timing claim.",
     "The network reports 100 ETH and 100 rETH after remittances, fixed through both branches. Target collateral 10%. No legacy queue. Socialised assignments 2, maximum 90.",
-    "One burn by A per branch. A fixed bill and any external fee are in hundredths of ETH. A tenfold bill refers to an external benchmark, with the 100 ETH deposit and unburned tokens accounted for separately."
+    "One burn by A per branch. A fixed bill and any external fee are in hundredths of ETH."
   ],
   "scope_conditions": [
     "Integer n in 0..3 further node joins after settlement. At most 25 ETH in the vault prior to recycling, below one 31 ETH assignment.",
@@ -68,11 +68,11 @@
   ],
   "endpoint": [
     "holder-A",
-    "ETH",
-    "oneBurnWalletDelta",
+    "rETH",
+    "BurnCapacity",
     "sameBlock",
     "beforeRecycle",
-    "hundredthETH"
+    "hundredthRETH"
   ],
   "observations": [
     "vaultBefore",
@@ -205,5 +205,5 @@
       10000
     ]
   ],
-  "risk": "A 最初存入 100 ETH。销毁成功才计入钱包收款。失败保留全额 rETH，凭证终值未计入，不能把即时上限下降视为永久损失。十倍账单基准和费用外给，不保证投资回报、未来流动性或实际部署表现。"
+  "risk": "A 最初存入 100 ETH。销毁成功才计入钱包收款。失败保留全额 rETH，凭证终值未计入，不能把即时上限下降视为永久损失。"
 }

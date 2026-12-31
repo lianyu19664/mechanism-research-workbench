@@ -1,19 +1,19 @@
 {
   "schema": "claim/2",
-  "claim": "ROLL-END@1",
+  "claim": "ROLL-END@2",
   "root": "ROOT-ROLL",
   "previous": null,
   "origin": "SOURCE",
-  "decision": "两名持有人等额锁仓。中途追加奖励后，甲在原第 7 天到期时取回本金并领取，奖励一定不少于未追加时吗？等到新奖励期末再取回能领多少？",
+  "decision": "两名持有人等额锁仓。任意合法正额追加奖励后，甲在原第 7 天取回本金并领取时的奖励都至少与未追加时相同吗？",
   "economic_endpoint": {
     "actor": "LockerA",
     "asset": "RewardToken",
     "event": "WalletCredit",
-    "usability": "LEDGER_ONLY",
     "horizon": "OriginalDay7",
     "comparator": "SameDayNoTopup",
-    "minimum_effect": "1",
-    "unit": "RewardUnit"
+    "unit": "RewardUnit",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
   },
   "primary_anchor": {
     "source_id": "ROLL01",
@@ -24,12 +24,12 @@
     "kind": "CODE"
   },
   "sources_digest": "1c2df65f8c60a13e8ed7e237d97d987650992eda7b10797385fb365ff578c5f5",
-  "model_digest": "a6a099822569e28cc38e344dd60ad2aedd58155585cbef191f1001e444592757",
-  "domain_digest": "94b8249eb5a948a815016192185870776736ad4e9b895c53244a5c484384fa6c",
-  "typed_ir_digest": "6ea3eb099fb6911f174aea3759f5f8978aea46a4a3f1fcfaa8bd6b53cec8353e",
-  "quantifier_digest": "4099f583d745b78852c32a44e52c106357e6cf6af179b4a58798f3b7f8f6f3cb",
-  "visibility_digest": "f5292719922440a4936a781db56103440b0379d82d85045fdca2d06b0650708e",
-  "unit_clock_digest": "dc4dac8a5a12455fbfc032b1fe910e859fc38dea42768381943dd83c20d68530",
+  "model_digest": "a9edd1bf69b568d300eb41ac258da2daefb7159753f92c374a85abb70242cabf",
+  "domain_digest": "67a9a1a413d61c804259a652425b0e01110ede6c6a841dbcca67cc14d375ea43",
+  "typed_ir_digest": "bb6616fc63ad4f5657d9927d5dbb0a247193187f93c5ca685496f98f8d6ab9bd",
+  "quantifier_digest": "56ba92edd11f30751bed0bf63211004e1ff9dcc0f55fbe5e8910c5aaa849d9b7",
+  "visibility_digest": "f177c43370498e0bc42fb60c102a3e1bea37b4b36a64491ab13bcd5866e218df",
+  "unit_clock_digest": "ef50619415917d3232296968298f0d82cc9288e8574980530208913785af56c9",
   "step": "Rollover.step",
   "entry": "Rollover.admissible",
   "target": "Rollover.noDrop",
@@ -38,74 +38,88 @@
   "assumptions": [
     {
       "id": "S1",
-      "predicate": "Rollover.SCOPE1",
+      "statement": "T=2800W. At T, C owns the locker and approves one non-cvxCrv, unboosted reward token for its own distribution. A locks 100P at T, B locks 100P at T+W. Their maturities are E=T+17W and E+W.",
+      "lean": [],
+      "scope_note": "初始锁仓时间、治理权限与代币批准是合成夹具设定。模型从两人等额锁定后的奖励分配开始。",
       "class_id": "SCOPE",
       "known_by": "INIT",
-      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s",
       "joint_branch": "JOINT"
     },
     {
       "id": "S2",
-      "predicate": "Rollover.SCOPE2",
+      "statement": "C seeds 196U and funds 98U at O=T+16W. Decode [t,s] by s=8m+k, t in 1..6, m in 0..3, k in 0..7. C adds 14k U at O+tD iff k>0. A zero control omits the call.",
+      "lean": [
+        "Rollover.grid",
+        "Rollover.rate",
+        "Rollover.first",
+        "Rollover.step"
+      ],
+      "scope_note": "按时间和追加量编码第七天奖励，零追加保留原速率。",
       "class_id": "SCOPE",
       "known_by": "INIT",
-      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s",
       "joint_branch": "JOINT"
     },
     {
       "id": "S3",
-      "predicate": "Rollover.SCOPE3",
+      "statement": "A attempts to withdraw at E−1 second. The whole call must revert. At E, A withdraws (m=0), leaves the expired position (1), relocks (2), or withdraws then locks afresh in a separate call in the same second (3). A then collects.",
+      "lean": [
+        "Rollover.canExit",
+        "Rollover.step"
+      ],
+      "scope_note": "记录提前退出资格与到期时的四种处理结果，不验证外部合约回滚。",
       "class_id": "SCOPE",
       "known_by": "INIT",
-      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s",
       "joint_branch": "JOINT"
     },
     {
       "id": "S4",
-      "predicate": "Rollover.SCOPE4",
+      "statement": "Read H from periodFinish. H=E for k=0 and H=E+tD otherwise. At H, A first withdraws only in mode 1, then A and B collect in order. When H=E this occurs after the first collection in the same second. B never withdraws.",
+      "lean": [
+        "Rollover.finish",
+        "Rollover.tail",
+        "Rollover.amount"
+      ],
+      "scope_note": "仅计至实际期末，领取顺序与同秒可执行性由夹具给定。",
       "class_id": "SCOPE",
       "known_by": "INIT",
-      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s",
       "joint_branch": "JOINT"
     },
     {
       "id": "S5",
-      "predicate": "Rollover.SCOPE5",
+      "statement": "At H, mode 2 leaves 100P locked until E+16W and mode 3 until E+17W. Their reward receipts are not cash for principal. No later activity enters the endpoint.",
+      "lean": [
+        "Rollover.term",
+        "Rollover.principal",
+        "Rollover.carry"
+      ],
+      "scope_note": "区分期末本金可取状态与续锁时间，奖励不代替锁定本金。",
       "class_id": "SCOPE",
       "known_by": "INIT",
-      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s",
       "joint_branch": "JOINT"
     },
     {
       "id": "E1",
-      "predicate": "Rollover.EXTERNAL1",
+      "statement": "Two fee-free 18-decimal mock ledgers and a liquid, non-yielding proxy. Only the principal mock is installed at the original stakingToken address. Token balances and approvals cover the full calls. No transfer taxes, boost payments or kick fees.",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。Two fee-free 18-decimal mock ledgers and a liquid, non-yielding proxy. Only the principal mock is installed at the original stakingToken address. Token balances and approvals cover the full calls. No transfer taxes, boost payments or kick fees.",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
-      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s",
       "joint_branch": "JOINT"
     },
     {
       "id": "E2",
-      "predicate": "Rollover.EXTERNAL2",
+      "statement": "A, B and C are distinct actors. C funds both deposits. A has no claim on C’s remaining funds. No other locker, reward token, notification, shutdown, administrative change or third-party processing occurs after setup.",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。A, B and C are distinct actors. C funds both deposits. A has no claim on C’s remaining funds. No other locker, reward token, notification, shutdown, administrative change or third-party processing occurs after setup.",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
-      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
-      "joint_branch": "JOINT"
-    },
-    {
-      "id": "E3",
-      "predicate": "Rollover.EXTERNAL3",
-      "class_id": "EXTERNAL",
-      "known_by": "EXOGENOUS",
-      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
-      "joint_branch": "JOINT"
-    },
-    {
-      "id": "E4",
-      "predicate": "Rollover.EXTERNAL4",
-      "class_id": "EXTERNAL",
-      "known_by": "EXOGENOUS",
-      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s, price=10^-4 quote/U",
+      "unit": "D=86400s, W=7D, P=10^18 atoms, U=D*10^12 atoms, rate=10^12 atoms/s",
       "joint_branch": "JOINT"
     }
   ],
@@ -113,8 +127,7 @@
     "JOINT",
     "NORMAL",
     "BOUNDARY",
-    "SEQUENCE",
-    "REVERT"
+    "CONTROL"
   ],
   "joint_witnesses": [
     "Task.admit"
@@ -123,14 +136,14 @@
   "transfer": "UNRELATED",
   "transfer_cert": null,
   "deployment_attestation": null,
-  "cost_ledger_digest": "da75f71c81a1dcac7da976e277dd1439d2eb18d8b55661141c2af8b4bed7822f",
-  "payoff_bridge_digest": "bc77e99e24ee56952e7748e2f590fd7526c2418a6af43156a4b9492e0c583170",
+  "cost_ledger_digest": "ee9c570ddb9730b7eac10082d2109321cb61e40486a9c541c1400e8f42161128",
+  "payoff_bridge_digest": "7ea65f58e26bc7a41b3c7d5a3c029a98aac7d0afe9e8da6912e05120b1438593",
   "budget": {
     "root": "ROOT-ROLL",
     "cap_tokens": 120000,
     "cap_cpu_s": 21600,
     "wall_s": 32400,
     "deadline": "2027-01-15T00:00:00Z",
-    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
   }
 }

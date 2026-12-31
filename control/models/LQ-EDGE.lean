@@ -15,10 +15,6 @@ def exitOK (d z : Nat) : Prop := 0 < z ∧ z ≤ d/2 ∧ dustOK d z ∧ healthy 
 def least (d z : Nat) : Prop :=
   initial d ∧ exitOK d z ∧ ∀ w : Nat, exitOK d w → z ≤ w
 def penalty (d z : Nat) := 8*(d/2+z)
-def monotoneLoss : Prop :=
-  ∀ d e z w : Nat, d < e → least d z → least e w → penalty d z ≤ penalty e w
-def failure : Prop :=
-  ∃ d e z w : Nat, d < e ∧ least d z ∧ least e w ∧ penalty e w < penalty d z
 def step (d z : Nat) : List Nat :=
   if d/2 < z then [2,0,0,0,0,0] else
   if dustOK d z then [0,d/2,debt d z,collateral d z,if healthy d z then 1 else 0,penalty d z]
@@ -34,4 +30,17 @@ def Liquidation.edgeLaw : Prop :=
   (∀ d e z w : Nat, d < e → Liquidation.least d z → Liquidation.least e w → Liquidation.penalty d z ≤ Liquidation.penalty e w + 7984 ∧ (Liquidation.penalty d z = Liquidation.penalty e w + 7984 ↔ d = 3110 ∧ e = 3112)) ∧
   (Liquidation.least 3110 1555 ∧ Liquidation.least 3112 556 ∧ Liquidation.penalty 3110 1555 = 24880 ∧ Liquidation.penalty 3112 556 = 16896)
 
-def Liquidation.edgeLawFailure : Prop := ¬ Liquidation.edgeLaw
+namespace Liquidation
+
+def edgeLawFailure : Prop :=
+  (∃ d z : Nat, ¬ (least d z ↔
+    initial d ∧ z = (if d < 3112 then d / 2 else (5 * d + 27) / 28))) ∨
+  (∃ d e z w : Nat, d < e ∧ least d z ∧ least e w ∧
+    ¬ (penalty e w < penalty d z ↔ d < 3112 ∧ 3112 ≤ e ∧ 19 * e + 28 ≤ 28 * d)) ∨
+  (∃ d e z w : Nat, d < e ∧ least d z ∧ least e w ∧
+    (penalty e w + 7984 < penalty d z ∨
+      ¬ (penalty d z = penalty e w + 7984 ↔ d = 3110 ∧ e = 3112))) ∨
+  ¬ (least 3110 1555 ∧ least 3112 556 ∧
+      penalty 3110 1555 = 24880 ∧ penalty 3112 556 = 16896)
+
+end Liquidation

@@ -16,7 +16,7 @@ ACTIVE = {"QUEUED", "RUNNING", "PENDING"}
 SOLVED = {"PROVED", "REFUTED"}
 GOALS = {"PROVE": "PROVED", "REFUTE": "REFUTED"}
 CAT_FIELDS = ("root", "live", "goal", "parent", "requires", "relation",
-              "formalizes", "lead_digest", "spec_digest")
+              "formalizes", "lead_digest", "spec_digest", "route_digest")
 
 
 def unique(rows, key):
@@ -51,6 +51,46 @@ def _catalog(state, index):
             local[c].get(k) != public[c].get(k) for c in local for k in CAT_FIELDS)):
         raise ValueError("index differs from public catalog")
     return local
+
+
+def eligible_claims(state, policy, index=None):
+    """Mirror the Worker's version-bound value gate for new tasks.
+
+    A legacy snapshot without grades can still be read. A supplied local
+    assessment must agree with every public assessment, including its pin.
+    """
+    live = {c: spec.get("spec_digest") for c, spec in policy.items() if spec.get("live") is True}
+    mode = state.get("assessment_mode")
+    if mode not in (None, "LEGACY", "ACTIVE"):
+        raise ValueError("invalid assessment mode")
+    public = state.get("assessments")
+    if mode == "LEGACY" and public == []:
+        public = None
+    if (mode == "ACTIVE" and public is None) or (mode == "LEGACY" and public is not None):
+        raise ValueError("inconsistent assessment mode")
+    local = (index or {}).get("assessments")
+    if (public is None and mode != "LEGACY" and "assessments" in state or
+            local is None and "assessments" in (index or {})):
+        raise ValueError("null assessments")
+    rows = None
+    for source in (public, local):
+        if source is None:
+            continue
+        if not isinstance(source, list) or not all(isinstance(r, dict) for r in source):
+            raise ValueError("invalid assessments")
+        grades = unique(source, "claim")
+        if grades.keys() != live.keys() or (rows is not None and grades != rows):
+            raise ValueError("assessment coverage or catalog mismatch")
+        for c, row in grades.items():
+            if (set(row) != {"claim", "grade", "question", "group", "reason", "spec_digest"}
+                    or not isinstance(live[c], str) or not re.fullmatch(r"[0-9a-f]{64}", live[c])
+                    or row["spec_digest"] != live[c]
+                    or row["grade"] not in ("KEEP", "MERGE", "REDESIGN", "DROP")
+                    or any(not isinstance(row[k], str) or not row[k].strip()
+                           for k in ("group", "question", "reason"))):
+                raise ValueError("invalid assessment " + c)
+        rows = grades
+    return set(live) if rows is None else {c for c, r in rows.items() if r["grade"] == "KEEP"}
 
 
 def _carry(previous, denied, state, history, nodes):
@@ -107,6 +147,7 @@ def plan(state, index=None, *, ceilings=None, now=None, window=None, baseline=No
     if ceilings is not None and not isinstance(ceilings, dict):
         raise ValueError("ceilings must be a map")
     policy = _catalog(state, index)
+    eligible = eligible_claims(state, policy, index)
     nodes = unique(state["nodes"], "id")
     queue = unique(state["queue"], "claim")
     budgets = unique(state["budgets"], "root")
@@ -259,8 +300,8 @@ def plan(state, index=None, *, ceilings=None, now=None, window=None, baseline=No
         if not spec or spec.get("live") is not True:
             deferred[c] = ["NOT_LIVE"]
             continue
-        if phase == 1 and c != "ST":
-            reasons.append("WAVE_LOCK")
+        if c not in eligible and p != "REPLAY":
+            reasons.append("VALUE_BLOCKED")
         if root != spec["root"] or not b:
             deferred[c] = ["ROOT_MISMATCH"]
             continue
@@ -368,7 +409,7 @@ def plan(state, index=None, *, ceilings=None, now=None, window=None, baseline=No
             then = [{"claim": c, "phase": policy[c]["goal"]}]
         else:
             then = [{"claim": child, "phase": "ADMIT"} for child, spec in sorted(policy.items())
-                    if p in GOALS and spec.get("live") and spec.get("parent") == c
+                    if p in GOALS and child in eligible and spec.get("parent") == c
                     and spec.get("requires") == GOALS[p] and ordinary_link(spec)
                     and queue.get(child, {}).get("state") == "DEPENDENCY"]
         if then:

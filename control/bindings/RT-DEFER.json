@@ -49,7 +49,7 @@
     "feasible"
   ],
   "controls": [
-    "exact parent mandatory witness order, original forced sale comparison at 350 and 351, B at and over capacity",
+    "exact baseline mandatory witness order, original forced sale comparison at 350 and 351, B at and over capacity",
     "all legal endpoint splits for q=350,351, plus x=199,200,201 around the unique mandatory optimum",
     "no sale, inactive leg fees, zero outside option, exact fee and one net atom",
     "A-only q=199,200,201,234,235,236 and q=263,264,292,293 around the discrete bounds",

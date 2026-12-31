@@ -1,13 +1,13 @@
 {
   "schema": "route/2",
   "id": "DIRECT-RP-BURN",
-  "parent": "RP-BURN@1",
-  "parent_digest": "4cc013b1a87652011b5576e0b158f7a6fb6df4bdbb82433a47290db8b187fde6",
+  "parent": "RP-BURN@2",
+  "parent_digest": "8a9de6c84a3fbe9c0f60c61f1278481bbdf2eec96dd5bc796db697918c00f32c",
   "mode": "DIRECT",
   "edges": [],
   "compose": null,
   "coverage": null,
-  "obligation_digest": "19d64f3b020ada3104cd98d6cc8ebdee60dd75d6b10d26879224c6acbadd1b61",
+  "obligation_digest": "2fa551c7c85875946ecccb3413e0333bd2225f84e6825aa79153da1db418178d",
   "rank_before": [
     5,
     2,
@@ -16,5 +16,5 @@
   ],
   "rank_worst_after": null,
   "gain_artifact": null,
-  "scope_digest": "d3805ab1222fb46acee12811d6e62f2a47d270eb6500c694437c19c46c749e9d"
+  "scope_digest": "0bbd0af018623d3244b66c5a9a2a436ad38c147e1df0a4bfa6f1479119f59966"
 }

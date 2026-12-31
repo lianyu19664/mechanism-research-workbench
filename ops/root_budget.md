@@ -1,17 +1,19 @@
 # 有限根预算和批次选择
 
-`ops/root_budget.py` 依赖同目录的 `planner.py`、`submit.py` 和 Python 标准库。控制端在 `Queue.run` 之前调用 `prepare`。模块通过传入的控制通道只读取排序，在专属目录维护一次本地检查点。派发、跟踪、候选分支验证和云端核销由控制端负责。每个调度域共用一个检查点。
+`ops/root_budget.py` 依赖同目录的 `planner.py`、`submit.py`、`control/submission.py` 和 Python 标准库。控制端在 `Queue.run` 之前调用 `prepare`。模块通过传入的控制通道只读取排序，在专属目录维护一次本地检查点。派发、跟踪、候选分支验证和云端核销由控制端负责。每个调度域共用一个检查点。
 
 ## 接入
 
-控制端传入刚取得的 `/api/state` 快照，优先使用 `?archive=1` 的完整历史。主分支基线需独立固定。候选文件夹内必须有 `Model.lean`、`Admission.lean`、`Proof.lean`。`vectors.json`、`audits.json` 和 `proposal.json` 均可省略。两个阶段均按实际提交的文件字节总数计价。示例以同一份完整材料覆盖两个阶段和两次尝试，实际可按阶段和尝试分别报价。
+控制端传入刚取得的 `/api/state` 快照，优先使用 `?archive=1` 的完整历史。主分支基线需独立固定。候选文件夹按阶段独立打包。准入（`ADMIT`）仅提交 `Model.lean` 和 `Admission.lean` 两份 Lean 文件，严禁附带 `Proof.lean`。求解（`PROVE`、`REFUTE`）和重放（`REPLAY`）必须再提交 `Proof.lean`。`vectors.json`、`audits.json` 和 `proposal.json` 均可省略。两个阶段均按实际提交的文件字节总数计价。准入时为尚未生成的求解材料预留估计费用。进入求解阶段后按实际材料重新报价。提交工具 `submit.push(..., phase=phase)` 与计价工具均要求显式指定阶段。
 
 ```python
 from ops.root_budget import measure, prepare
 
-info = measure(folder, allowance)
+info = measure(folder, allowance, phase=phase)
 v = info["token_ceiling"]
-quotes = {claim: {"ADMIT": [v, v], goal: [v, v]}}
+quotes = {claim: {phase: [v, v]}}
+if phase == "ADMIT":
+    quotes[claim][goal] = [v, v]  # 求解阶段的暂估
 descriptors = [dict(claim=claim, phase=phase, attempt=attempt,
                     branch=branch, head=head, baseline=baseline, **info)]
 batch = prepare(queue, journal, state, quotes, descriptors, baseline=baseline)

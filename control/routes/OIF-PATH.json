@@ -1,8 +1,8 @@
 {
   "schema": "route/2",
   "id": "COMPOSE-OIF-PATH",
-  "parent": "OIF-PATH@1",
-  "parent_digest": "5f8f3218a27e69a6b63d3ceae4389b453e461855a983863976541ab9486c57d5",
+  "parent": "OIF-PATH@2",
+  "parent_digest": "1b6af66f461120303032eb2a5d75154595852333d3a4a0aa564d7a5fa3641707",
   "mode": "COMPOSE",
   "edges": [
     {
@@ -54,5 +54,5 @@
     0
   ],
   "gain_artifact": "a17780a32d4237c991adfebfcb30c9b7760c29014df35951dba88ea22c99f9e3",
-  "scope_digest": "04bf1dd6feb23aa9101b61a6f7bc1403a9b94106f872ee0e4bdaf7e4035b265c"
+  "scope_digest": "1c249233ab2693adeedc48269c023b05d4ea6f5b9bd718a9e92cbe8d37e9d456"
 }

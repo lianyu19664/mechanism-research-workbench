@@ -42,23 +42,49 @@ def closure(roots, packages):
     return selected
 
 
-def environment(profile):
+def module_list(names):
+    """Validate an ordered, concrete list, never a glob or a Lake argument."""
+    require(isinstance(names, list) and 1 <= len(names) <= 64 and
+            all(isinstance(m, str) and len(m) <= 256 and re.fullmatch(MODULE, m)
+                and m.split('.')[0] not in RESERVED for m in names) and
+            len(names) == len(set(names)), 'UNLOCKED_IMPORT')
+    return list(names)
+
+
+def selected_imports(options, requested):
+    if set(options) == {'roots', 'imports'}:
+        require(requested is None, 'UNLOCKED_IMPORT')
+        return module_list(options['imports'])
+    require(set(options) == {'roots', 'prefixes'}, 'DEPENDENCY_PROFILE')
+    prefixes = module_list(options['prefixes'])
+    require(all(p.startswith(('Mathlib.', 'Batteries.')) for p in prefixes), 'DEPENDENCY_PROFILE')
+    imports = module_list(requested)
+    # A complete dot-separated component must match. DataX is not under Data.
+    require(all(any(m == p or m.startswith(p + '.') for p in prefixes) for m in imports),
+            'UNLOCKED_IMPORT')
+    return imports
+
+
+def environment(profile, lean_imports=None):
     """Canonical Lean inputs shared by the catalog and the build."""
     policy = load(C/'policy.json')
     version = (ROOT/'lean-toolchain').read_text().strip()
     require(version == policy['toolchain'], 'LEAN_TOOLCHAIN')
     roots, imports, packages = [], [], {}
-    if profile is not None:
+    if profile is None:
+        require(lean_imports is None, 'UNLOCKED_IMPORT')
+    else:
         registry = load(LOCK)
         require(set(registry) == {'toolchain', 'profiles', 'packages'} and
-                registry['toolchain'] == version and profile in registry['profiles'], 'DEPENDENCY_PROFILE')
+                registry['toolchain'] == version and isinstance(profile, str) and
+                profile in registry['profiles'], 'DEPENDENCY_PROFILE')
         options = registry['profiles'][profile]
-        roots, imports = options['roots'], options['imports']
-        require(set(options) == {'roots', 'imports'} and
-                all(isinstance(v, list) and v and len(v) == len(set(v)) for v in (roots, imports)) and
-                all(re.fullmatch(MODULE, m) and m.split('.')[0] not in RESERVED for m in imports),
-                'UNLOCKED_IMPORT')
+        imports = selected_imports(options, lean_imports)
+        roots = options['roots']
+        require(isinstance(roots, list) and roots and all(isinstance(r, str) for r in roots)
+                and len(roots) == len(set(roots)), 'DEPENDENCY_PROFILE')
         packages = closure(roots, registry['packages'])
+        require(all(m.split('.')[0].lower() in packages for m in imports), 'DEPENDENCY_PROFILE')
 
     lakefile = (C/'toolchain/lakefile.toml').read_text()
     entries = []
@@ -97,7 +123,7 @@ def for_job(job):
     model = job['parts']['Model.lean']
     require(h(path.read_bytes()) == claim['spec_digest'] and
             h(model.encode()) == spec['model_digest'], 'MODEL_HASH')
-    env = environment(spec.get('lean_profile'))
+    env = environment(spec.get('lean_profile'), spec.get('lean_imports'))
     digest = h(env) if env['packages'] else None
     require(digest == spec.get('lean_lock') == claim.get('lean_lock'), 'DEPENDENCY_LOCK')
     model_imports(model, env)
@@ -167,4 +193,10 @@ def materialize(env, cache, project):
         overrides.append(dict(name=name, scope=pin['scope'], configFile=pin['configFile'],
                               manifestFile='lake-manifest.json', inherited=name not in env['roots'],
                               type='path', dir=path, copy=False))
+    # Reject typos before requesting a cache or starting compilation, even if
+    # a file with the same name happens to exist in a local search path.
+    for module in env['imports']:
+        package = module.split('.')[0].lower()
+        path = project/'.lake/packages'/package/(module.replace('.', '/')+'.lean')
+        require(path.is_file(), 'MISSING_PINNED_MODULE')
     (project/'.lake/package-overrides.json').write_bytes(canon({'version':'1.3.0','packages':overrides}))

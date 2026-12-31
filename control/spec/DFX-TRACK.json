@@ -1,6 +1,6 @@
 {
   "schema": "claim/2",
-  "claim": "DFX-TRACK@1",
+  "claim": "DFX-TRACK@2",
   "root": "ROOT-DRBFX",
   "previous": null,
   "origin": "SOURCE",
@@ -9,11 +9,11 @@
     "actor": "CertificateIssuer",
     "asset": "USDC",
     "event": "ExcessReserve",
-    "usability": "LEDGER_ONLY",
     "horizon": "AfterConversion",
     "comparator": "OneVariableBalance",
-    "minimum_effect": "1",
-    "unit": "USDCOver41"
+    "unit": "USDCOver41",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
   },
   "primary_anchor": {
     "source_id": "DFX01",
@@ -28,7 +28,7 @@
   "domain_digest": "0f5904a07142bb542c3fbad31710bec214ff1ad92b2c182f7188f40cdb376275",
   "typed_ir_digest": "8ba51cb56016b930f3affdd712fb46efb2ba8266ed4dc187432bffc347b44c87",
   "quantifier_digest": "5b65e2802b5a18f916855dbf3d41a847a3f3b20cb252f86263a35911c19834ea",
-  "visibility_digest": "7821c3bc9d1cafa70733dd1ced2c9bd37fbe8db27d8591de6aa2c1a7233711e4",
+  "visibility_digest": "3a95bd328535276687957b313391814cce4b9da9bc840730f0474d59d986f752",
   "unit_clock_digest": "134ad31f1e0bd5739aa666c3e477f06eb19e39726855da0a7344e8afc2ddcf62",
   "step": "Dfx.step",
   "entry": "Dfx.admissible",
@@ -38,7 +38,13 @@
   "assumptions": [
     {
       "id": "S1",
-      "predicate": "Dfx.SCOPE1",
+      "statement": "自 2026 年 8 月 1 日后同一期限。S 为 UTC 07:30 至 08:00 的共同指数时间均价。两类实值期权在各自产品内按行权价转到期期货并结清。忽略内部顺序仅限毛终值，不将不同产品互相冲仓。",
+      "lean": [
+        "Dfx.cash",
+        "Dfx.coin",
+        "Dfx.four"
+      ],
+      "scope_note": "只计两种期权在共同结算值下的毛余额，日历及指数采样为外部约定。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
@@ -46,7 +52,13 @@
     },
     {
       "id": "S2",
-      "predicate": "Dfx.SCOPE2",
+      "statement": "模型中每个 (s,k) 选定正分母 d、USDC 分子 a 和 BTC 分子 b。两币余额为 a/(2kd) 和 b/(10d)。同一 S 下对所有 P 只用同一条直线。替代规则甚至可区分同一有理数的不同编码，下界仍成立。",
+      "lean": [
+        "Dfx.valid",
+        "Dfx.funded",
+        "Dfx.value"
+      ],
+      "scope_note": "一条余额直线绑定同一对 s、k，分母为正，覆盖全部允许换币价格。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
@@ -54,7 +66,12 @@
     },
     {
       "id": "S3",
-      "predicate": "Dfx.SCOPE3",
+      "statement": "固定 USDC 或固定 BTC 时，另一种余额可为任意非负有理函数值。其最优规则不承诺能靠实际挂牌行权价及交易格点实现。双币上界使用明确四腿和初始 USDC 现金。",
+      "lean": [
+        "Dfx.compatible",
+        "Dfx.choice"
+      ],
+      "scope_note": "比较固定一种余额的放宽类与双币四腿构造，不推出放宽类可交易。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
@@ -62,7 +79,11 @@
     },
     {
       "id": "S4",
-      "predicate": "Dfx.SCOPE4",
+      "statement": "参考输入为 s=500..1600、p=16s..25s，k=1。两线性腿和 cash、due 除以 2 得 USDC。两反向腿和 coin 除以 10s 得 BTC。value 与 excess 除以 2s、fixedCashExcess 除以 82s、fixedCoinExcess 除以 2 得 USDC。",
+      "lean": [
+        "Dfx.step"
+      ],
+      "scope_note": "合成输入编码及各列比例仅供观测，通用声明采用正分母。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
@@ -70,7 +91,9 @@
     },
     {
       "id": "E1",
-      "predicate": "Dfx.EXTERNAL1",
+      "statement": "假设双方权限、挂牌、额度和成交已满足，同期两档均可按指定份数在定价前锁定并持至交割。全程无强平，发行人另备保证金及任何转仓、净额和到账间隙的资金。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。假设双方权限、挂牌、额度和成交已满足，同期两档均可按指定份数在定价前锁定并持至交割。全程无强平，发行人另备保证金及任何转仓、净额和到账间隙的资金。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
@@ -78,7 +101,9 @@
     },
     {
       "id": "E2",
-      "predicate": "Dfx.EXTERNAL2",
+      "statement": "发行人用独立资金承担净权利金、交易费、交割费与转移成本。若在同账扣款须先补回。此处只比划款账户毛资产，不核算成本、净利润、起始本金或实际保证金。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。发行人用独立资金承担净权利金、交易费、交割费与转移成本。若在同账扣款须先补回。此处只比划款账户毛资产，不核算成本、净利润、起始本金或实际保证金。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
@@ -86,7 +111,9 @@
     },
     {
       "id": "E3",
-      "predicate": "Dfx.EXTERNAL3",
+      "statement": "所有币种结算完成并可用后才统一换币。无中途再投资或再平衡。假设外部买方以净价 P 按需足量承接，无舍入或到账风险。对应压力区间由合同指定，指数挂钩不保证可按 S 变现。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。所有币种结算完成并可用后才统一换币。无中途再投资或再平衡。假设外部买方以净价 P 按需足量承接，无舍入或到账风险。对应压力区间由合同指定，指数挂钩不保证可按 S 变现。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "S、P 为每 BTC 的 USDC，s、k、p 是正整数。界值单位 1/41 USDC，测试列缩放见范围。",
@@ -97,7 +124,6 @@
     "JOINT",
     "NORMAL",
     "BOUNDARY",
-    "SEQUENCE",
     "CONTROL"
   ],
   "joint_witnesses": [
@@ -107,7 +133,7 @@
   "transfer": "UNRELATED",
   "transfer_cert": null,
   "deployment_attestation": null,
-  "cost_ledger_digest": "98e754bc78e9a2f99a709955f4257192b0ff227a1900d16f4ecde3f6236ac1f6",
+  "cost_ledger_digest": "75d471826c499449db5a450b3257d7dc141727acac9c8eab105824188a68b01d",
   "payoff_bridge_digest": "610adea6e4643e0b3d6a533ec17f58112f25da1821e8854ef99cece296006ae6",
   "budget": {
     "root": "ROOT-DRBFX",
@@ -115,6 +141,6 @@
     "cap_cpu_s": 21600,
     "wall_s": 32400,
     "deadline": "2027-01-15T00:00:00Z",
-    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
   }
 }

@@ -347,7 +347,7 @@ def audit_sources(dom, src, raw):
     path = root/'rp-imports.json'
     lock = load(path)
     require(h(path.read_bytes()) == raw['registryDigest'] and lock['family'] == 'RP'
-            and lock['claim'] == 'RP-BURN' and lock['formalizes'] == 'RP-SWEEP'
+            and lock['claim'] == 'RP-BURN'
             and lock['solc'] == 'solc' and lock['version'] == '0.7.6'
             and raw['compiler'].startswith('0.7.6+'), 'RP_LOCK')
     compiled = lock['sources']

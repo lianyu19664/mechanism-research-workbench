@@ -1,19 +1,19 @@
 {
   "schema": "claim/2",
-  "claim": "RT-DEFER@1",
+  "claim": "RT-DEFER@2",
   "root": "ROOT-RT",
-  "previous": "RT-FEES@1",
-  "origin": "REVISION",
+  "previous": null,
+  "origin": "SOURCE",
   "decision": "持有 351 单位，第二条卖出路径最多接收 350。余货有独立净估值，留货另付一次固定费用。一次决策中哪些卖出数量和分配最优，何时强制全部卖出不会损失价值？",
   "economic_endpoint": {
     "actor": "Seller",
     "asset": "Quote",
     "event": "InventoryAdjustedValue",
-    "usability": "LEDGER_ONLY",
     "horizon": "oneWindow",
     "comparator": "ForcedLiquidation",
-    "minimum_effect": "1",
-    "unit": "subunits"
+    "unit": "subunits",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
   },
   "primary_anchor": {
     "source_id": "RT02",
@@ -24,11 +24,11 @@
     "kind": "CODE"
   },
   "sources_digest": "34912465bda264436d2407ef34305d8db27c9353d752eda18c6db98830287967",
-  "model_digest": "44b7cbb9b9c1c45b0756aa784707d8e188573631e40fd214a917bce9e34746be",
-  "domain_digest": "dfaf0a2269faf9813070c44f629a5f1d6916f0b2860e88d9895783623474ad6b",
-  "typed_ir_digest": "1987f1b0610d11ed08ba172abd099e408f2d47907e0fb019845b457c72673399",
+  "model_digest": "11bb31d83037a27fd9b4a850941e0e4850ef6fcaa04711c3e3d13ba32d82dd7a",
+  "domain_digest": "0262ae821894a0e30125e5133091e68fb2381a68e05162072b08084625b46de0",
+  "typed_ir_digest": "fb546ee03145bf6a296df56b1373612c11f671382d2e1b2fba2276f6aa960900",
   "quantifier_digest": "25c00ff50a48817098bdaff782f4faaaf2b776c21ef4a673f657e5ce745e84a1",
-  "visibility_digest": "e2f8ad9ab212bf0102921f3566cb0d8aab213f6e55f1c5e018576b71702e6b4c",
+  "visibility_digest": "a4420947a6412e8c1e9136e87d247dff4cd7023a8df434f1ab89b70e026d196f",
   "unit_clock_digest": "d1b9951781a7004dd3516cec30028601f28fee305aabffd3a557e7f49e024902",
   "step": "Routing.step",
   "entry": "Routing.feeAdmissible",
@@ -38,7 +38,11 @@
   "assumptions": [
     {
       "id": "S1",
-      "predicate": "Routing.SCOPE1",
+      "statement": "A reserves 997 and 1440, multiplier 997/1000, exact integer quote division, one unchanged pool state",
+      "lean": [
+        "Routing.gross"
+      ],
+      "scope_note": "按固定储备及千分之三交易费计算整数报价。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
@@ -46,7 +50,12 @@
     },
     {
       "id": "S2",
-      "predicate": "Routing.SCOPE2",
+      "statement": "integer inventory 351, choose one q then an allocation x, 351-q units retained or disposed of, including q=0",
+      "lean": [
+        "Routing.order",
+        "Routing.feasible"
+      ],
+      "scope_note": "总量最多 351，可零卖出，第二条路径最多 350。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
@@ -54,7 +63,13 @@
     },
     {
       "id": "S3",
-      "predicate": "Routing.SCOPE3",
+      "statement": "the original netAt at fee 45 floors each order's proceeds at zero, all optimum orders cover their actual active fees",
+      "lean": [
+        "Routing.netAt",
+        "Routing.feesAt",
+        "Routing.optimum"
+      ],
+      "scope_note": "使用自然数截断，最优分配的费用覆盖需要单独证明。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
@@ -62,7 +77,12 @@
     },
     {
       "id": "S4",
-      "predicate": "Routing.SCOPE4",
+      "statement": "credit in signed subunits = netAt(45,q,x)*d + (351-q)*v, subtract h exactly once for q < 351, no clipping of total value",
+      "lean": [
+        "Routing.credit",
+        "Routing.marked"
+      ],
+      "scope_note": "卖出净额与余货按同尺度计入有符号估值，留货只扣一次。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
@@ -70,7 +90,12 @@
     },
     {
       "id": "S5",
-      "predicate": "Routing.SCOPE5",
+      "statement": "q=351 with x=200 provides 336 in quote only, no residual credit, and is the benchmark for compulsory liquidation",
+      "lean": [
+        "Routing.choice",
+        "Routing.top"
+      ],
+      "scope_note": "全卖方案单独列为基准，最优性由全域上界和达到见证检验。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
@@ -78,7 +103,9 @@
     },
     {
       "id": "E1",
-      "predicate": "Routing.EXTERNAL1",
+      "statement": "B provides one quote atom per input up to 350 units, executed once, no other venues or repeat sales",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。B provides one quote atom per input up to 350 units, executed once, no other venues or repeat sales",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
@@ -86,7 +113,9 @@
     },
     {
       "id": "E2",
-      "predicate": "Routing.EXTERNAL2",
+      "statement": "fixed fees paid separately once per nonempty leg, A costs 45 and B costs 10 quote atoms",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。fixed fees paid separately once per nonempty leg, A costs 45 and B costs 10 quote atoms",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
@@ -94,7 +123,9 @@
     },
     {
       "id": "E3",
-      "predicate": "Routing.EXTERNAL3",
+      "statement": "one holder owns all 351 units before the decision, can cover the route fees and any carry cost, no new financing",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。one holder owns all 351 units before the decision, can cover the route fees and any carry cost, no new financing",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
@@ -102,7 +133,9 @@
     },
     {
       "id": "E4",
-      "predicate": "Routing.EXTERNAL4",
+      "statement": "before choosing q and x, seller knows the common signed net value v/d for each remaining unit and one charge h/d if any stock remains",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。before choosing q and x, seller knows the common signed net value v/d for each remaining unit and one charge h/d if any stock remains",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
@@ -110,7 +143,9 @@
     },
     {
       "id": "E5",
-      "predicate": "Routing.EXTERNAL5",
+      "statement": "remaining inventory has no quantity limit below 352, net value includes any loss from holding or disposal, no extra sale, interest or other residual flows",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。remaining inventory has no quantity limit below 352, net value includes any loss from holding or disposal, no extra sale, interest or other residual flows",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole input units, quote atoms, d subunits per atom for the external ledger",
@@ -121,7 +156,6 @@
     "JOINT",
     "NORMAL",
     "BOUNDARY",
-    "SEQUENCE",
     "CONTROL"
   ],
   "joint_witnesses": [
@@ -131,7 +165,7 @@
   "transfer": "UNRELATED",
   "transfer_cert": null,
   "deployment_attestation": null,
-  "cost_ledger_digest": "17d79db8d89c4300f5059cf840193b74d970087a71518feb63aa56d19f86839a",
+  "cost_ledger_digest": "f65922d6bbd512f35f55e2c0a94d1a093c13ee2cfd2af42df7c85a32fdafc15f",
   "payoff_bridge_digest": "5d9a77a1ca17d51553a8b03941add31e6cf6c417b286f34cf576a99960fc0914",
   "budget": {
     "root": "ROOT-RT",
@@ -139,6 +173,6 @@
     "cap_cpu_s": 21600,
     "wall_s": 32400,
     "deadline": "2027-01-15T00:00:00Z",
-    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
   }
 }

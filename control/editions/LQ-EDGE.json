@@ -1,7 +1,7 @@
 {
   "id": "LQ-EDGE",
   "title": "清算跳降的唯一极值",
-  "question": "在指定整美元网格中，最少恢复额的跳点及所有本金对的最大罚金降幅是多少？",
+  "question": "在 2000 至 3600 的偶数本金网格中，最少恢复额的跳点及所有本金对的最大罚金降幅是多少？",
   "headline": "3112 允许保留最低余债",
   "summary": "偶数本金低于 3112 必须在第二笔清债，达到 3112 后最少再付本金的 5/28 向上取整。3110 到 3112 的罚金从 248.80 降至 168.96，降幅 79.84 为唯一全域最大值。",
   "next": "把余额指数和逐步取整引入恢复判定。",
@@ -112,7 +112,65 @@
   "entry": "Liquidation.admissible",
   "negation": "Liquidation.edgeLawFailure",
   "engine": "evm",
-  "parent": "LQ",
-  "relation": "REVISION",
-  "requires": "REFUTED"
+  "root": "ROOT-LQ",
+  "assumption_links": {
+    "S1": {
+      "lean": [
+        "Liquidation.initial"
+      ],
+      "note": "限定 2000 至 3600 闭区间内的偶数本金。"
+    },
+    "S2": {
+      "lean": [
+        "Liquidation.initial",
+        "Liquidation.collateral"
+      ],
+      "note": "抵押量和价格冲击按比例缩放，后续不再模拟价格路径。"
+    },
+    "S3": {
+      "lean": [
+        "Liquidation.debt",
+        "Liquidation.collateral"
+      ],
+      "note": "首笔固定偿还一半，最大清算资格由外部规则提供。"
+    },
+    "S4": {
+      "lean": [
+        "Liquidation.exitOK",
+        "Liquidation.least"
+      ],
+      "note": "第二笔选择所有合法整额偿还中最小的恢复额。"
+    },
+    "S5": {
+      "lean": [
+        "Liquidation.dustOK"
+      ],
+      "note": "允许清偿完毕，剩余债务和抵押各自必须满足最低余额。"
+    },
+    "E1": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。single debt and collateral"
+    },
+    "E2": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。eligible liquidation"
+    },
+    "E3": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。constant unit prices after shock"
+    },
+    "E4": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。no fee split, fixed indices"
+    },
+    "E5": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。LTV=85%,LT=90%,bonus=8%"
+    },
+    "E6": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。exact scaled token conversions; no incidental indexed rounding"
+    }
+  },
+  "version": 2
 }

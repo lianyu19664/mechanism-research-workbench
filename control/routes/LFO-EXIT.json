@@ -1,8 +1,8 @@
 {
   "schema": "route/2",
   "id": "COMPOSE-LFO-EXIT",
-  "parent": "LFO-EXIT@1",
-  "parent_digest": "bf9a4f8205ea3fe34eb5ae02ce8b6fa7995f80a654c9e5bcb0ed39fe2becc1ee",
+  "parent": "LFO-EXIT@2",
+  "parent_digest": "c889894a0454df522974988159fb0c49bea1cfb83c995ca2ccc95173721c8562",
   "mode": "COMPOSE",
   "edges": [
     {

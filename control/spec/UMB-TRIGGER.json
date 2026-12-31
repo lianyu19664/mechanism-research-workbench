@@ -1,6 +1,6 @@
 {
   "schema": "claim/2",
-  "claim": "UMB-TRIGGER@1",
+  "claim": "UMB-TRIGGER@2",
   "root": "ROOT-UM-BUFFER",
   "previous": null,
   "origin": "SOURCE",
@@ -9,11 +9,11 @@
     "actor": "IsolatedLong",
     "asset": "USDT",
     "event": "RequiredTopUp",
-    "usability": "LEDGER_ONLY",
     "horizon": "FirstDanger",
     "comparator": "ProtectionDisabled",
-    "minimum_effect": "1",
-    "unit": "WholeUSDT"
+    "unit": "WholeUSDT",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
   },
   "primary_anchor": {
     "source_id": "UMB01",
@@ -28,7 +28,7 @@
   "domain_digest": "9d67813286ac414c321a1a5bac7dbbd27f1a7e4976d4d5a1f7427bde525f9757",
   "typed_ir_digest": "5c1a68e51cd276c3608ea91e5846a7a8adcf7c4c4a672ffed554b3bdde82e149",
   "quantifier_digest": "0f8f4518c14ca2a5f9f325df5b8a17886d0c2f2ddadc204173c59387fc014471",
-  "visibility_digest": "7f92cb650d0f49bc87e6117446986ea69f90b410a90190c9bd9a68995c2d46ff",
+  "visibility_digest": "d4eddcb415252da2c3d403fc3b984ab8977b7987385348d8ea277151378dd2d0",
   "unit_clock_digest": "6a8b02e3066839ee913f0f02968931682c3a2660a355acb30197d93c88f4b924",
   "step": "Umb.step",
   "entry": "Umb.admissible",
@@ -38,7 +38,14 @@
   "assumptions": [
     {
       "id": "S1",
-      "predicate": "Umb.SCOPE1",
+      "statement": "共同起点(M,L)=(9650,9650)，两条正常路径分别继以(9620,9650)、(9650,9620)，均安全。允许重复该点或回到起点。压力路径从共同起点之后开始。证明对自然数价格的扩大域成立，经济解读限于正价和给定档位可达的输入。",
+      "lean": [
+        "Umb.start",
+        "Umb.downM",
+        "Umb.downL",
+        "Umb.normal"
+      ],
+      "scope_note": "共同起点和两个单边偏移状态必须安全，压力路径不限定为样例。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
@@ -46,7 +53,13 @@
     },
     {
       "id": "S2",
-      "predicate": "Umb.SCOPE2",
+      "statement": "每份只能分配一次，触发价0表示持仓不动。扩大到任意正份数，包含不符合交易数量网格的拆分，给出下界。构造上界只用一张合格整仓单。全关和开保护的最高静默触发价分别为9619及9649。",
+      "lean": [
+        "Umb.assign",
+        "Umb.quiet",
+        "Umb.edge"
+      ],
+      "scope_note": "按份指派工作价和保护状态，要求三个正常状态均不触发。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
@@ -54,7 +67,13 @@
     },
     {
       "id": "S3",
-      "predicate": "Umb.SCOPE3",
+      "statement": "单轮所需整额为max(0,950050−99M)整除100。路径按未减仓的原仓计算至该单首次合格当轮，若无合格则至末轮。合格当轮不能挽救同一轮的触线。不能逐路径改用另一种工作价。",
+      "lean": [
+        "Umb.reserve",
+        "Umb.need",
+        "Umb.timely"
+      ],
+      "scope_note": "预存须覆盖至首次具备资格的当轮，之前不能按未来路径改选工作价。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
@@ -62,7 +81,12 @@
     },
     {
       "id": "S4",
-      "predicate": "Umb.SCOPE4",
+      "statement": "回放首轮输入m、tag，以M=m、L=tag模10000，均为9400至9700。j=tag整除10000，范围0至9。终轮两价在j<5时同为9500，其他为9550。j模5为0只用该路径，为1至3分别另并入首轮(9640,9640)、(9619,9650)、(9650,9619)的同终轮路径，为4则在原路径中间插入(9640,9640)。",
+      "lean": [
+        "Umb.sample",
+        "Umb.step"
+      ],
+      "scope_note": "两轮及插入中间状态的样例只限定回放，主目标覆盖任意有限路径族。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
@@ -70,7 +94,9 @@
     },
     {
       "id": "S5",
-      "predicate": "Umb.SCOPE5",
+      "statement": "共同历史与每轮均假设零资金费率，30个一秒基差样本各为0。取指数M、买一卖一M±1，最近成交L可发生在报价更新之前，中位数的前两项同为M。仅在指定检查点判断，不主张逐笔引擎事件顺序。",
+      "lean": [],
+      "scope_note": "指数、盘口、基差与采样历史通过夹具解释标记价，不验证引擎逐笔事件顺序。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
@@ -78,7 +104,9 @@
     },
     {
       "id": "E1",
-      "predicate": "Umb.EXTERNAL1",
+      "statement": "合成仓位以10000开仓，逐仓钱包500.50 USDT，维持率固定1%，速算扣除0。追加x已到账且未另挪用。无资金费、成交、自动追加、其他仓位或异常定价。危险轮定义为权益首次不高于维持额。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。合成仓位以10000开仓，逐仓钱包500.50 USDT，维持率固定1%，速算扣除0。追加x已到账且未另挪用。无资金费、成交、自动追加、其他仓位或异常定价。危险轮定义为权益首次不高于维持额。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
@@ -86,7 +114,9 @@
     },
     {
       "id": "E2",
-      "predicate": "Umb.EXTERNAL2",
+      "statement": "保护阈值假设为0.2%，差率假设为|M−L|/L。官方只约束引擎差率不超过阈值。L为最新成交价，M为标记价。整数触发价与两种整仓止损均假设合格。仓位、档位、差率分母、网格和观察轮均为合成条件。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。保护阈值假设为0.2%，差率假设为|M−L|/L。官方只约束引擎差率不超过阈值。L为最新成交价，M为标记价。整数触发价与两种整仓止损均假设合格。仓位、档位、差率分母、网格和观察轮均为合成条件。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
@@ -94,7 +124,9 @@
     },
     {
       "id": "E3",
-      "predicate": "Umb.EXTERNAL3",
+      "statement": "只计算规则判定的资格。被挡后下一轮重判。没有传单、成交、强平处理或资金可提现的假设。只减STOP按无保护计，STOP_MARKET可开关保护。全平标志只作独立整单，直接卖出或挂单视为起点即动，违反正常约束。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。只计算规则判定的资格。被挡后下一轮重判。没有传单、成交、强平处理或资金可提现的假设。只减STOP按无保护计，STOP_MARKET可开关保护。全平标志只作独立整单，直接卖出或挂单视为起点即动，违反正常约束。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "价格为整数USDT/BTC，仓量1 BTC，权益与维持额以0.01 USDT比较，追加额及差额按整USDT，时点按观察轮。",
@@ -105,7 +137,6 @@
     "JOINT",
     "NORMAL",
     "BOUNDARY",
-    "SEQUENCE",
     "CONTROL"
   ],
   "joint_witnesses": [
@@ -115,7 +146,7 @@
   "transfer": "UNRELATED",
   "transfer_cert": null,
   "deployment_attestation": null,
-  "cost_ledger_digest": "b45f97e8ef6208e1643beddfbb1dcc9b774e51c882d0ae0b04527c15bffc05b3",
+  "cost_ledger_digest": "9accab28e54cc12c5b7a81673cfa9a73f2db3481b8466a2fee43ea44d2243d9f",
   "payoff_bridge_digest": "4e904094ebf38bf562f16f28201279b4cb91317da536f6b8fafa6043c2822f21",
   "budget": {
     "root": "ROOT-UM-BUFFER",
@@ -123,6 +154,6 @@
     "cap_cpu_s": 21600,
     "wall_s": 32400,
     "deadline": "2027-01-15T00:00:00Z",
-    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
   }
 }

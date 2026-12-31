@@ -2,6 +2,7 @@
 
 Only public metadata is checked. This does not fetch GitHub files, replay a
 workflow, authenticate private signatures or establish a Lean conclusion.
+Use --index control/index.json to require an exact active catalog match.
 Exit 0 means a consistent complete public projection, 2 a preview, 1 an error.
 """
 import argparse
@@ -10,6 +11,11 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+
+if __package__:
+    from .planner import CAT_FIELDS, eligible_claims
+else:
+    from planner import CAT_FIELDS, eligible_claims
 
 REPO = "https://github.com/lianyu19664/mechanism-research-workbench"
 ROLES = {"R_MAP", "R_TRACE", "R_LOGIC", "D_CLOSE", "D_GAIN", "VALUE", "JUDGE"}
@@ -58,7 +64,7 @@ def expected_links(r):
     return links
 
 
-def check(doc):
+def check(doc, index=None, baseline=None):
     errors = []
     partial = []
     counts = doc["counts"]
@@ -123,6 +129,8 @@ def check(doc):
             require(parent and (parent["claim"], r["claim"]) in routes and
                     (not r["active"] or parent["active"]), "PARENT " + rid)
 
+    if baseline is not None:
+        require(doc.get("baseline") == baseline, "BASELINE_DRIFT")
     if not archive:
         partial.append("LEGACY_STATE_NO_TOTALS_OR_COMMIT_LINKS")
     elif not archive.get("full"):
@@ -161,6 +169,39 @@ def check(doc):
         require(set(keyed(doc["queue"], "claim")) == set(nodes), "QUEUE_COVERAGE")
         roots = keyed(doc["budgets"], "root")
         require(all(n["root"] in roots for n in doc["nodes"]), "BUDGET_COVERAGE")
+        if index is not None:
+            local = keyed(index["claims"], "id")
+            public = keyed(doc["catalog"], "id")
+            wanted = {(c.get("parent") or c.get("formalizes"), c["id"]): (
+                c.get("relation") if c.get("parent") else "FORMALIZES")
+                for c in local.values() if c.get("parent") or c.get("formalizes")}
+            require(bool(local) and local.keys() == nodes.keys() == public.keys(), "CATALOG_COVERAGE")
+            require(doc.get("assessment_mode") == "ACTIVE" and "assessments" in index
+                    and "assessments" in doc, "ASSESSMENTS")
+            require(eligible_claims(doc, local, index) == local.keys(), "ACTIVE_KEEP_ONLY")
+            require(roots.keys() == {c["root"] for c in local.values()}, "ORPHAN_BUDGET")
+            require(wanted == {(v["parent"], v["child"]): v["relation"] for v in doc["links"]},
+                    "CATALOG_LINKS")
+            for cid, claim in local.items():
+                n = nodes.get(cid, {})
+                require(all(public.get(cid, {}).get(k) == claim.get(k) for k in CAT_FIELDS),
+                        "CATALOG_PIN " + cid)
+                require(all(n.get(k) == claim[k] for k in ("root", "spec_digest", "scope",
+                                                           "priority", "question", "title", "anchor")),
+                        "NODE_PIN " + cid)
+                budget = roots.get(claim["root"], {})
+                require((budget.get("token_limit"), budget.get("cpu_limit")) ==
+                        (claim["tokens"], claim["cpu"]), "BUDGET_PIN " + cid)
+            require(all(v["claim"] in local for k in ("runs", "tracking") for v in doc[k]),
+                    "ORPHAN_TASK")
+            require(all(v["claim"] in local and v["phase"] in
+                        ("ADMIT", "REPLAY", local[v["claim"]]["goal"]) for v in doc["queue"]),
+                    "QUEUE_PHASE")
+            for v in doc["queue"]:
+                n = nodes.get(v["claim"], {})
+                if n.get("stage") == "READY":
+                    require(v["phase"] == "ADMIT" and not n.get("admitted") and not n.get("result_id"),
+                            "STALE_READY " + v["claim"])
         historical = [r for r in all_rows if not single(r)]
         require(len(results) == counts["results"] and counts["receipts"] == len(ROLES)*len(historical)
                 and counts["activeReceipts"] == len(ROLES)*sum(r["active"] for r in historical),
@@ -196,6 +237,8 @@ def check(doc):
             require(g and r and g["trace_hash"] == x["evidence"] == r["trace_hash"] and
                     x["disposition"] == ("STILL_BAD" if g["claim"] == r["claim"] else "SOURCE_REPLAYED"),
                     "REPLAY_ORIGIN")
+    if index is not None:
+        summary["alignedClaims"] = 0 if errors or partial else len(index["claims"])
     return {"status": "INVALID" if errors else "INCOMPLETE" if partial else "COMPLETE",
             **summary, "missing": partial, "errors": errors}
 
@@ -203,10 +246,14 @@ def check(doc):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("snapshot", nargs="?", type=Path, help="Public archive JSON. Defaults to stdin.")
-    path = parser.parse_args().snapshot
+    parser.add_argument("--index", type=Path, help="Require exact active KEEP catalog and grade pins")
+    parser.add_argument("--baseline", help="Require this main commit")
+    args = parser.parse_args()
+    path = args.snapshot
     try:
         raw = path.read_bytes() if path else sys.stdin.buffer.read()
-        report = check(json.loads(raw, object_pairs_hook=unique_object))
+        index = json.loads(args.index.read_bytes(), object_pairs_hook=unique_object) if args.index else None
+        report = check(json.loads(raw, object_pairs_hook=unique_object), index, args.baseline)
     except (ValueError, KeyError, TypeError, OSError, AttributeError, OverflowError, RecursionError) as exc:
         report = {"status": "INVALID", "errors": ["INPUT_" + type(exc).__name__]}
     print(json.dumps(report, ensure_ascii=False, sort_keys=True))

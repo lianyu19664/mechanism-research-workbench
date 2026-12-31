@@ -37,7 +37,7 @@
   "endpoint": [
     "ReceivableHolder",
     "BTC",
-    "WorstDeliveryCost",
+    "DeliveryReserveWithExtra",
     "FinalExpiry",
     "ShortFourCalls",
     "Satoshi"

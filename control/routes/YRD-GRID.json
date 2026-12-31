@@ -1,8 +1,8 @@
 {
   "schema": "route/2",
   "id": "DIRECT-YRD-GRID",
-  "parent": "YRD-GRID@1",
-  "parent_digest": "9b10d95cd94a4b5be817a2cc52a7076e8bd47825f7dcc3f11dac21d55e197851",
+  "parent": "YRD-GRID@2",
+  "parent_digest": "ed5610081aeaa05103f3431f9ae41b4dd67d2d9050c1416323a8ad943197ba4c",
   "mode": "DIRECT",
   "edges": [],
   "compose": null,
@@ -16,5 +16,5 @@
   ],
   "rank_worst_after": null,
   "gain_artifact": null,
-  "scope_digest": "0520ecfc90a61fc76be1b9f0f5612371440bd1521aa27e68900ae530565f305a"
+  "scope_digest": "7248680d0b6a1a14ef2e53ad63195527aed3c877422d157c64f341ae82f66c39"
 }

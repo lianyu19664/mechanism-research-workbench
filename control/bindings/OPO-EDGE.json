@@ -39,7 +39,7 @@
     "Y",
     "NetSoldCash",
     "RetryDeadline",
-    "FixedInventoryFloor",
+    "BestFixedSale",
     "Quote1e8"
   ],
   "observations": [

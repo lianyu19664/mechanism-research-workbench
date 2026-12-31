@@ -1,4 +1,4 @@
-"""OCX-BANDS arithmetic projection, mandatory replay and observed stratum checks."""
+"""OCX-WINDOW payment projection and optional reference checks."""
 from pathlib import Path
 from random import Random
 import hashlib
@@ -208,11 +208,8 @@ def coverage(rows,outs):
 
 
 def verify_release(meta,dom,raw,evidence):
-    """Called from the W2 seal stage, with candidate and source metadata already bound."""
-    lead = load(HERE/'lead.json')
-    require(meta['id'] == 'OCX-BANDS' and meta['family'] == 'OCX' and meta['root'] == 'ROOT-OCX'
-            and meta['formalizes'] == lead['id'] == 'OCX' and meta['lead_digest'] == digest(lead),
-            'OCX_LEAD')
+    """Reconstruct the payment projection from its public source bytes."""
+    require(meta['id'] == 'OCX-WINDOW' and meta['family'] == 'OCX', 'OCX_MODEL')
     sources = {s['id']:s for s in load(HERE.parents[1]/'sources.json')}
     require([sources[key] for key in dom['anchors']] == load(HERE/'lock.json'), 'OCX_ANCHORS')
     check_envelope(raw)

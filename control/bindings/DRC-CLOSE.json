@@ -39,8 +39,8 @@
     "SpreadHolder",
     "BTC",
     "PrepaidMargin",
-    "AfterTwoWindows",
-    "WaitOrReduce",
+    "BeforeFirstWindow",
+    "FullProtection",
     "ThousandSatoshi"
   ],
   "observations": [

@@ -7,7 +7,7 @@
     "ST04"
   ],
   "entry": "UniswapV3Staker",
-  "scope": "Staker 字节码 · 固定池与模拟仓位",
+  "scope": "Staker 的固定池与模拟仓位，比较两种解除顺序下 A 的记账奖励。",
   "quantifiers": [
     "forall order",
     "forall first time",
@@ -27,8 +27,6 @@
     "A joins at 960, B at 0",
     "both settle in [2880,4320]",
     "shared actors, two distinct accounts",
-    "B first in noFlip",
-    "zero difference not a flip",
     "both orders, third party can trigger either transaction"
   ],
   "roles": [
@@ -42,7 +40,7 @@
     "RewardToken",
     "UnstakeCredit",
     "t4320s",
-    "At2880s",
+    "BothOrdersTightBounds",
     "atoms"
   ],
   "observations": [

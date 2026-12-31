@@ -23,7 +23,7 @@ function build() {
   const compilerFile = 'solc0612/soljson.js'
   const files = {[compilerFile]:hash(fs.readFileSync(require.resolve(compilerFile)))}
   assert.equal(files[compilerFile],'3e1956c550ca48e289044c7c0bd892403081b4b5e17e77ce707c815ce6c4228f')
-  for (const local of ['Fixture.sol','adapter.cjs','run.cjs','proposal.json','abi.json']) {
+  for (const local of ['Fixture.sol','adapter.cjs','run.cjs','abi.json']) {
     files['ROLL/'+local] = hash(src(local))
   }
   for (const local of ['package.json','package-lock.json']) files[local] = hash(src('../'+local))

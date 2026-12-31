@@ -1,8 +1,8 @@
 {
   "schema": "route/2",
   "id": "COMPOSE-OSR-COST",
-  "parent": "OSR-COST@1",
-  "parent_digest": "cf236a8a40abd55166701e2dd23a36171a7e1f4ca84389c69f0943e5193cc46c",
+  "parent": "OSR-COST@2",
+  "parent_digest": "57c238a64c85d6c28ada4d700ea07b613e039038d33dafc4542aecb48190a1b5",
   "mode": "COMPOSE",
   "edges": [
     {
@@ -54,5 +54,5 @@
     0
   ],
   "gain_artifact": "984f6d808e570a34687f5aa764b4e808ce8920d7e3db59672540bac4fd8741a3",
-  "scope_digest": "3e5f3aea045ff89e6f573ec072c73897adbf508e72252d062b187309b4908cf6"
+  "scope_digest": "c9a3cc2cc6c73058a6dce0ebe2773e399a041ff43099ac1689385582cd76dd77"
 }

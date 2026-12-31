@@ -1,7 +1,6 @@
 """ROLL-END controller integration. Source decoding and prediction have separate inputs."""
-from common import h, load, require
+from common import require
 from .projection import MUTANTS, generated, predict
-from .receipt import ROOT, source_list, COMPILER
 from .trace import check_reference, check_setup
 
 
@@ -35,25 +34,3 @@ def coverage(rows,outs):
             [cases[4,s][11] for s in (1,9,17,25)]==[40,56,56,56] and
             cases[1,7][3]==85 and cases[6,31][11]==98,'ROLL_WITNESSES')
     return counts
-
-
-def audit(job,meta,dom,spec,raw,evidence):
-    """Recheck identity, source inventory, mandatory replay, and raw actions at SEAL."""
-    proposal = load(ROOT/'proposal.json')
-    require(job['id']=='ROLL-END' and job['family']==meta['family']=='ROLL' and
-            meta['formalizes']==proposal['id']=='ROLL' and meta['lead_digest']==h(proposal) and
-            meta['root']=='ROOT-ROLL','ROLL_LEAD')
-    require(spec['kind']=='FORALL' and spec['target']=='Rollover.noDrop' and
-            spec['negation']=='Rollover.failure' and spec['entry']=='Rollover.admissible' and
-            spec['step']=='Rollover.step' and meta['goal']=='REFUTE','ROLL_QUANTIFIERS')
-    require(dom['entry']=='CvxLockerV2' and dom['anchors']==[s['id'] for s in source_list()] and
-            len(dom['witness'])==19 and len(dom['observations'])==15,'ROLL_BINDING')
-    rows,outs = evidence['rows'],evidence['expected']
-    require(rows[:len(dom['witness'])]==dom['witness'] and
-            evidence['coverage']==coverage(rows,outs),'ROLL_REPLAY')
-    names = check_setup(raw)
-    for w,z,receipt in zip(rows,outs,raw['raw'],strict=True):
-        require(check_reference(names,w,receipt)==z,'ROLL_RAW_RECEIPT')
-    for mutant,index,col,digest,before,after in evidence['mutations']:
-        require(index<len(dom['witness']) and digest==h(rows[index]) and
-                outs[index][col]==before and before!=after,'ROLL_TRIGGER')

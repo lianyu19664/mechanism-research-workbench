@@ -18,7 +18,7 @@
     "all positive net premiums, nonnegative entry fees, reserve, refund up to reserve, and terminal charge in U atoms",
     "one full window with centre m fixed before any realized p, then every integer p with |p-m| <= r, all vaults priced at this p",
     "existence of such a centre at r=3000000000 iff the budget inequality holds, plus all centres and radii at or above this radius and demand",
-    "at parent cost 0.03 U with zero extra flows, all centres and radii including equality and one-tick overshoot"
+    "at baseline cost 0.03 U with zero extra flows, all centres and radii including equality and one-tick overshoot"
   ],
   "units": "price Q/U and oTokens 1e8, signed fixed point 1e27, U atoms 1e18 split in base 1e9",
   "external": [
@@ -36,7 +36,7 @@
     "positive premium A, nonnegative entry fees B, reserve C, refund D <= C, terminal charge E, test total(p) + D >= 10*(A+B+C) + E in U atoms",
     "p = 16000000000 + 160000*h + l, -80000 <= l < 80000, p in [1e8,300e8]",
     "require 1e8 + r <= m and m + r <= 300e8, no clipping or empty window, every p in the inclusive interval satisfies the test",
-    "step flag remains the parent's 0.30 U test, net guarantee uses the high and low limbs of the actual joint credit, no merged rounding"
+    "step flag remains a diagnostic 0.30 U test, net guarantee uses the high and low limbs of the actual joint credit, no merged rounding"
   ],
   "roles": [
     "spread buyer",
@@ -75,7 +75,7 @@
     "counterparty refund and zero, one or two residual U atoms",
     "full 90..120 and 180..240 bands at 333333333333333332 atoms with each endpoint shifted by one tick both ways",
     "at 240 each spread floors separately, so increasing the terminal charge by one atom rules out every full radius-30 window",
-    "parent at 0.03 U with no extra cash flows, two adjacent optimal centres and one-tick failures on either side",
+    "baseline at 0.03 U with no extra cash flows, two adjacent optimal centres and one-tick failures on either side",
     "precommitted ledger, valid refunds and full window required even at boundary, endpoints cannot bridge the price gap"
   ],
   "witness": [

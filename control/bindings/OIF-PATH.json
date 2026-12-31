@@ -38,8 +38,8 @@
   "endpoint": [
     "TwoIsolatedAccounts",
     "USDT",
-    "StrictMarginSurplus",
-    "FourAssessments",
+    "MinimumExtraMargin",
+    "BeforeFirstAssessment",
     "BillVsAllMarks",
     "Cent"
   ],

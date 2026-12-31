@@ -1,7 +1,7 @@
 {
   "id": "YRD-GRID",
   "title": "Yearn 赎回容损与可到账区间",
-  "question": "同一持有人从同一快照按固定策略顺序赎回，容损率为 5%。较大整份请求可到账，能否保证任一较小正整份请求也可到账？",
+  "question": "同一持有人从同一快照按甲先乙后的固定策略顺序赎回，容损率为 5%。较大整份请求通过时，能否保证任一较小正整份请求也通过？",
   "headline": "赎回 1999 份回滚，2000 份恰好通过",
   "summary": "固定损失策略在前，允许 5% 损失，正整份可赎回区间为 1 至 400 和 2000 至 2200。单笔销毁上限从 1999 提至 2000，最大实收由 380 增至 1900。调换策略顺序后，实收至少 1000 所需的最小份额从 2000 降到 1000。仅限合成快照。",
   "next": "在份额最小单位上检查余数加一、策略预览取整与实际回款对边界的影响。",
@@ -57,10 +57,10 @@
     "endpoint": [
       "Owner",
       "Underlying",
-      "BalanceDelta",
+      "RedemptionSuccess",
       "SingleRedeem",
-      "ShareBudget",
-      "microAsset"
+      "LargerSuccessfulRedemption",
+      "Boolean"
     ],
     "observations": [
       "guard",
@@ -195,7 +195,76 @@
   "entry": "Yearn.admissible",
   "negation": "Yearn.failure",
   "engine": "evm",
-  "formalizes": "YRD",
-  "lead_digest": "13f479ec505ef8b2d62ec2f69a49da36672e3343eca7bd90164e3bc8058a5ec3",
-  "root": "ROOT-YRD"
+  "root": "ROOT-YRD",
+  "assumption_links": {
+    "S1": {
+      "lean": [
+        "Yearn.front",
+        "Yearn.legal",
+        "Yearn.admissible"
+      ],
+      "note": "初始可用额和最大请求量固定，全部份额的所有权由夹具给定。"
+    },
+    "S2": {
+      "lean": [
+        "Yearn.legal",
+        "Yearn.step"
+      ],
+      "note": "限制请求量范围，并分别编码零请求和超大请求的失败。"
+    },
+    "S3": {
+      "lean": [
+        "Yearn.exposure",
+        "Yearn.downward"
+      ],
+      "note": "主命题固定甲先，乙先作为对照。"
+    },
+    "S4": {
+      "lean": [
+        "Yearn.budget",
+        "Yearn.clears"
+      ],
+      "note": "按每次请求的金额独立计算 500 基点容损。"
+    },
+    "S5": {
+      "lean": [],
+      "note": "模型只比较同一初始状态的两次抽象请求，入口调用和快照恢复属于外部执行条件。"
+    },
+    "S6": {
+      "lean": [
+        "Yearn.due",
+        "Yearn.step"
+      ],
+      "note": "请求以整份输入，输出按百万倍最小单位核算。"
+    },
+    "S7": {
+      "lean": [
+        "Yearn.legal",
+        "Yearn.step",
+        "Yearn.downward"
+      ],
+      "note": "边界外请求只检查守卫，其失败不能用作主命题反例。"
+    },
+    "E1": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。底层资产按转账金额到账，策略无额外费用、无二次损失且随时可兑"
+    },
+    "E2": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。甲、乙各获配置 1000，甲在策略层确认损失 100，金库未处理报告"
+    },
+    "E3": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。无暂停、无钩子、无锁定份额，持有人本人发起并收款，允许指定顺序"
+    },
+    "E4": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。甲减值通过向独立损失账户转出 100 个底层单位构造。金库对甲、乙的账面债务未因报告变动"
+    },
+    "E5": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。无再入、跨调用资金流、钩子、自动分配、费用和链外支付。领取人、份额持有人和调用者是同一账户"
+    }
+  },
+  "version": 2
 }

@@ -55,18 +55,20 @@ async function oidc(req,e,c,role,workflow='verify'){
  return p
 }
 // An edition is a new DIRECT claim. The lead is provenance, never a proof premise.
-const SEEDS=new Set(['BA','WQ','LP'])
 function catalogOps(e,policy,indexed,sha,prior){
  const byId=new Map(policy.claims.map(a=>[a.id,a])),linked=new Set(),roots=new Map()
  ok(byId.size===policy.claims.length,'DUPLICATE_CLAIM')
- // Retain earlier subjects, admission references, dependencies and replay identities.
+ ok(policy.assessments.every(row=>row.grade==='KEEP'),'INACTIVE_CATALOG_ROW')
+ // A retired identity can only disappear after the corresponding D1 claim
+ // has been removed. Check in the same transaction, before adding new rows.
+ const retired=[]
  const identity=['root','family','live','spec_digest','semantic','tokens','cpu','goal','parent','relation','requires','certificate','formalizes','lead_digest','lean_lock']
  for(const old of prior?.claims||[]){
   const a=byId.get(old.id)
-  ok(a&&identity.every(k=>(old[k]??null)===(a[k]??null)),'CLAIM_DRIFT')
+  if(!a||identity.some(k=>(old[k]??null)!==(a[k]??null)))retired.push(old.id)
  }
  for(const a of policy.claims){
-  ok(typeof a.id==='string'&&/^[A-Z][A-Z0-9_-]{1,47}$/.test(a.id)&&typeof a.live==='boolean'&&validateHex(a.spec_digest)&&
+  ok(typeof a.id==='string'&&/^[A-Z][A-Z0-9_-]{1,47}$/.test(a.id)&&a.live===true&&validateHex(a.spec_digest)&&
    indexed['control/spec/'+a.id+'.json']?.digest===a.spec_digest&&validateHex(a.semantic),'SPEC_DRIFT')
   if(a.lean_lock!==undefined)ok(a.live&&validateHex(a.lean_lock)&&indexed['control/toolchain/lean-packages.json']&&indexed['control/lean_deps.py'],'DEPENDENCY_LOCK')
   ok(typeof a.root==='string'&&a.root.length>0&&Number.isSafeInteger(a.priority)&&
@@ -81,45 +83,41 @@ function catalogOps(e,policy,indexed,sha,prior){
   const caps=J([a.tokens,a.cpu])
   ok(!roots.has(a.root)||roots.get(a.root)===caps,'ROOT_CAP_DRIFT')
   roots.set(a.root,caps)
-  if(SEEDS.has(a.id))ok(!a.live&&!a.parent&&!a.formalizes,'LEAD_MUST_STAY_INACTIVE')
   if(a.parent!=null){
    const parent=byId.get(a.parent)
    ok(parent?.live&&parent.root===a.root&&a.relation&&a.relation!=='FORMALIZES'&&a.certificate&&FINAL.includes(a.requires),'BAD_PARENT')
   }
   if(a.formalizes==null){
-   ok(a.lead_digest==null&&!(a.live&&a.parent==null&&[...SEEDS].some(id=>byId.get(id)?.root===a.root)),'UNBOUND_LEAD')
+   ok(a.lead_digest==null,'UNBOUND_LEAD')
    continue
   }
-  const id=a.formalizes,seed=SEEDS.has(id),lead=byId.get(id)
+  const id=a.formalizes
   ok(typeof id==='string'&&/^[A-Z][A-Z0-9_-]{1,12}$/.test(id)&&id!==a.id&&!linked.has(id),'INVALID_LEAD')
   linked.add(id)
   ok(a.live&&a.parent==null&&a.requires==null&&a.relation==null&&['PROVE','REFUTE'].includes(a.goal)&&
    typeof a.scope==='string'&&a.scope.trim()&&a.receiptScope&&validateHex(a.core)&&validateHex(a.source)&&
    validateHex(a.premises)&&['bindings','routes'].every(d=>indexed['control/'+d+'/'+a.id+'.json'])&&
-   indexed['control/models/'+a.family+'.lean'],'INCOMPLETE_EDITION')
-  // Catalog leads have a pinned spec. Proposals have no catalog file and bind
-  // to the exact canonical proposal hash stored by finish().
-  ok(seed?lead?.live===false&&(a.lead_digest==null||a.lead_digest===lead.spec_digest):
-   !lead&&validateHex(a.lead_digest),'LEAD_PIN_REQUIRED')
+   indexed['control/models/'+(a.model||a.family)+'.lean'],'INCOMPLETE_EDITION')
+  // Only a dynamic proposal can be formalized. Its canonical hash is pinned.
+  ok(!byId.has(id)&&validateHex(a.lead_digest),'LEAD_PIN_REQUIRED')
  }
  // The baseline was inserted earlier in this transaction. Bind the catalog only
  // once, then read it by SHA. The name list is static and never comes from input.
- const fields='id root title question anchor scope spec_digest semantic priority tokens cpu live parent relation requires certificate formalizes lead_digest'.split(' ')
+ const fields='id root title question anchor scope spec_digest semantic priority tokens cpu live parent relation requires certificate formalizes'.split(' ')
  const columns=fields.map(k=>"json_extract(value,'$."+k+"') AS "+k).join(',')
- const incoming=`WITH items AS (SELECT ${columns}
-   FROM json_each((SELECT policy FROM baselines WHERE sha=?),'$.claims')),
-  incoming AS (SELECT z.*,z.formalizes IN ('BA','WQ','LP') AS seed,
-    coalesce(z.lead_digest,src.spec_digest) AS pin FROM items z LEFT JOIN claims src ON src.id=z.formalizes) `
+ const incoming=`WITH incoming AS (SELECT ${columns},json_extract(value,'$.lead_digest') AS pin
+   FROM json_each((SELECT policy FROM baselines WHERE sha=?),'$.claims')) `
  const batch=(query,...args)=>sql(e,incoming+query,sha,...args)
  const reject=query=>guard(e,'NOT EXISTS ('+incoming+query+')',sha)
  return [
+  ...(retired.length?[guard(e,'NOT EXISTS (SELECT 1 FROM claims WHERE id IN (SELECT value FROM json_each(?)))',J(retired))]:[]),
   reject(`SELECT 1 FROM incoming i LEFT JOIN claims q ON q.id=i.id LEFT JOIN budgets b ON b.root=i.root
    WHERE (b.root IS NOT NULL AND (i.tokens<>b.token_limit OR i.cpu<>b.cpu_limit))
    OR (q.id IS NOT NULL AND (q.root<>i.root OR q.semantic<>i.semantic OR q.spec_digest<>i.spec_digest
     OR q.origin_task IS NOT NULL OR (i.formalizes IS NOT NULL AND NOT EXISTS
      (SELECT 1 FROM routes r WHERE r.child=i.id AND r.parent=i.formalizes AND r.relation='FORMALIZES'))))
    OR (i.live=1 AND i.formalizes IS NULL AND i.parent IS NULL AND EXISTS
-    (SELECT 1 FROM claims src WHERE src.root=i.root AND (src.origin_task IS NOT NULL OR src.id IN ('BA','WQ','LP'))))`),
+    (SELECT 1 FROM claims src WHERE src.root=i.root AND src.origin_task IS NOT NULL))`),
   // An edition never creates a budget. All counters and deadlines stay on the lead's root.
   batch(`INSERT INTO budgets(root,token_limit,cpu_limit)
    SELECT DISTINCT root,tokens,cpu FROM incoming WHERE formalizes IS NULL ON CONFLICT(root) DO NOTHING`),
@@ -143,15 +141,15 @@ function catalogOps(e,policy,indexed,sha,prior){
    WHERE i.formalizes IS NOT NULL AND (
     src.id IS NULL OR src.root<>i.root OR src.spec_digest<>i.pin OR src.spec_digest=i.spec_digest
     OR src.semantic=i.semantic OR src.admitted IS NOT NULL OR src.result_id IS NOT NULL
-    OR (i.seed=1 AND src.origin_task IS NOT NULL) OR (i.seed=0 AND src.origin_task IS NULL)
+    OR src.origin_task IS NULL
     OR w.claim IS NULL OR w.lease IS NOT NULL OR w.phase<>'ADMIT'
     OR EXISTS(SELECT 1 FROM subjects WHERE claim=src.id)
     OR EXISTS(SELECT 1 FROM claims q WHERE q.semantic=i.semantic AND q.id<>i.id)
     OR EXISTS(SELECT 1 FROM incoming j WHERE j.semantic=i.semantic AND j.id<>i.id)
     OR (r.child IS NULL AND (src.stage<>'READY' OR w.state<>'QUEUED' OR w.closed IS NOT NULL
-      OR (i.seed=0 AND NOT EXISTS(SELECT 1 FROM results v JOIN subjects t ON t.id=v.task
+      OR NOT EXISTS(SELECT 1 FROM results v JOIN subjects t ON t.id=v.task
        WHERE v.task=src.origin_task AND v.active=1 AND v.polarity IN ('PROVED','REFUTED')
-       AND t.state='CERTIFIED' AND t.variant='NORMAL' AND t.baseline=src.baseline))))
+       AND t.state='CERTIFIED' AND t.variant='NORMAL' AND t.baseline=src.baseline)))
     OR (r.child IS NOT NULL AND (r.child<>i.id OR r.back<>'ROUTE_ONLY'
       OR r.certificate<>'scope/'||i.pin||'/'||i.spec_digest
       OR src.stage<>'LINKED' OR w.state<>'DONE' OR w.closed IS NULL)))`),
@@ -280,6 +278,15 @@ function reserveFloor(e,root,claim,phase,cost){
     AND b.cpu_limit>=b.cpu_spent+b.cpu_hold+3600*(1+f.n))`,
    root,root,phase==='ADMIT'?1:0,claim,root,cost)
 }
+function checkCandidateFiles(files,phase){
+ // Match control/submission.py before leasing. Actions also checks the full Git tree.
+ const required=['submission/Model.lean','submission/Admission.lean']
+ if(phase!=='ADMIT')required.push('submission/Proof.lean')
+ const allowed=new Set([...required,'submission/proposal.json','submission/vectors.json','submission/audits.json'])
+ ok(Array.isArray(files)&&files.length<=allowed.size,'CANDIDATE_PATHS')
+ for(const f of files)ok(f?.status==='added'&&allowed.delete(f.filename),'CANDIDATE_PATHS')
+ ok(required.every(name=>!allowed.has(name)),'CANDIDATE_PATHS')
+}
 async function dispatch(e,c,x){
  const a=policyFor(c,x.claim),v=x.variant??'NORMAL',p=x.phase
  ok(a?.live&&v==='NORMAL','OUT_OF_SCOPE')
@@ -296,6 +303,7 @@ async function dispatch(e,c,x){
  if(a.parent)ok(dependency&&dependency.polarity===a.requires,'UNRESOLVED_PARENT')
  const [main,head]=await Promise.all([gh(e,'/commits/main'),gh(e,'/commits/'+x.branch)])
  ok(main.sha===c.current_sha&&head.sha===x.head&&head.parents.length===1&&head.parents[0].sha===c.current_sha,'BASE_MISMATCH')
+ checkCandidateFiles(head.files,p)
  let lineage=await digest([q.id,c.current_sha,p,v,p==='REPLAY'?q.result_id:null])
  // Keep one pending repair in its original attempt lineage after a release.
  // Only its spent attempt follows it. No results, leases or nonce are transferred.

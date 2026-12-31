@@ -1,8 +1,8 @@
 {
   "schema": "route/2",
   "id": "COMPOSE-OPO-EDGE",
-  "parent": "OPO-EDGE@1",
-  "parent_digest": "7263216a37815b10d75412d70b0f01668e06dfcf99fc71e5b79341da26f89a59",
+  "parent": "OPO-EDGE@2",
+  "parent_digest": "cf97c0a57ba2a717ace52cc08a7aaaad7611a02825d1d001a1f394afef1c9f48",
   "mode": "COMPOSE",
   "edges": [
     {
@@ -54,5 +54,5 @@
     0
   ],
   "gain_artifact": "569b6f2ccca21718b665bfd65d795fb4f9a4c93133a3f593193f236b79af9086",
-  "scope_digest": "5810a4a2cd85f4b4a89585c48180875da41be794bf05ad85765d135e0554921b"
+  "scope_digest": "e9916c2e2b20b82114def5c29bc68448b0b1cba79ab06b4d197ef198143aab4c"
 }

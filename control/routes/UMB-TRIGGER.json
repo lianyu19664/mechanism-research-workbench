@@ -1,8 +1,8 @@
 {
   "schema": "route/2",
   "id": "COMPOSE-UMB-TRIGGER",
-  "parent": "UMB-TRIGGER@1",
-  "parent_digest": "47288493af7e1dc401a8964329d7e36bc9cb094e8038257938b89132c808f7f5",
+  "parent": "UMB-TRIGGER@2",
+  "parent_digest": "eebb14c9d9f61687cbb8476dff2ffa2a7088d3e6776970161732fb09190870f6",
   "mode": "COMPOSE",
   "edges": [
     {

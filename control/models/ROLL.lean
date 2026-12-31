@@ -27,12 +27,6 @@ def carry : Prop :=
     amount t k m = 49 + 7*k ∧ amount t k m ≤ 98) ∧
   principal 1 = 100 ∧ votes 1 = 0 ∧ principal 2 = 0 ∧ votes 2 = 100 ∧
   term 2 = 16 ∧ term 3 = 17 ∧ amount 1 7 1 = 98
-def value : Prop :=
-  ∀ t k n p d : Nat, grid t k → 0 < k → n ≤ first t k → 2 ≤ d →
-    (900+d)*10000 ≤ n*p → 106118 ≤ p
-def guarantees : Prop :=
-  (∀ p : Nat, (∀ t k : Nat, grid t k → 0 < k → 9020000 ≤ first t k * p) ↔ 225500 ≤ p) ∧
-  (∀ p : Nat, (∀ t k : Nat, grid t k → 0 < k → 9020000 ≤ amount t k 1 * p) ↔ 161072 ≤ p)
 def step (t s : Nat) : List Nat :=
   let k := s % 8
   let m := s / 8

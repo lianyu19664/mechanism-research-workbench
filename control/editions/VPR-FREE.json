@@ -64,11 +64,11 @@
     ],
     "endpoint": [
       "VestingHolder",
-      "ClaimableToken",
-      "WalletInflow",
-      "BeforeMaturity",
+      "PairedToken",
+      "MinimumLockCap",
+      "QuarterToBeforeMaturity",
       "DepositBudget",
-      "Atom"
+      "WholeP"
     ],
     "observations": [
       "elapsed",
@@ -190,7 +190,76 @@
   "entry": "VPR.admissible",
   "negation": "VPR.failure",
   "engine": "evm",
-  "formalizes": "VPR",
-  "lead_digest": "09cc7aacb026fb0d9074a4ba2a8d6bf7fdd2fe20e5bb31b973c5cc9cdc76a05e",
-  "root": "ROOT-VPR"
+  "root": "ROOT-VPR",
+  "assumption_links": {
+    "S1": {
+      "lean": [
+        "VPR.D",
+        "VPR.span",
+        "VPR.release"
+      ],
+      "note": "正额存入后汇总任意多个整数秒间隔，零间隔不增加归属量。"
+    },
+    "S2": {
+      "lean": [
+        "VPR.claim",
+        "VPR.nextS",
+        "VPR.run"
+      ],
+      "note": "退出时先计领取再复位，空闲时长的归并属于规范化日程假定。"
+    },
+    "S3": {
+      "lean": [
+        "VPR.Q",
+        "VPR.before",
+        "VPR.slots",
+        "VPR.good"
+      ],
+      "note": "季度前退出切分、存款次数和正时长区间的持续上限共同检查。"
+    },
+    "S4": {
+      "lean": [
+        "VPR.claim",
+        "VPR.nextS",
+        "VPR.plan"
+      ],
+      "note": "只比较实际支付的累计 C；末次同秒退出可用性属于外部条件。"
+    },
+    "S5": {
+      "lean": [
+        "VPR.sample",
+        "VPR.step"
+      ],
+      "note": "模式和存款预算按标签解码，完整定理不局限这些日程。"
+    },
+    "S6": {
+      "lean": [
+        "VPR.initial",
+        "VPR.limb",
+        "VPR.sample"
+      ],
+      "note": "恢复余额和提前一秒领取用于样例，完整到期样例用于时间对照。"
+    },
+    "S7": {
+      "lean": [
+        "VPR.U",
+        "VPR.unitP",
+        "VPR.digits"
+      ],
+      "note": "每单位的最小精度以及输出的商和余数分列。"
+    },
+    "E1": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。One holder starts with 100 E, 1000 P and 100 C. The holder transfers all C to Vester before depositing all E. Exact mock transfers, allowances, burns and no other balance changes."
+    },
+    "E2": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。Fixed 100 cumulative rewards and 1000 average stake, no bonuses, transferred history, deductions, handlers or governance calls."
+    },
+    "E3": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。Required timestamps and same-second sequences are attainable. No settlement cost or market execution. A one-second receipt buffer is imposed by the task."
+    }
+  },
+  "version": 2
 }

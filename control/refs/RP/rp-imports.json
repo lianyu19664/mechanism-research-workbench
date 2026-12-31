@@ -466,7 +466,6 @@
       "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/v3.4.2/LICENSE"
     }
   ],
-  "formalizes": "RP-SWEEP",
   "context": {
     "RP24": {
       "path": "info/contract/dao/protocol/settings/RocketDAOProtocolSettingsMinipool.sol",

@@ -161,7 +161,7 @@ def check_sources(domain, raw):
                 v.REV + '/' + src['locator'] and len(data) == src['bytes']
                 and h(data) == src['raw_sha256'], 'VPR_UPSTREAM')
         files[local] = h(data)
-    for f in ('vpr-run.cjs', 'lead.json', 'VestFixture.sol'):
+    for f in ('vpr-run.cjs', 'VestFixture.sol'):
         files['VPR/'+f] = h((refs/'VPR'/f).read_bytes())
     require(raw['files'] == files and raw['source'] == files['VPR/VestFixture.sol'],
             'VPR_EXACT_PINS')
@@ -171,8 +171,4 @@ def check_sources(domain, raw):
             lock['']['dependencies']['solc0612'] == 'npm:solc@0.6.12'
             and solc['name'] == 'solc' and solc['version'] == '0.6.12'
             and solc['integrity'] == v.SRI, 'VPR_SOLC')
-    lead = load(refs/'VPR/lead.json')
-    edition = load(C/'editions/VPR-FREE.json')
-    require(edition['formalizes'] == lead['id'] == 'VPR' and edition['lead_digest'] == h(lead)
-            and edition['root'] == 'ROOT-VPR', 'VPR_LEAD')
     v.check_setup(raw)

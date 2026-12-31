@@ -1,19 +1,19 @@
 {
   "schema": "claim/2",
-  "claim": "YRD-GRID@1",
+  "claim": "YRD-GRID@2",
   "root": "ROOT-YRD",
   "previous": null,
   "origin": "SOURCE",
-  "decision": "同一持有人从同一快照按固定策略顺序赎回，容损率为 5%。较大整份请求可到账，能否保证任一较小正整份请求也可到账？",
+  "decision": "同一持有人从同一快照按甲先乙后的固定策略顺序赎回，容损率为 5%。较大整份请求通过时，能否保证任一较小正整份请求也通过？",
   "economic_endpoint": {
     "actor": "Owner",
     "asset": "Underlying",
-    "event": "BalanceDelta",
-    "usability": "LEDGER_ONLY",
+    "event": "RedemptionSuccess",
     "horizon": "SingleRedeem",
-    "comparator": "ShareBudget",
-    "minimum_effect": "1",
-    "unit": "microAsset"
+    "comparator": "LargerSuccessfulRedemption",
+    "unit": "Boolean",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
   },
   "primary_anchor": {
     "source_id": "YRD01",
@@ -25,10 +25,10 @@
   },
   "sources_digest": "8da410dc56ff5d4c496bc2f132f9c3c322e9b5bb1470d719267516d13a99608f",
   "model_digest": "207d8248fc807fb1066a98dd39a70e9497d76d0ea1d911a2959805967389f6e6",
-  "domain_digest": "0520ecfc90a61fc76be1b9f0f5612371440bd1521aa27e68900ae530565f305a",
+  "domain_digest": "7248680d0b6a1a14ef2e53ad63195527aed3c877422d157c64f341ae82f66c39",
   "typed_ir_digest": "2b202a02b61c24ede1780beeb8ba9a31770d0156dcc34a3bfdbac31f38213201",
   "quantifier_digest": "c4f03ef5b87fda00d2272f09f6791a9451339f9f824e360de88abb399190d7fc",
-  "visibility_digest": "f37e76247c50b591455d3beeafe29ab6c626a901dff188bcccbf4d30321c5a8c",
+  "visibility_digest": "feb6456d2ffa334a79ff7cc5472a5abd408b8c169c9ee924fe32d5dc4375e1c0",
   "unit_clock_digest": "46fb47c7be8c61dda1acd515446b8ba9c19fef9456a0255da3b649bc765b2a3a",
   "step": "Yearn.step",
   "entry": "Yearn.admissible",
@@ -38,7 +38,13 @@
   "assumptions": [
     {
       "id": "S1",
-      "predicate": "Yearn.SCOPE1",
+      "statement": "同一初始快照中账面资产和总份额均为 2200，闲置 200，持有人拥有全部份额",
+      "lean": [
+        "Yearn.front",
+        "Yearn.legal",
+        "Yearn.admissible"
+      ],
+      "scope_note": "初始可用额和最大请求量固定，全部份额的所有权由夹具给定。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -46,7 +52,12 @@
     },
     {
       "id": "S2",
-      "predicate": "Yearn.SCOPE2",
+      "statement": "q 为 1 至 2200 的整数，另外用 0 和 2201 检查前置守卫",
+      "lean": [
+        "Yearn.legal",
+        "Yearn.step"
+      ],
+      "scope_note": "限制请求量范围，并分别编码零请求和超大请求的失败。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -54,7 +65,12 @@
     },
     {
       "id": "S3",
-      "predicate": "Yearn.SCOPE3",
+      "statement": "o 为 0 时甲先乙后，为 1 时乙先甲后，主命题固定为 0",
+      "lean": [
+        "Yearn.exposure",
+        "Yearn.downward"
+      ],
+      "scope_note": "主命题固定甲先，乙先作为对照。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -62,7 +78,12 @@
     },
     {
       "id": "S4",
-      "predicate": "Yearn.SCOPE4",
+      "statement": "显式指定 max_loss 为 500，单笔赎回，尝试之间恢复初始快照",
+      "lean": [
+        "Yearn.budget",
+        "Yearn.clears"
+      ],
+      "scope_note": "按每次请求的金额独立计算 500 基点容损。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -70,7 +91,9 @@
     },
     {
       "id": "S5",
-      "predicate": "Yearn.SCOPE5",
+      "statement": "协议入口 redeem(uint256,address,address,uint256,address[])。两次请求均从同一状态独立回放",
+      "lean": [],
+      "scope_note": "模型只比较同一初始状态的两次抽象请求，入口调用和快照恢复属于外部执行条件。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -78,7 +101,12 @@
     },
     {
       "id": "S6",
-      "predicate": "Yearn.SCOPE6",
+      "statement": "输入 q 按整份计。上链数量为 q × 1000000，持有人余额增量及销毁、闲置、两项债务均按最小单位记录",
+      "lean": [
+        "Yearn.due",
+        "Yearn.step"
+      ],
+      "scope_note": "请求以整份输入，输出按百万倍最小单位核算。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -86,7 +114,13 @@
     },
     {
       "id": "S7",
-      "predicate": "Yearn.SCOPE7",
+      "statement": "仅对 q=0 与 q=2201 另外检查通过前置守卫失败的路径，均不进入向下封闭命题",
+      "lean": [
+        "Yearn.legal",
+        "Yearn.step",
+        "Yearn.downward"
+      ],
+      "scope_note": "边界外请求只检查守卫，其失败不能用作主命题反例。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -94,7 +128,9 @@
     },
     {
       "id": "E1",
-      "predicate": "Yearn.EXTERNAL1",
+      "statement": "底层资产按转账金额到账，策略无额外费用、无二次损失且随时可兑",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。底层资产按转账金额到账，策略无额外费用、无二次损失且随时可兑",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -102,7 +138,9 @@
     },
     {
       "id": "E2",
-      "predicate": "Yearn.EXTERNAL2",
+      "statement": "甲、乙各获配置 1000，甲在策略层确认损失 100，金库未处理报告",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。甲、乙各获配置 1000，甲在策略层确认损失 100，金库未处理报告",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -110,7 +148,9 @@
     },
     {
       "id": "E3",
-      "predicate": "Yearn.EXTERNAL3",
+      "statement": "无暂停、无钩子、无锁定份额，持有人本人发起并收款，允许指定顺序",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。无暂停、无钩子、无锁定份额，持有人本人发起并收款，允许指定顺序",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -118,7 +158,9 @@
     },
     {
       "id": "E4",
-      "predicate": "Yearn.EXTERNAL4",
+      "statement": "甲减值通过向独立损失账户转出 100 个底层单位构造。金库对甲、乙的账面债务未因报告变动",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。甲减值通过向独立损失账户转出 100 个底层单位构造。金库对甲、乙的账面债务未因报告变动",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -126,7 +168,9 @@
     },
     {
       "id": "E5",
-      "predicate": "Yearn.EXTERNAL5",
+      "statement": "无再入、跨调用资金流、钩子、自动分配、费用和链外支付。领取人、份额持有人和调用者是同一账户",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。无再入、跨调用资金流、钩子、自动分配、费用和链外支付。领取人、份额持有人和调用者是同一账户",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "整份输入，份额和底层资产均为六位小数，输出为各自最小单位，容损率为基点",
@@ -137,8 +181,7 @@
     "JOINT",
     "NORMAL",
     "BOUNDARY",
-    "SEQUENCE",
-    "REVERT"
+    "CONTROL"
   ],
   "joint_witnesses": [
     "Task.admit"
@@ -147,7 +190,7 @@
   "transfer": "UNRELATED",
   "transfer_cert": null,
   "deployment_attestation": null,
-  "cost_ledger_digest": "48d54a4418e110f3738192851557b3940ff1f69a1093c4fd24642e422c4f77df",
+  "cost_ledger_digest": "60b96ac0e7bf5ce723925db4e0aeadafc68d7536627e7b7fe6c1066045759ef7",
   "payoff_bridge_digest": "436939af3fd0aba820554ed5979061e1e01b79ae0fcdceb824fbe51b4fcf826d",
   "budget": {
     "root": "ROOT-YRD",
@@ -155,6 +198,6 @@
     "cap_cpu_s": 21600,
     "wall_s": 32400,
     "deadline": "2027-01-15T00:00:00Z",
-    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
   }
 }

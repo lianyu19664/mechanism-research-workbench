@@ -1,19 +1,19 @@
 {
   "schema": "claim/2",
-  "claim": "LQ-EDGE@1",
+  "claim": "LQ-EDGE@2",
   "root": "ROOT-LQ",
-  "previous": "LQ@1",
-  "origin": "REVISION",
-  "decision": "在指定整美元网格中，最少恢复额的跳点及所有本金对的最大罚金降幅是多少？",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "在 2000 至 3600 的偶数本金网格中，最少恢复额的跳点及所有本金对的最大罚金降幅是多少？",
   "economic_endpoint": {
     "actor": "Borrower",
     "asset": "Quote",
     "event": "SeizurePenalty",
-    "usability": "LEDGER_ONLY",
     "horizon": "secondCall",
     "comparator": "InitialDebt",
-    "minimum_effect": "1",
-    "unit": "cents"
+    "unit": "cents",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
   },
   "primary_anchor": {
     "source_id": "LQ02",
@@ -24,11 +24,11 @@
     "kind": "CODE"
   },
   "sources_digest": "d141c6f7239b6054aa436062f7193059eb644115c8b4f5f4991f646251e22b74",
-  "model_digest": "77b4293d337181443d8a0853b0d1ee69e5c765c1b93c32dbfa2be941c9932d4f",
+  "model_digest": "5d81b5d004df970aadbf525bdb419936abcadae6bb00f28f68a3b2b74a1966cc",
   "domain_digest": "7fd2a2fa9ca7d883799270c5781ac80f85155ff4588ad4b600fd8a70153a0c34",
-  "typed_ir_digest": "85688a94a34e79e47602f5a1c28e331f245938b4bb0f47a9d0427b40b3e6b4b7",
+  "typed_ir_digest": "0336cc40edca60cb1275086972af58516cbae99a194163c054aed049114ecd58",
   "quantifier_digest": "108fdfd97eef7de2907fad5234dcb17a53b2fa635e050639a7c830c17310f81a",
-  "visibility_digest": "85ca24e14ebf643ad8c241c43010731cf6f545e6e830b7dae422e9b348f56b4c",
+  "visibility_digest": "49203b0dc95e3ac9044d9f616f0ece3f3c5077a1cc873661b2c518c4872b7f70",
   "unit_clock_digest": "3d322ca7f5f431aa4d1a7b25621c56d90d5db3d8951acedf50470ac3807cd2f8",
   "step": "Liquidation.step",
   "entry": "Liquidation.admissible",
@@ -38,7 +38,11 @@
   "assumptions": [
     {
       "id": "S1",
-      "predicate": "Liquidation.SCOPE1",
+      "statement": "even 2000..3600",
+      "lean": [
+        "Liquidation.initial"
+      ],
+      "scope_note": "限定 2000 至 3600 闭区间内的偶数本金。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -46,7 +50,12 @@
     },
     {
       "id": "S2",
-      "predicate": "Liquidation.SCOPE2",
+      "statement": "initial collateral=1.09d, price moves 1.10 to 1",
+      "lean": [
+        "Liquidation.initial",
+        "Liquidation.collateral"
+      ],
+      "scope_note": "抵押量和价格冲击按比例缩放，后续不再模拟价格路径。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -54,7 +63,12 @@
     },
     {
       "id": "S3",
-      "predicate": "Liquidation.SCOPE3",
+      "statement": "first maximal",
+      "lean": [
+        "Liquidation.debt",
+        "Liquidation.collateral"
+      ],
+      "scope_note": "首笔固定偿还一半，最大清算资格由外部规则提供。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -62,7 +76,12 @@
     },
     {
       "id": "S4",
-      "predicate": "Liquidation.SCOPE4",
+      "statement": "second least whole-dollar legal recovery",
+      "lean": [
+        "Liquidation.exitOK",
+        "Liquidation.least"
+      ],
+      "scope_note": "第二笔选择所有合法整额偿还中最小的恢复额。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -70,7 +89,11 @@
     },
     {
       "id": "S5",
-      "predicate": "Liquidation.SCOPE5",
+      "statement": "both residuals at least 1000 unless fully closed",
+      "lean": [
+        "Liquidation.dustOK"
+      ],
+      "scope_note": "允许清偿完毕，剩余债务和抵押各自必须满足最低余额。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -78,7 +101,9 @@
     },
     {
       "id": "E1",
-      "predicate": "Liquidation.EXTERNAL1",
+      "statement": "single debt and collateral",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。single debt and collateral",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -86,7 +111,9 @@
     },
     {
       "id": "E2",
-      "predicate": "Liquidation.EXTERNAL2",
+      "statement": "eligible liquidation",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。eligible liquidation",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -94,7 +121,9 @@
     },
     {
       "id": "E3",
-      "predicate": "Liquidation.EXTERNAL3",
+      "statement": "constant unit prices after shock",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。constant unit prices after shock",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -102,7 +131,9 @@
     },
     {
       "id": "E4",
-      "predicate": "Liquidation.EXTERNAL4",
+      "statement": "no fee split, fixed indices",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。no fee split, fixed indices",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -110,7 +141,9 @@
     },
     {
       "id": "E5",
-      "predicate": "Liquidation.EXTERNAL5",
+      "statement": "LTV=85%,LT=90%,bonus=8%",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。LTV=85%,LT=90%,bonus=8%",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -118,7 +151,9 @@
     },
     {
       "id": "E6",
-      "predicate": "Liquidation.EXTERNAL6",
+      "statement": "exact scaled token conversions; no incidental indexed rounding",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。exact scaled token conversions; no incidental indexed rounding",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "whole quote in, collateral cents, debt 6 and collateral 8 decimals, prices 1e8",
@@ -129,8 +164,7 @@
     "JOINT",
     "NORMAL",
     "BOUNDARY",
-    "SEQUENCE",
-    "REVERT"
+    "CONTROL"
   ],
   "joint_witnesses": [
     "Task.admit"
@@ -139,7 +173,7 @@
   "transfer": "UNRELATED",
   "transfer_cert": null,
   "deployment_attestation": null,
-  "cost_ledger_digest": "a64411b72e60cbaa392368a4671b005be358e7c39881148b69ad5a112f73415f",
+  "cost_ledger_digest": "6fa9fb5f16d985f44a777b8cbc05a0e7c5ba5803486325d6f47841cc35169334",
   "payoff_bridge_digest": "3cfdd5965323a2bf4d63870abd575284871e0b4e74d7d9a58298ed92d7cbe6b8",
   "budget": {
     "root": "ROOT-LQ",
@@ -147,6 +181,6 @@
     "cap_cpu_s": 21600,
     "wall_s": 32400,
     "deadline": "2027-01-15T00:00:00Z",
-    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
   }
 }

@@ -5,7 +5,10 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-import failed_run as api
+if __package__:
+    from . import failed_run as api
+else:
+    import failed_run as api
 
 BASE, HEAD = "1"*40, "2"*40
 RUN, CLAIM = "80041", "ST"

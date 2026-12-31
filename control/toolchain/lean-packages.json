@@ -1,6 +1,31 @@
 {
   "toolchain": "leanprover/lean4:v4.37.0",
   "profiles": {
+    "mathlib": {
+      "roots": ["mathlib"],
+      "prefixes": [
+        "Mathlib.Algebra",
+        "Mathlib.Analysis",
+        "Mathlib.Basic",
+        "Mathlib.Combinatorics",
+        "Mathlib.Data",
+        "Mathlib.Dynamics",
+        "Mathlib.LinearAlgebra",
+        "Mathlib.Logic",
+        "Mathlib.MeasureTheory",
+        "Mathlib.NumberTheory",
+        "Mathlib.Order",
+        "Mathlib.Probability",
+        "Mathlib.SetTheory",
+        "Mathlib.Topology",
+        "Batteries.Data",
+        "Batteries.Classes"
+      ]
+    },
+    "batteries": {
+      "roots": ["batteries"],
+      "prefixes": ["Batteries.Data", "Batteries.Classes"]
+    },
     "mathlib-nat": {
       "roots": [
         "mathlib"

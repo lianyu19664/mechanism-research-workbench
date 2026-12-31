@@ -28,7 +28,7 @@ export function bundleWorker(dir,{deferHTML=false}={}) {
   })
   if (seen.size !== 4 || otherModuleSyntax.test(source) ||
       source.split(marker).length !== 2 || source.split('export default ').length !== 2)
-    throw new Error('expected exactly three local imports, a default Worker and one shell marker')
+    throw new Error('expected exactly four local imports, a default Worker and one shell marker')
   if (deferHTML) return source
   const html = read(join(dir,'ui','index.html'))
   if (html.split('@@DATA@@').length !== 2 || !html.includes('@@NONCE@@'))

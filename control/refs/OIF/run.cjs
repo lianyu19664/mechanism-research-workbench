@@ -7,7 +7,7 @@ const hash = data => createHash('sha256').update(data).digest('hex')
 const read = name => fs.readFileSync(path.join(__dirname,name))
 const [family,input,output] = process.argv.slice(2)
 check(family === 'OIF' && input && output, 'ARGS')
-const names = ['rules.json','sources.json','proposal.json','known.json','run.cjs','projection.py']
+const names = ['rules.json','sources.json','known.json','run.cjs','projection.py']
 const files = Object.fromEntries(names.map(n => ['OIF/'+n,hash(read(n))]))
 const table = JSON.parse(read('rules.json'))
 const sources = JSON.parse(read('sources.json'))

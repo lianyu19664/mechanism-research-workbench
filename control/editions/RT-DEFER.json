@@ -68,7 +68,7 @@
       "feasible"
     ],
     "controls": [
-      "exact parent mandatory witness order, original forced sale comparison at 350 and 351, B at and over capacity",
+      "exact baseline mandatory witness order, original forced sale comparison at 350 and 351, B at and over capacity",
       "all legal endpoint splits for q=350,351, plus x=199,200,201 around the unique mandatory optimum",
       "no sale, inactive leg fees, zero outside option, exact fee and one net atom",
       "A-only q=199,200,201,234,235,236 and q=263,264,292,293 around the discrete bounds",
@@ -104,10 +104,64 @@
   "entry": "Routing.feeAdmissible",
   "negation": "Routing.deferFailure",
   "engine": "evm",
-  "parent": "RT-FEES",
-  "relation": "CONDITIONAL",
-  "requires": "PROVED",
   "root": "ROOT-RT",
-  "certificate": "Task.prove",
-  "kind": "FORALL"
+  "kind": "FORALL",
+  "assumption_links": {
+    "S1": {
+      "lean": [
+        "Routing.gross"
+      ],
+      "note": "按固定储备及千分之三交易费计算整数报价。"
+    },
+    "S2": {
+      "lean": [
+        "Routing.order",
+        "Routing.feasible"
+      ],
+      "note": "总量最多 351，可零卖出，第二条路径最多 350。"
+    },
+    "S3": {
+      "lean": [
+        "Routing.netAt",
+        "Routing.feesAt",
+        "Routing.optimum"
+      ],
+      "note": "使用自然数截断，最优分配的费用覆盖需要单独证明。"
+    },
+    "S4": {
+      "lean": [
+        "Routing.credit",
+        "Routing.marked"
+      ],
+      "note": "卖出净额与余货按同尺度计入有符号估值，留货只扣一次。"
+    },
+    "S5": {
+      "lean": [
+        "Routing.choice",
+        "Routing.top"
+      ],
+      "note": "全卖方案单独列为基准，最优性由全域上界和达到见证检验。"
+    },
+    "E1": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。B provides one quote atom per input up to 350 units, executed once, no other venues or repeat sales"
+    },
+    "E2": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。fixed fees paid separately once per nonempty leg, A costs 45 and B costs 10 quote atoms"
+    },
+    "E3": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。one holder owns all 351 units before the decision, can cover the route fees and any carry cost, no new financing"
+    },
+    "E4": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。before choosing q and x, seller knows the common signed net value v/d for each remaining unit and one charge h/d if any stock remains"
+    },
+    "E5": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。remaining inventory has no quantity limit below 352, net value includes any loss from holding or disposal, no extra sale, interest or other residual flows"
+    }
+  },
+  "version": 2
 }

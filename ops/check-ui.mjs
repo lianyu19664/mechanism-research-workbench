@@ -154,7 +154,7 @@ function readPreview(){
   stages:all('#map .node').map(e=>[e.dataset.pick,e.querySelector('.state').textContent])
     .filter(([,state])=>['待绑定','验证阶段','待核销'].includes(state)).sort(),
   links:all('#map .edge').map(e=>[e.dataset.from,e.dataset.to,e.dataset.relation]).sort(),
-  runs:all('#records tbody tr').map(e=>e.querySelector('a[href*="/actions/runs/"]')?.pathname.split('/').at(-1)??null),
+  runs:document.querySelector('#tabs [data-tab="远程运行"]')?.getAttribute('aria-current')!=='true'?[]:all('#records tbody tr').map(e=>e.querySelector('a[href*="/actions/runs/"]')?.pathname.split('/').at(-1)??null),
   digests:all('#digests article').map(e=>[links(e)[0],e.querySelector('h3').textContent,e.querySelector('p').textContent,e.querySelector('div').textContent]),
   cards:all('#strategyCards article').map(links).sort()
  }
@@ -231,6 +231,7 @@ async function inspectDOM(d,detailIds){
  const split=['QUEUED','RUNNING','PENDING'].map(s=>label(s)+' '+num(d.runs.filter(r=>r.state===s).length)).join(' · ')
  const busyTile=all('#metrics .tile').find(e=>text(one('div',e))==='在途运行')
  check(text(one('small',busyTile))===split&&text(one('#metrics')).includes('依赖关系 '+d.links.length),'registration stages')
+ one('#tabs [data-tab="远程运行"]').click()
  check(!one('#runStageNote').hidden&&text(one('#runStageNote')).includes('GitHub')&&text(one('#runStageNote')).includes('Actions'),'GitHub status note')
  check(text(one('#sha')).includes(d.baseline.slice(0,10)),'baseline')
  const totals=text(one('#certifiedTotals'))
@@ -370,6 +371,13 @@ async function inspectDOM(d,detailIds){
   check(text(one('#node>a>code'))===n.id&&text(one('#node h3'))===n.title&&text(one('#node>p'))===n.question,'claim '+n.id)
   check(text(one('#nodebadge'))===(enhanced&&isLead(n)?'线索待独立准入':label(stage(n))),'badge '+n.id)
   check(text(rowText('机制依据'))===String(n.anchor??'')&&text(rowText('适用范围'))===String(n.scope??''),'claim scope '+n.id)
+  const c=d.catalog.find(c=>c.live&&c.id===n.id&&c.spec_digest===n.spec_digest)
+  const draft=one('#node .draftScope')
+  if(c&&n.stage==='READY'&&!n.admitted&&!n.result_id){
+   const links=draft?all('a',draft).map(href):[]
+   check(text(draft).includes('尚未准入')&&['spec/'+n.id+'.json','bindings/'+n.id+'.json','obligations.json']
+     .every(path=>links.some(url=>url.endsWith('/blob/'+d.baseline+'/control/'+path))),'draft inputs '+n.id)
+  }else check(!draft,'unexpected draft '+n.id)
   const related=all('#node .relations a').map(href)
   check(d.links.filter(l=>l.child===n.id||l.parent===n.id).every(l=>related.includes('#claim='+(l.parent===n.id?l.child:l.parent))),'detail relations '+n.id)
  }
@@ -405,6 +413,7 @@ async function inspectDOM(d,detailIds){
  const leads=d.nodes.filter(n=>n.stage==='LEAD'||isLead(n))
  const unrated=d.nodes.filter(n=>!n.result_id&&!n.admitted)
  const selected=new Set([d.nodes[0],leads[0],unrated[0],d.nodes.find(n=>stage(n)==='RUNNING'),d.nodes.find(n=>d.links.some(l=>l.child===n.id))].filter(Boolean))
+ if(!d.proofs.length&&d.nodes.length<=32)for(const n of unrated)selected.add(n)
  const visitedStages=new Set()
  for(const route of routes){
   const n=ns.get(route.claim)
@@ -515,7 +524,7 @@ async function inspectAssessments(d){
   expected.set(n.id,{r,q,n})
  }
  const cards=all('#decisionList article')
- check(panel.hidden===(valid.size===0)&&cards.length===expected.size&&text(one('#decisionCount'))===expected.size.toLocaleString('zh-CN')+' 项','count')
+ check(panel.hidden===(expected.size===0)&&cards.length===expected.size&&text(one('#decisionCount'))===expected.size.toLocaleString('zh-CN')+' 项','count')
  for(const card of cards){
   const id=card.dataset.claim,v=expected.get(id)
   check(v&&expected.delete(id),'unexpected or duplicate result '+id)
@@ -625,7 +634,20 @@ async function accept(allEvidence=false,preview=false){
    runs:d.runs.length,busy:d.counts.busy,unbound:d.runs.filter(r=>r.state==='QUEUED').length,
    verificationStage:d.runs.filter(r=>r.state==='RUNNING').length,pending:d.counts.pending,leases:d.queue.filter(q=>q.state==='LEASED').length,
    active:d.proofs.length,withdrawn:d.withdrawn.length,evidenceGETs:checks.length,checkedIds:checks.map(p=>p.split('/').at(-1))}
-  if(!checks.length)return {...summary,status:'NOT_READY',reason:'The archive has no evidence records yet'}
+  if(!checks.length){
+   // A newly frozen catalog is allowed to be empty of evidence. Check all
+   // identities and pending admissions; never count these as proof results.
+   const claims=d.catalog.filter(c=>c.live),ids=new Set(claims.map(c=>c.id))
+   const ready=all.length===0&&claims.length>0&&d.nodes.length===claims.length&&
+    ids.size===claims.length&&d.queue.length===claims.length&&quality.assessed===claims.length&&
+    !d.strategy.cards.length&&!d.digests.length&&!d.runs.length&&claims.every(c=>
+      d.nodes.some(n=>n.id===c.id&&n.root===c.root&&n.spec_digest===c.spec_digest&&
+        n.stage==='READY'&&!n.result_id&&!n.admitted)&&
+      d.queue.some(q=>q.claim===c.id&&q.phase==='ADMIT'&&['QUEUED','DEPENDENCY'].includes(q.state))&&
+      d.assessments.some(q=>q.claim===c.id&&q.spec_digest===c.spec_digest&&q.grade==='KEEP'))
+   if(ready)return {...summary,status:'PASS',coverage:'READY_CATALOG_ONLY'}
+   return {...summary,status:'NOT_READY',reason:'The archive has no evidence records yet'}
+  }
   if(transitions.length)return {...summary,status:'CHANGED',transitions}
   return {...summary,status:'PASS'}
  })

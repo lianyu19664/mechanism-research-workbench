@@ -34,7 +34,7 @@ def _digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def _price(source, claim, allowance, estimate, expected_model):
+def _price(source, claim, allowance, estimate, expected_model, phase):
     """A declared size or estimate is advisory. Only an actual folder can be issued."""
     _number(allowance)
     if estimate is not None:
@@ -43,17 +43,17 @@ def _price(source, claim, allowance, estimate, expected_model):
         size, core, kind = _number(source,positive=True), None, "DECLARED"
     else:
         folder = Path(source)
-        names = rb.candidate_files(folder)
+        names = rb.candidate_files(folder, phase)
         if _digest(names["Model.lean"]) != expected_model:
             raise ValueError("publication binding " + claim)
-        core = sum(names[k].stat().st_size for k in rb.REQUIRED)
+        core = sum(names[k].stat().st_size for k in rb.required_files(phase))
         size,kind = sum(p.stat().st_size for p in names.values()),"MEASURED"
-        if estimate is not None and names.keys() != rb.FILES:
+        if estimate is not None and names.keys() != rb.required_files(phase) | rb.OPTIONAL:
             size += estimate
             kind = "ESTIMATE"
     cost = max(2000,size+allowance)
     if kind=="MEASURED" and rb.legal_cost(cost):
-        if rb.measure(source,allowance)["token_ceiling"]!=cost:
+        if rb.measure(source,allowance,phase=phase)["token_ceiling"]!=cost:
             raise ValueError("files changed while pricing " + claim)
     return dict(kind=kind,core_bytes=core,submission_bytes=size,allowance=allowance,
                 attachments=None if not core or size is None else size-core,token_ceiling=cost)
@@ -87,6 +87,7 @@ def publication(state, index, cases, *, allowance, estimate=None, allowances=Non
     catalog = rb.unique(_load(index)["claims"],"id")
     installed = rb.unique(state["catalog"],"id")
     budgets = rb.unique(state["budgets"],"root")
+    queued = rb.unique(state["queue"],"claim")
     nodes = rb.unique(state["nodes"],"id")
     for c, live in installed.items():
         if c not in catalog or any(live.get(k)!=catalog[c].get(k) for k in CAT_FIELDS):
@@ -113,7 +114,12 @@ def publication(state, index, cases, *, allowance, estimate=None, allowances=Non
             pin = a.get("lead_digest") or catalog.get(lead,{}).get("spec_digest")
             if not pin or n.get("root")!=root or pin!=n.get("spec_digest"):
                 raise ValueError("lead metadata " + c)
-        price = _price(source,c,allowances.get(c,allowance),estimate,model)
+        # Only an uninstalled case may be previewed without a queue entry.
+        phase = queued.get(c, {}).get("phase", "ADMIT" if c not in installed else None)
+        if phase not in ("ADMIT", a["goal"], "REPLAY"):
+            raise ValueError("unknown submission phase " + c)
+        price = _price(source,c,allowances.get(c,allowance),estimate,model,phase)
+        price["phase"] = phase
         mode = attempts.get(c,"22")
         if mode not in ("11","12","21","22"):
             raise ValueError("attempts must be 11, 12, 21 or 22")
@@ -122,9 +128,12 @@ def publication(state, index, cases, *, allowance, estimate=None, allowances=Non
         output[c]=price
         value = price["token_ceiling"]
         if c in installed and price["kind"]=="MEASURED" and rb.legal_cost(value):
-            quotes[c]={"ADMIT":[value]*int(mode[0]),a["goal"]:[value]*int(mode[1])}
+            # Future solve slots are provisional. Reprice the proof after admission.
+            quotes[c]={a["goal"]:[value]*int(mode[1])}
+            if phase == "ADMIT":
+                quotes[c]["ADMIT"]=[value]*int(mode[0])
             folder = Path(source)
-            measured[c] = (folder,{k:_digest(p) for k,p in rb.candidate_files(folder).items()})
+            measured[c] = (folder,{k:_digest(p) for k,p in rb.candidate_files(folder, phase).items()})
     return dict(cases=output,quotes=quotes,deadlines=deadlines,baseline=state["baseline"],measured=measured)
 
 
@@ -274,16 +283,20 @@ def prepare_cases(queue, journal, state, published, descriptors, *, baseline,
     """Only measured, installed claims can join the ranked controller batch."""
     if state["baseline"]!=baseline or published["baseline"]!=baseline:
         raise ValueError("baseline changed")
+    queued = rb.unique(state["queue"], "claim")
     bound = []
     for d in descriptors:
         c = d["claim"]
         if c not in published["quotes"]:
             raise ValueError("measure submission on the installed baseline " + c)
         price = published["cases"][c]
+        phase = price["phase"]
+        if d.get("phase") != phase or queued.get(c, {}).get("phase") != phase:
+            raise ValueError("submission phase changed " + c)
         counts = {k:price[k] for k in ("submission_bytes","allowance","token_ceiling")}
         folder,digests = published["measured"][c]
-        if (rb.measure(folder,price["allowance"])!=counts or
-                {k:_digest(p) for k,p in rb.candidate_files(folder).items()}!=digests):
+        if (rb.measure(folder,price["allowance"],phase=phase)!=counts or
+                {k:_digest(p) for k,p in rb.candidate_files(folder, phase).items()}!=digests):
             raise ValueError("submitted files changed " + c)
         if any(k in d and d[k]!=v for k,v in counts.items()):
             raise ValueError("descriptor price differs from submitted bytes " + c)

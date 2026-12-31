@@ -485,13 +485,15 @@ class LocalCheckpoint(unittest.TestCase):
             p=Path(path)
             for f in FILES:
                 (p/f).write_bytes(b"a"*550)
-            self.assertEqual(measure(p,2000),dict(submission_bytes=3300,allowance=2000,token_ceiling=5300))
-            with self.assertRaises(ValueError):measure(p,37000)
+            self.assertEqual(measure(p,2000,phase="PROVE"),dict(submission_bytes=3300,allowance=2000,token_ceiling=5300))
+            with self.assertRaises(ValueError):measure(p,37000,phase="PROVE")
             for name in ("audits.json","proposal.json","vectors.json"):
                 (p/name).unlink()
-            self.assertEqual(measure(p,0),dict(submission_bytes=1650,allowance=0,token_ceiling=2000))
+            self.assertEqual(measure(p,0,phase="PROVE"),dict(submission_bytes=1650,allowance=0,token_ceiling=2000))
+            with self.assertRaises(ValueError):measure(p,0,phase="ADMIT")
             (p/"Proof.lean").unlink()
-            with self.assertRaises(ValueError):measure(p,0)
+            self.assertEqual(measure(p,0,phase="ADMIT")["submission_bytes"],1100)
+            with self.assertRaises(ValueError):measure(p,0,phase="PROVE")
 
     def test_exclusive_save_no_secrets_and_reprice(self):
         s,q=registry(2)

@@ -1,6 +1,6 @@
 {
   "schema": "claim/2",
-  "claim": "DRB-HEDGE@1",
+  "claim": "DRB-HEDGE@2",
   "root": "ROOT-DRB4",
   "previous": null,
   "origin": "SOURCE",
@@ -8,12 +8,12 @@
   "economic_endpoint": {
     "actor": "ReceivableHolder",
     "asset": "BTC",
-    "event": "WorstDeliveryCost",
-    "usability": "LEDGER_ONLY",
+    "event": "DeliveryReserveWithExtra",
     "horizon": "FinalExpiry",
     "comparator": "ShortFourCalls",
-    "minimum_effect": "1",
-    "unit": "Satoshi"
+    "unit": "Satoshi",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
   },
   "primary_anchor": {
     "source_id": "DRB01",
@@ -25,10 +25,10 @@
   },
   "sources_digest": "6dc8aa3266028ab7bf837e5f031e65503ce90aed666358394505983a32bc67b2",
   "model_digest": "9244d9681e21cd96a687548d7b248da9c90e6884753a436bc896b37846e1a63b",
-  "domain_digest": "f1efde89fe45c83894f6474572fa09869688005b61cca7a23ffdbdee70dad6e0",
+  "domain_digest": "46737e96910cc0ba71b634f87a7a931e0bbbe7ae89ff0f8305d6a114d30b623a",
   "typed_ir_digest": "eda3d5b3b347f35bb81c1c4413f03672f207ecfd2b1f53699b13fdf4e79b1170",
   "quantifier_digest": "f4f8dbbccda93c659059d1e9747333a9318dfc71076869c904ec8025662c3d5c",
-  "visibility_digest": "2a25b7545304914360440675507d98d3556fbb91a1b34e2aa081c442065df34a",
+  "visibility_digest": "e23d78b73b6d26dcb0c5ea011bda43dc80959211c57a31bc135b7152ea04ec38",
   "unit_clock_digest": "075d78b18d3d128f065b431eb0b0fd43bf2167c88cbe4171ed79e7cdf2756915",
   "step": "Drb.step",
   "entry": "Drb.admissible",
@@ -38,7 +38,13 @@
   "assumptions": [
     {
       "id": "S1",
-      "predicate": "Drb.SCOPE1",
+      "statement": "无第三行权价。所有数量使用有符号整数扩大比较集，包含最小成交量和账户限额之外的控制组合。下界在扩大集上证明，达到者只用整数份与合约整数张。",
+      "lean": [
+        "Drb.access",
+        "Drb.replica",
+        "Drb.gross"
+      ],
+      "scope_note": "比较仅使用 K 或另可使用 2K 的有符号组合，格点与限额外的组合只用于下界。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
@@ -46,7 +52,13 @@
     },
     {
       "id": "S2",
-      "predicate": "Drb.SCOPE2",
+      "statement": "非每日到期，周与季为不同合约。S 来自 UTC 07:30 至 08:00 指数均价，每四秒采样。模型把 S 视作外生有理参数，不推断快照端点、异常样本或订单撮合。",
+      "lean": [
+        "Drb.band",
+        "Drb.fits",
+        "Drb.futures"
+      ],
+      "scope_note": "周季分别计费，结算价为外生正有理数。采样时钟不在模型中。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
@@ -54,7 +66,12 @@
     },
     {
       "id": "S3",
-      "predicate": "Drb.SCOPE3",
+      "statement": "输入 n=1..40000，tag=0..99999，测试 s=n,k=10000。tag 末位除二下取整选直接、周、远端、三比一与反向原仓五个组合。奇数为季，偶数为周。tag<10 时 d=0，否则 d=10000+整除(tag,10)。",
+      "lean": [
+        "Drb.plan",
+        "Drb.step"
+      ],
+      "scope_note": "输入编码仅选择示例组合、期限和固定增量费用。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
@@ -62,7 +79,13 @@
     },
     {
       "id": "S4",
-      "predicate": "Drb.SCOPE4",
+      "statement": "合成表逐腿计算转换、净额、交割费和固定成本。外带价格用于检验复制和费帽，不限制定理的有理价格范围。",
+      "lean": [
+        "Drb.replica",
+        "Drb.fees",
+        "Drb.extra"
+      ],
+      "scope_note": "毛复制覆盖所有正有理价，计费上限仅覆盖约定区间。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
@@ -70,7 +93,13 @@
     },
     {
       "id": "S5",
-      "predicate": "Drb.SCOPE5",
+      "statement": "K 为 75000 美元。c,p,u,v 分别为近看涨、近看跌、远看涨、远看跌的净卖出量，每格 1/7500 份。f 每格原期货净空 10 美元，b 每格固定支付 1/7500 BTC。测试 gross 列除以 7500s 得 BTC，converted、retained 每格 10 美元，extra 直接记聪，其余金额列除以 7500s 得聪。",
+      "lean": [
+        "Drb.gross",
+        "Drb.converted",
+        "Drb.retained"
+      ],
+      "scope_note": "近远端数量和原仓使用缩放整数，按题卡比例还原观测单位。",
       "class_id": "SCOPE",
       "known_by": "INIT",
       "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
@@ -78,7 +107,9 @@
     },
     {
       "id": "E1",
-      "predicate": "Drb.EXTERNAL1",
+      "statement": "假设指定合约挂牌、候选组合均能同步足量成交，持有至到期且全程有足额 BTC 保证金及清偿资金。无强平、折扣、违约或暂停异常。默认限额与合约最小量不保证实际成交。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。假设指定合约挂牌、候选组合均能同步足量成交，持有至到期且全程有足额 BTC 保证金及清偿资金。无强平、折扣、违约或暂停异常。默认限额与合约最小量不保证实际成交。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
@@ -86,7 +117,9 @@
     },
     {
       "id": "E2",
-      "predicate": "Drb.EXTERNAL2",
+      "statement": "以交割均价 S 计算反向毛支付。原期货按 K 成交。实值期权费每份为 min(15000,12500000×内在 BTC 价值) 聪。所有转换仓先合并，只有方向相同的剩余原仓收费，季到期每美元收 25000/S 聪。精确费基、跨腿顺序与无舍入是模型条件。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。以交割均价 S 计算反向毛支付。原期货按 K 成交。实值期权费每份为 min(15000,12500000×内在 BTC 价值) 聪。所有转换仓先合并，只有方向相同的剩余原仓收费，季到期每美元收 25000/S 聪。精确费基、跨腿顺序与无舍入是模型条件。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
@@ -94,7 +127,9 @@
     },
     {
       "id": "E3",
-      "predicate": "Drb.EXTERNAL3",
+      "statement": "固定净成本 d 为所有启用 2K 组合统一的增量，已经计入权利金、成交费、资金和其他差异。各方案共同成本剔除。固定 BTC 支付已在毛复制中入账。此结构须外部验证。",
+      "lean": [],
+      "scope_note": "外部条件，模型不证明其现实成立。固定净成本 d 为所有启用 2K 组合统一的增量，已经计入权利金、成交费、资金和其他差异。各方案共同成本剔除。固定 BTC 支付已在毛复制中入账。此结构须外部验证。",
       "class_id": "EXTERNAL",
       "known_by": "EXOGENOUS",
       "unit": "K 为 75000 美元。期权和 BTC 余额按 1/7500 份，期货每格 10 美元，费用按聪。各列缩放见范围。",
@@ -105,7 +140,6 @@
     "JOINT",
     "NORMAL",
     "BOUNDARY",
-    "SEQUENCE",
     "CONTROL"
   ],
   "joint_witnesses": [
@@ -115,7 +149,7 @@
   "transfer": "UNRELATED",
   "transfer_cert": null,
   "deployment_attestation": null,
-  "cost_ledger_digest": "469146236d4896ad4854b17de53aae70504023d121baeb4f0055a9ae2493917e",
+  "cost_ledger_digest": "82ec670c24102c38acb8fd5a735c3d13702db32e048c92395b0d566ff7002b99",
   "payoff_bridge_digest": "97a68f5e52a18d9c788931a1d27ad8f43887b3b23856458fc3e26e2f5ed72a76",
   "budget": {
     "root": "ROOT-DRB4",
@@ -123,6 +157,6 @@
     "cap_cpu_s": 21600,
     "wall_s": 32400,
     "deadline": "2027-01-15T00:00:00Z",
-    "policy_digest": "d007cddd5daa905cf2a15f15e14fa2e7e66a066c1cca701eacef869cb34c87bf"
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
   }
 }

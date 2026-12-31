@@ -3,8 +3,8 @@
   "title": "两池缺报结算与组合回款上限",
   "question": "同标的、同到期的高区间多头与低区间空头各 100 份。两池按各自报告时钟完成确认后，合计回款一定不超过同值报告时的上限 99.70 吗？",
   "headline": "同值报告最多回款 99.70，两池缺报并确认后回款 159.52",
-  "summary": "每池由对手足额抵押 100。主备报告期均过且有人逐池确认时，各池按自身拐点结算，买方两腿各得 79.76。仅一池缺报时最高合计 179.46，若缺报必须同步则最高 159.52。买入与执行总成本为 15 时，同值报告无法十倍回款。报告、确认与成交均为外部条件。 仅限原规则摘录的移植夹具与预设持仓。",
-  "next": "给定对手实际报价和可成交数量，加入报告方同时提交两池的约束，比较不同成本下的达标区间。",
+  "summary": "每池由对手足额抵押 100。主备报告期均过且有人逐池确认时，各池按自身拐点结算，买方两腿各得 79.76。仅一池缺报时最高合计 179.46，若缺报必须同步则最高 159.52。报告、确认与成交均为外部条件。仅限原规则摘录的移植夹具与预设持仓。",
+  "next": "限制两池报告必须共同提交，判断组合回款上限是否随报告权限改变。",
   "goal": "REFUTE",
   "target": "preserved",
   "priority": 94,
@@ -12,7 +12,7 @@
     "价差",
     "缺报",
     "费用",
-    "十倍回款"
+    "报告时钟"
   ],
   "family": "DVS",
   "model": "DVS",
@@ -69,7 +69,7 @@
       "Collateral",
       "RedeemBoth",
       "afterConfirmation",
-      "TenTimesCapital",
+      "CommonReportCap",
       "atoms"
     ],
     "observations": [
@@ -466,7 +466,84 @@
   "negation": "ReportPair.failure",
   "engine": "evm",
   "kind": "FORALL",
-  "formalizes": "DVS",
-  "lead_digest": "a2d4a532cc47f79f6b4f067ac7c5376fcb8dc05c42ae70cccdd4071eebbce97c",
-  "root": "ROOT-DVS"
+  "root": "ROOT-DVS",
+  "assumption_links": {
+    "S1": {
+      "lean": [
+        "ReportPair.longH",
+        "ReportPair.shortL",
+        "ReportPair.buyer"
+      ],
+      "note": "两条持仓在各自区间内计价，共同构成买方回款。"
+    },
+    "S2": {
+      "lean": [
+        "ReportPair.admissible",
+        "ReportPair.payout",
+        "ReportPair.claim"
+      ],
+      "note": "固定两池费率与三日期限，逾期时结算费用归国库。"
+    },
+    "S3": {
+      "lean": [
+        "ReportPair.instant",
+        "ReportPair.joint"
+      ],
+      "note": "使用到期后四个相对时点，按先后确认，同秒先确认高池。绝对时间由夹具提供。"
+    },
+    "S4": {
+      "lean": [
+        "ReportPair.sender",
+        "ReportPair.provider",
+        "ReportPair.accepts"
+      ],
+      "note": "调用身份和收款人类别分别编码，逾期确认人不领取结算费。"
+    },
+    "S5": {
+      "lean": [
+        "ReportPair.settleHigh",
+        "ReportPair.settleLow",
+        "ReportPair.joint"
+      ],
+      "note": "两个确认位按顺序推进，正常共用 x，逾期采用本池拐点。"
+    },
+    "S6": {
+      "lean": [
+        "ReportPair.capital",
+        "ReportPair.atFifteen"
+      ],
+      "note": "仅作给定成本下的派生金额比较，主目标是同值报告的回款上限。"
+    },
+    "S7": {
+      "lean": [
+        "ReportPair.coupled"
+      ],
+      "note": "仅要求两池是否逾期相同，不限定彼此的确认时刻。"
+    },
+    "E1": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。One counterparty funds and approves 100 collateral in each pool. Buyer pays an external all-in price plus expenses with no additional collateral or returned principal. No availability or price guarantee."
+    },
+    "E2": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。Both pools start open with distinct ids. Same nonempty index, collateral, expiry, primary and fallback addresses. Fees and periods already active and addresses stable. No pending changes."
+    },
+    "E3": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。Provider coverage is selectable per pool by the providers. No requirement that the same address serve both pools together. Earlier eligible providers stay silent in the specified later routes. Submitted values at either provider agree at x/100."
+    },
+    "E4": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。Only designated calls are made. Primary opts out of challenge. If both periods lapse for an open pool, a third party actually confirms it. A missing report alone makes no payout."
+    },
+    "E5": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。Synthetic EVM timestamps allow both calls in one block and the four boundary seconds. Real block cadence, ordering, provider availability and inclusion remain external to the buyer."
+    },
+    "E6": {
+      "lean": [],
+      "note": "外部条件，模型不证明其现实成立。Six-decimal lossless collateral accepts zero transfers. Position ownership, funding, mint and burn use fixed balances. No transfer pause, prior fees, tips, interim changes, recourse or other cash flows."
+    }
+  },
+  "version": 2
 }

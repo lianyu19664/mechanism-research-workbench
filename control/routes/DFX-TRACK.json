@@ -1,8 +1,8 @@
 {
   "schema": "route/2",
   "id": "COMPOSE-DFX-TRACK",
-  "parent": "DFX-TRACK@1",
-  "parent_digest": "7795760ffd3f84b4563c528dcd9b1bfb9c6aa90f6e52af8dd5911e2ac6ac28f7",
+  "parent": "DFX-TRACK@2",
+  "parent_digest": "dc592d690c89cd9eda30632b223f33087db73df953f11a823515adac2613b361",
   "mode": "COMPOSE",
   "edges": [
     {

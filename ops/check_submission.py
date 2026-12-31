@@ -1,0 +1,80 @@
+"""Local checks for phase separation, no Git writes, Lean execution or remote access."""
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/"control"))
+sys.path.insert(0, str(ROOT))
+
+import kernel
+import prepare
+from ops import submit
+
+
+GOALS = {"DEMO": {"admit": {"Task.admit": "True"}, "final": {"Task.prove": "True"}}}
+BASE = {"Model.lean": "import Init\n",
+        "Admission.lean": "theorem Task.admit : True := by\n  trivial\n"}
+FULL = dict(BASE, **{"Proof.lean": "theorem Task.prove : True := by\n  exact Task.admit\n"})
+
+
+def grammar(phase, files):
+    job = {"id": "DEMO", "meta": {"phase": phase}, "parts": files}
+    with patch.object(kernel, "load", return_value=GOALS):
+        return kernel.grammar(job)
+
+
+class Phases(unittest.TestCase):
+    def test_gateway_worker_and_build_agree_about_paths(self):
+        for phase in ("ADMIT", "PROVE", "REFUTE", "REPLAY"):
+            for files in (BASE, FULL):
+                ok = (phase == "ADMIT") == (files is BASE)
+                with self.subTest(phase=phase, files=sorted(files)), tempfile.TemporaryDirectory() as t:
+                    for k, v in files.items():
+                        (Path(t)/k).write_text(v)
+                    tree = {"submission/"+name: value for name, value in files.items()}
+                    if ok:
+                        self.assertEqual(set(submit.candidate_files(t, phase)), set(files))
+                        self.assertEqual(prepare.submitted_paths({}, tree, phase), set(tree))
+                        self.assertEqual("Task.prove" in grammar(phase, files), files is FULL)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "CANDIDATE_PATHS"), \
+                                patch.object(submit.subprocess, "run", side_effect=AssertionError):
+                            submit.push("submit/demo", t, "a"*40, phase=phase)
+                        with self.assertRaisesRegex(ValueError, "CANDIDATE_PATHS"):
+                            prepare.submitted_paths({}, tree, phase)
+                        with self.assertRaisesRegex(ValueError, "CANDIDATE_PATHS"):
+                            grammar(phase, files)
+
+    def test_task_paths_are_not_inferred_from_blobs(self):
+        tree = {"submission/"+k: v for k, v in BASE.items()}
+        self.assertEqual(len(prepare.submitted_paths({}, dict(tree, **{"submission/proposal.json": "[]"}), "ADMIT")), 3)
+        with self.assertRaisesRegex(ValueError, "CANDIDATE_PATHS"):
+            prepare.submitted_paths({}, tree, "BAD")
+        for k in ("submission/proof.lean", "unapproved/Proof.lean", "submission/sub/Proof.lean"):
+            with self.assertRaisesRegex(ValueError, "CANDIDATE_PATHS"):
+                prepare.submitted_paths({}, {**tree, k:""}, "ADMIT")
+        with self.assertRaisesRegex(ValueError, "PIN_MISMATCH"):
+            prepare.submitted_paths({"original": "a"}, {**tree, "original": "b"}, "ADMIT")
+
+    def test_imports_and_placeholders_rejected_at_gateway_and_build(self):
+        for part in ("Proof.lean", "Admission.lean"):
+            for token in ("import Mathlib", "import Batteries.Data.Nat.Lemmas", "admit", "sorry",
+                          "exact _root_.sorryAx True false", "set_option autoImplicit true",
+                          "axiom x : True", "run_tac skip", "def x := 1", "example : True := by trivial"):
+                with self.subTest(part=part, token=token):
+                    source = FULL[part] + "  " + token + "\n"
+                    with self.assertRaisesRegex(ValueError, "FORBIDDEN_PROOF"):
+                        submit.assertclean({part:source.encode()})
+                    with self.assertRaisesRegex(ValueError, "FORBIDDEN_PROOF"):
+                        grammar("PROVE", {**FULL, part:source})
+
+    def test_admission_cannot_smuggle_final_header(self):
+        with self.assertRaisesRegex(ValueError, "TARGET_HEADER_Admission.lean"):
+            grammar("ADMIT", {**BASE, "Admission.lean": BASE["Admission.lean"] + FULL["Proof.lean"]})
+
+
+if __name__ == "__main__":
+    unittest.main()

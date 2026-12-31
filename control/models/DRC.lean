@@ -38,7 +38,9 @@ def better (n d z : Nat) : Prop :=
 def policy : Prop := ∀ n d z : Nat, 0 < d → (better n d z ↔ 73*d+z < 383*n)
 def frontier : Prop :=
   (∀ m r b t : Nat, r ≤ 1 → (route m r b t ↔ menu m r b t)) ∧ policy
-def failure : Prop := ¬ frontier
+def failure : Prop :=
+  (∃ m r b t : Nat, r ≤ 1 ∧ ¬ (route m r b t ↔ menu m r b t)) ∨
+  (∃ n d z : Nat, 0 < d ∧ ¬ (better n d z ↔ 73*d+z < 383*n))
 
 -- Packed observations are branch budgets conditional on reaching the second window.
 def spent (u v c k a e p : Nat) : Nat :=
