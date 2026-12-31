@@ -31,7 +31,8 @@ def no_holes(source):
 def proof_surface(source):
     """Additional restrictions on submitted theorem bodies, never on the frozen model."""
     no_holes(source)
-    if re.search(r"\b(?:import|module|prelude|set_option|run_tac|run_elab|run_cmd|"
+    if re.search(r"\b(?:import|module|prelude|set_option|run_tac|run_elab|run_cmd|run_meta|"
+                 r"native_decide|native|ofReduceBool|ofReduceNat|"
                  r"initialize|builtin_initialize|syntax|macro|macro_rules|elab|elab_rules|"
                  r"axiom|unsafe|implemented_by|extern|IO|opaque|def|lemma|example|"
                  r"abbrev|instance|inductive|class|structure|notation|attribute|"

@@ -12,9 +12,10 @@ import tempfile
 import unittest
 
 if __package__:
-    from . import formation as f, probes
+    from . import catalog, formation as f, probes
     from .check_replay import world_fixture, candidate_fixture
 else:
+    import catalog
     import formation as f
     import probes
     from check_replay import world_fixture, candidate_fixture
@@ -147,14 +148,21 @@ class Round(unittest.TestCase):
         self.home = Path(tmp.name)
         self.root = self.home / 'trusted'
         self.root.mkdir()
-        # Include uncommitted source edits during development, never .git or developer caches.
-        paths = f.git(f.ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard')
+        # Exercise the current controller from round one, independent of the live catalog.
+        paths = f.git(f.ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--',
+                      '.github/workflows', 'lean-toolchain', 'control/*.py', 'control/wb',
+                      'control/policy.json', 'control/schemas', 'control/toolchain',
+                      'ops/*.py', 'ops/*.mjs', 'ops/research/markets.json', 'registry', 'ui')
         for path in paths.decode().split('\x00'):
             src = f.ROOT / path
             if path and src.is_file():
                 dest = self.root / path
                 dest.parent.mkdir(exist_ok=True, parents=True)
                 shutil.copy2(src, dest)
+        control = self.root / 'control'
+        f.save(control / 'sources.json', [])
+        f.save(control / 'obligations.json', {})
+        catalog.freeze(control)
         f.git(self.root, 'init', '-q', '-b', 'main')
         self.commit(self.root)
         self.set_paths('first')
@@ -295,6 +303,26 @@ class Round(unittest.TestCase):
         f.save(evidence, batch)
         (tree / 'control/models/DEMO.lean').write_bytes((tree / 'control/models/DEMO.lean').read_bytes() + b'\n')
         self.run_cmd(sys.executable, '-B', 'ops/catalog.py', '--check', root=tree, reject='FORMATION_INPUT_DRIFT')
+
+    def test_protected_market_admission_and_conditional_composition(self):
+        topic = json.loads(self.run_cmd(sys.executable, '-B', 'ops/formation.py', 'draft', self.work))
+        self.head = topic['draft']
+        f.git(self.root, 'fetch', '--no-tags', '--depth=4', str(self.work), self.head)
+        tree = self.recompute(GITHUB_RUN_ID='2')
+        key = topic['claim']
+        self.assertEqual(f.load(tree / 'ops/research/rounds/1.json')['selected'], [key])
+        folder = self.home / 'admission'
+        folder.mkdir()
+        f.admission(key, folder, tree/'control')
+        f.save(self.home / 'stage/job.json', dict(id=key, meta=dict(phase='ADMIT'),
+               parts={p.name: p.read_text() for p in folder.iterdir()}))
+        script = 'import kernel; kernel.kernel()'
+        out = self.run_cmd(sys.executable, '-B', '-c', script, root=tree, extra={'PYTHONPATH': 'control'})
+        self.assertEqual(out.count('lake build Solution'), 1)
+        self.assertEqual(f.load(self.home/'stage/kernel.json')['targets'], ['Task.compose', 'Task.admit'])
+        self.run_cmd('node', 'ops/check-worker.mjs', '--catalog', tree, '--publication',
+                     self.output/'publication.json', root=tree)
+        self.run_cmd(sys.executable, '-B', 'ops/catalog.py', '--check', root=tree)
 
     def run_kernel(self, tree):
         job = dict(id='DEMO', meta=dict(phase='ADMIT'), parts={

@@ -131,7 +131,7 @@ function fixture(t,base=sha){
     method:'POST',body:JSON.stringify(x),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token}}),env)).json()
   const trees=new Map(),blobs=new Map(),candidate='c'.repeat(40)
   const remote={main:null,run:'1',publishing:false,screen:'success',conclusion:'success',dispatches:0}
-  t.mock.method(globalThis,'fetch',async url=>{
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
     if(url===issuer+'/.well-known/jwks')return Response.json({keys:[jwk]})
     const prefix='https://api.github.com/repos/'+repo
     assert.ok(url.startsWith(prefix))
@@ -141,11 +141,19 @@ function fixture(t,base=sha){
       files:['Model.lean','Admission.lean'].map(n=>({status:'added',filename:'submission/'+n}))})
     if(path==='/actions/workflows/verify.yml/dispatches'){
       remote.dispatches++
+      remote.ticket=JSON.parse(options.body).inputs.ticket
       return Response.json({id:1234})
     }
     const run={id:Number(remote.run),head_sha:remote.authority,head_branch:'main',actor:{id:env.OWNER_ID},
       repository:{id:'1517044711'},path:workflow,event:'workflow_dispatch',run_attempt:1,
       status:remote.publishing?'in_progress':'completed',conclusion:remote.publishing?null:remote.conclusion}
+    if(remote.ticket&&path==='/actions/runs/1234')
+      return Response.json({...run,id:1234,path:'.github/workflows/verify.yml',head_sha:remote.main.sha,
+        display_title:'verify/'+remote.ticket,status:remote.green?'completed':'in_progress',
+        conclusion:remote.green?'success':null})
+    if(remote.ticket&&path==='/actions/runs/1234/attempts/1/jobs?per_page=50')
+      return Response.json({jobs:[{run_id:1234,head_sha:remote.main.sha,name:'BUILD',status:'completed',
+        conclusion:'success',started_at:'2026-12-30T01:00:00Z',completed_at:'2026-12-30T01:00:25Z'}]})
     if(path==='/actions/runs/'+run.id)return Response.json(run)
     if(path==='/actions/runs/'+run.id+'/attempts/1/jobs?per_page=50'){
       const job={head_sha:run.head_sha,run_id:run.id}
@@ -182,8 +190,13 @@ function fixture(t,base=sha){
     remote.publishing=false
     return result
   }
+  const activate=(op,body={},changes={})=>post('/api/activate',{sha:remote.main.sha,op,...body},
+    identity(env,remote.main.sha,'681',{aud:env.ORIGIN+'/activate',
+      workflow_ref:repo+'/.github/workflows/activate.yml@refs/heads/main',...changes}))
   const dispatch=claim=>post('/api/dispatch',{claim,phase:'ADMIT',branch:'submit/demo',head:candidate,token_ceiling:4000})
-  return {sql,remote,install,get,post,publish,dispatch,current:()=>current}
+  const verify=(role,body)=>post('/api/'+role,{ticket:remote.ticket,...body},identity(env,current,'1234',{
+    aud:env.ORIGIN+'/'+role,workflow_ref:repo+'/.github/workflows/verify.yml@refs/heads/main',environment:undefined}))
+  return {sql,remote,install,get,post,publish,dispatch,verify,activate,current:()=>current}
 }
 
 test('empty install, public archive, ranking and failed dispatch create no tasks',async t=>{
@@ -208,6 +221,24 @@ test('empty install, public archive, ranking and failed dispatch create no tasks
   const bad=await (await get('/api/state')).json()
   assert.equal(bad.status,'INVALID')
   assert.ok(bad.errors.includes('STALE_EMPTY_CATALOG'))
+})
+
+test('OIDC activation binds the owner, environment, workflow and main before writing D1',async t=>{
+  const f=fixture(t)
+  await f.install()
+  const s=snapshot({...empty(),'README.md':'update'})
+  const id=hash(s.tree+sha).slice(0,40)
+  const body={previous:sha,files:s.files}
+  assert.equal((await f.install(s,b=>b.previous=null)).error,'PREDECESSOR')
+  for(const invalid of [{actor_id:'0'},{environment:'other'},{sha},{workflow_ref:repo+'/'+workflow+'@refs/heads/main'}])
+   assert.match((await f.activate('install',body,invalid)).error,/IDENTITY/)
+  assert.equal((await f.activate('dispatch',{claim:'X'})).error,'BASELINE_DRIFT')
+  assert.equal((await f.activate('install',body)).sha,id)
+  assert.equal((await f.activate('install',body)).alreadyPinned,true)
+  assert.equal((await f.activate('seal')).error,'ACTIVATION_OPERATION')
+  assert.equal((await f.activate('dispatch',{claim:'X'})).error,'OUT_OF_SCOPE')
+  const log=f.sql.prepare("SELECT subject FROM oidc_uses WHERE purpose='install'").all()
+  assert.deepEqual(log.map(r=>JSON.parse(r.subject)),[{sha:id,run:'681'}])
 })
 
 test('orphan budget blocks install atomically',async t=>{
@@ -255,8 +286,12 @@ async function exercise(t,s,base=snapshot(empty()),baseline=sha,body=s.request(b
   assert.equal(f.sql.prepare('SELECT count(*) n FROM claims').get().n,0)
   const result=await f.install(s)
   assert.equal(result.claims,policy.claims.length,JSON.stringify(result))
-  const state=await (await f.get('/api/state?archive=1')).json()
+  const state=await (await f.get('/api/state')).json()
   assert.equal(state.status,'COMPLETE',JSON.stringify(state.errors))
+  assert.deepEqual([state.errors,state.missing],[[],[]])
+  const preview=await (await f.get('/api/state?archive=0')).json()
+  assert.equal(preview.archive.full,false)
+  assert.equal(preview.status,'INCOMPLETE')
   assert.equal(state.alignedClaims,policy.claims.length)
   assert.equal(state.counts.budgets,new Set(policy.claims.map(r=>r.root)).size)
   assert.equal(state.counts.nodes,policy.claims.length)
@@ -267,14 +302,36 @@ async function exercise(t,s,base=snapshot(empty()),baseline=sha,body=s.request(b
   f.remote.main.parents[0].sha='0'.repeat(40)
   assert.equal((await f.dispatch(row.id)).error,'FORMATION_PREDECESSOR')
   f.remote.main.parents[0].sha=baseline
-  const ticket=await f.dispatch(row.id)
+  const ticket=await f.activate('dispatch',{claim:row.id,branch:'submit/demo',head:'c'.repeat(40)})
   assert.match(ticket.ticket||'',/^T[0-9a-f]{32}$/,JSON.stringify(ticket))
   assert.equal(f.remote.dispatches,1)
   assert.equal(f.sql.prepare("SELECT count(*) n FROM subjects WHERE phase='ADMIT'").get().n,1)
+  return f
 }
 
-test('OIDC, install, evidence tamper rejection, public archive and dispatch',async t=>{
-  await exercise(t,snapshot(draft()))
+test('ADMIT evidence is public only after the bound BUILD completes',async t=>{
+  const f=await exercise(t,snapshot(draft()))
+  const {pre,meta}=await f.verify('prepare')
+  assert.equal(pre,digest(meta))
+  const {ticket,run,claim,phase,baseline,head,manifest,reservation}=meta
+  const kernel={mode:'lake-build',build:0,version:'4.37.0',no_sorry:true,targets:['Task.admit'],
+    source:hash('source'),environment:hash('environment'),log:hash('log')}
+  const bundle={ticket,run,claim,phase,baseline,head,manifest,pre,charge:reservation,kernel,
+    spec:f.sql.prepare('SELECT spec_digest FROM claims WHERE id=?').get(claim).spec_digest,
+    subject:digest([pre,kernel.source,kernel.environment])}
+  assert.equal((await f.verify('seal',{bundle})).state,'PENDING')
+  assert.equal((await f.post('/api/sync',{ticket})).state,'PENDING')
+  assert.equal((await (await f.get('/api/state')).json()).counts.results,0)
+  f.remote.green=true
+  assert.equal((await f.activate('sync',{ticket})).state,'CERTIFIED')
+  const state=await (await f.get('/api/state')).json()
+  assert.deepEqual([state.status,state.errors,state.missing],['COMPLETE',[],[]])
+  assert.deepEqual([state.counts.admitted,state.counts.proved,state.counts.busy],[1,0,0])
+  const [result]=state.proofs
+  assert.equal(result.polarity,'ADMITTED')
+  assert.equal(result.links.proof,undefined)
+  assert.equal(result.links.run,'https://github.com/'+repo+'/actions/runs/'+run)
+  assert.deepEqual((await (await f.get(result.links.evidence)).json()).result,result)
 })
 
 test('Git objects, parent, file digests and the whole tree must match the protected run',async t=>{

@@ -24,7 +24,7 @@ FULL = dict(BASE, **{"Proof.lean": "theorem Task.prove : True := by\n  exact Tas
 def grammar(phase, files):
     job = {"id": "DEMO", "meta": {"phase": phase}, "parts": files}
     with patch.object(kernel, "load", return_value=GOALS):
-        return kernel.grammar(job)
+        return kernel.grammar(job)[0]
 
 
 class Phases(unittest.TestCase):
@@ -78,6 +78,8 @@ class Phases(unittest.TestCase):
         for part in ("Proof.lean", "Admission.lean"):
             for token in ("import Mathlib", "import Batteries.Data.Nat.Lemmas", "admit", "sorry",
                           "exact _root_.sorryAx True false", "set_option autoImplicit true",
+                          "native_decide", "decide +native", "Lean.ofReduceBool", "Lean.ofReduceNat",
+                          "run_meta skip", "#print axioms Task.admit",
                           "axiom x : True", "run_tac skip", "def x := 1", "example : True := by trivial"):
                 with self.subTest(part=part, token=token):
                     source = FULL[part] + "  " + token + "\n"
@@ -89,6 +91,28 @@ class Phases(unittest.TestCase):
     def test_admission_cannot_smuggle_final_header(self):
         with self.assertRaisesRegex(ValueError, "TARGET_HEADER_Admission.lean"):
             grammar("ADMIT", {**BASE, "Admission.lean": BASE["Admission.lean"] + FULL["Proof.lean"]})
+
+    def test_controller_audits_only_the_current_phase(self):
+        for phase, parts, expected in [("ADMIT", BASE, ["Task.admit"]),
+                                       ("PROVE", FULL, ["Task.admit", "Task.prove"])]:
+            job = dict(id="DEMO", meta=dict(phase=phase), parts=parts)
+            with patch.object(kernel, "load", return_value=GOALS):
+                files, targets = kernel.project(job, kernel.lean_deps.environment(None))
+            self.assertEqual(targets, expected)
+            self.assertEqual([s for s in files["Solution.lean"].splitlines() if s.startswith("#")],
+                             ["#print axioms " + name for name in expected])
+
+    def test_full_axiom_reports_required_for_every_target(self):
+        targets = ["Task.admit", "Task.prove"]
+        first = "info: Solution.lean:8:0: 'Task.admit' does not depend on any axioms\n"
+        second = "info: Solution.lean:9:0: 'Task.prove' depends on axioms: [propext,\n Classical.choice, Quot.sound]\n"
+        kernel.check_axioms(first + second, targets)
+        for log in (first, first * 2, first + second * 2, first + second[:-2]):
+            with self.assertRaisesRegex(ValueError, "AXIOM_REPORT"):
+                kernel.check_axioms(log, targets)
+        for ax in ("sorryAx", "Lean.ofReduceBool", "customAssumption"):
+            with self.assertRaisesRegex(ValueError, "FORBIDDEN_AXIOM"):
+                kernel.check_axioms(first + second.replace("Quot.sound", ax), targets)
 
 
 if __name__ == "__main__":

@@ -30,7 +30,7 @@ def claim():
     require(response['pre']==h(m) and m['ticket']==t and m['baseline']==os.environ['GITHUB_SHA'] and m['run']==os.environ['GITHUB_RUN_ID'],'PROOF_BINDING')
     require(m['commit']==h((t+':'+response['seed']).encode()) and m['manifest']==h(m['paths']),'SEED_OR_MANIFEST')
     require(re.fullmatch('submit/[a-z0-9][a-z0-9-]{1,62}',m['branch']) and re.fullmatch('[0-9a-f]{40}',m['head']),'REF')
-    formed_claim(m)
+    # inspect validates the frozen claim once, alongside the exact input tree.
     save(OUT/'lease.json',response)
     print('Worker bound task to requested run and commit')
 
@@ -97,3 +97,40 @@ def owner():
     ok=registry('authorize',{'code':code})
     require(ok['paired'] is True,'UNPAIRED')
     print('Owner browser paired')
+
+
+def activate():
+    """Install an owner-dispatched main, then settle only its requested ADMIT."""
+    import time
+    sha = os.environ['GITHUB_SHA']
+    inputs = load(os.environ['GITHUB_EVENT_PATH'])['inputs']
+    parent = git('rev-parse', 'HEAD^').decode().strip()
+    files = [dict(path=path, mode=mode, oid=oid, digest=h((ROOT/path).read_bytes()))
+             for path, (mode, oid) in read_tree(sha).items()]
+    def call(op, **args):
+        return registry('activate', dict(op=op, sha=sha, **args))
+    result = call('install', previous=parent, files=files)
+    require(result['sha'] == sha, 'INSTALL_BINDING')
+    print('Installed', sha, flush=True)
+    claim = inputs.get('claim')
+    if not claim:
+        return
+    row = metadata(claim)
+    require(row['live'], 'UNKNOWN_CLAIM')
+    issued = call('dispatch', claim=claim, branch=inputs['branch'], head=inputs['head'])
+    require('issue' not in issued, issued.get('issue'))
+    previous = None
+    while True:
+        task = call('sync', ticket=issued['ticket'])
+        require(task['ticket'] == issued['ticket'] and task['head'] == inputs['head']
+                and task['claim'] == claim and task['phase'] == 'ADMIT', 'DISPATCH_BINDING')
+        status = task['state'], task.get('run')
+        if previous != status:
+            print(claim, *status, flush=True)
+            previous = status
+        if task['state'] not in ('QUEUED', 'RUNNING', 'PENDING'):
+            require(task['state'] == 'CERTIFIED' and task['code'] == 'ADMITTED'
+                    and task['jobs'] == 'ALL_GREEN', 'ADMISSION_FAILED ' + str(task['code']))
+            print('https://github.com/' + load(C/'policy.json')['repository'] + '/actions/runs/' + task['run'])
+            return
+        time.sleep(12)

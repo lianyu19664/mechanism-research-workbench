@@ -385,6 +385,9 @@ def _lean(model, declarations, draft, env):
         work = Path(tmp)
         cache = Path(os.environ.get('RUNNER_TEMP', tmp)) / 'lean-deps'
         files = lean_deps.project_files(env)
+        # Lake builds the trusted parser before Frozen without importing it into the model.
+        files['lakefile.toml'] = files['lakefile.toml'].replace(
+            'name = "Frozen"', 'name = "Frozen"\nneeds = ["WBController"]')
         files['lakefile.toml'] += '\n[[lean_lib]]\nname = "WBController"\n'
         imports = ''.join(f'import {m}\n' for m in env['imports'])
         files['WBController.lean'] = imports + _INSPECTOR.replace('__COUNT__', str(len(declarations)))
@@ -417,7 +420,6 @@ def _lean(model, declarations, draft, env):
         modules = [m for m in env['imports'] if m.startswith('Mathlib.')]
         if modules:
             execute('lake', 'exe', 'cache', 'get', '--repo=leanprover-community/mathlib4', *modules)
-        execute('lake', 'build', 'WBController')
         (work / 'Frozen.lean').write_text(model)
         (work / 'Solution.lean').write_text(draft)
         return execute('lake', 'build', 'Solution')
@@ -478,6 +480,8 @@ def native(model, target, *, goal='PROVE', env=None, inspect=(), statements=(), 
     require(len(rows) == len(chunks) and decls.keys() == chunks.keys() and decls[target]['prop']
             and len(answers) == 4 and set(search) == {'positive', 'negative', 'left', 'right'}
             and not (search['positive'] and search['negative']), 'PROBE_REPORT')
+    require(all(set(row['axioms']) <= {'propext', 'Classical.choice', 'Quot.sound'}
+                for row in rows), 'FORBIDDEN_AXIOM')
     risks = _structure(decls, target)
     expected, opposite = ('positive', 'negative') if goal == 'PROVE' else ('negative', 'positive')
     if search[opposite]:
@@ -531,7 +535,185 @@ def finite_probe(rows, goal='PROVE', *, strategies=1):
                 counterexamples=[dict(policy=p, case=case) for p, case in sorted(bad.items())])
 
 
-def _queue_case(point):
+
+# Each reference has two implementations: Python prefix accounting below and
+# a pure Lean model. Source files supply observations, never executable rules.
+MARKETS = ('fee-cap', 'immediate-fill', 'call-spread', 'maker-weight')
+
+
+def market_model(ref, ns):
+    """Parameterized public rule and counterfactual, frozen before choosing a claim."""
+    require(ref in MARKETS and re.fullmatch(lean_deps.MODULE, ns), 'PROBE_REFERENCE')
+    legal = '0 < cap ∧ 0 < rate ∧ xs ≠ []'
+    helper = ''
+    if ref == 'fee-cap':
+        actual = '(xs.map (fun x => min cap (rate * x))).sum'
+        other = 'min (cap * xs.length) (rate * xs.sum)'
+        metric = ('ys.getLastD 0 + min (unused cap rate xs) (excess cap rate xs) = '
+                  'min (cap * xs.length) (rate * xs.sum)')
+        helper = '''def unused (cap rate : Nat) (xs : List Nat) : Nat :=
+  (xs.map (fun x => if rate * x ≤ cap then cap - rate * x else 0)).sum
+
+def excess (cap rate : Nat) (xs : List Nat) : Nat :=
+  (xs.map (fun x => if cap ≤ rate * x then rate * x - cap else 0)).sum
+
+'''
+    elif ref == 'immediate-fill':
+        actual = 'min cap (rate * xs.sum)'
+        other = 'if cap ≤ rate * xs.sum then cap else 0'
+        metric = 'ys.getLastD 0 = min cap (rate * xs.sum)'
+    elif ref == 'call-spread':
+        helper = '''def call (k x : Nat) : Nat :=
+  if k ≤ x then x - k else 0
+
+'''
+        actual = '(xs.map (fun x => min cap (call rate x))).sum'
+        other = '(xs.map (call rate)).sum'
+        metric = 'ys.getLastD 0 + (xs.map (call (rate + cap))).sum = (xs.map (call rate)).sum'
+    else:
+        legal += ' ∧ xs.foldl max 0 ≤ cap'
+        actual = '(xs.map (fun x => if x ≤ cap then rate * x * (cap - x) else 0)).sum'
+        other = 'rate * cap * xs.sum'
+        metric = 'ys.getLastD 0 + (xs.map (fun x => rate * x * x)).sum = rate * cap * xs.sum'
+    return f"""import Init
+namespace {ns}
+
+{helper}def step (cap rate : Nat) (xs : List Nat) (alternative : Bool) : Nat :=
+  if alternative then {other} else {actual}
+
+def trace (cap rate : Nat) (xs : List Nat) (alternative : Bool) : List Nat :=
+  (List.range (xs.length + 1)).map (fun n => step cap rate (xs.take n) alternative)
+
+def legal (cap rate : Nat) (xs : List Nat) : Prop :=
+  {legal}
+
+def good (cap rate : Nat) (xs ys : List Nat) : Prop :=
+  {metric}
+
+end {ns}
+"""
+
+
+def market_path(ref, case, alternative):
+    c, r, xs = _case(case)
+    require(c > 0 and r > 0 and xs and (ref != 'maker-weight' or max(xs) <= c), 'PROBE_LEGAL')
+    path = [0]
+    total = 0
+    for i, x in enumerate(xs, 1):
+        total += x
+        if ref == 'fee-cap':
+            y = min(i*c, r*total) if alternative else path[-1] + min(c, r*x)
+        elif ref == 'immediate-fill':
+            y = (c if r*total >= c else 0) if alternative else min(c, r*total)
+        elif ref == 'call-spread':
+            y = path[-1] + max(x-r, 0) - (0 if alternative else max(x-r-c, 0))
+        else:
+            y = path[-1] + r*x*(c if alternative else c-x)
+        path.append(y)
+    return path
+
+
+def market_metric(ref, case, value):
+    c, r, xs = case
+    if ref == 'fee-cap':
+        low = sum(max(c-r*x, 0) for x in xs)
+        high = sum(max(r*x-c, 0) for x in xs)
+        return value + min(low, high) == min(len(xs)*c, r*sum(xs))
+    if ref == 'immediate-fill':
+        return value == min(c, r*sum(xs))
+    if ref == 'call-spread':
+        return value == sum(min(c, max(x-r, 0)) for x in xs)
+    return value + r*sum(x*x for x in xs) == r*c*sum(xs)
+
+
+def boundaries(ref, c, r):
+    """Three samples that cross the rule's own cut, with no fitted constant."""
+    if ref == 'maker-weight':
+        c = max(4, c // 2 * 2)
+        return [[c, r, [c//2 + d, c//2 - d]] for d in (-1, 0, 1)]
+    if ref == 'call-spread':
+        return [[c, r, [r, r+c+d]] for d in (-1, 0, 1)]
+    # Use an exactly representable threshold even when the observed ticks
+    # happen to straddle it. The source observation itself remains unchanged.
+    edge = max(2, c // r)
+    if ref == 'immediate-fill':
+        return [[edge*r, r, [1, edge-1+d]] for d in (-1, 0, 1)]
+    return [[edge*r, r, [1, edge+d]] for d in (-1, 0, 1)]
+
+
+def market_claim(ref, ns, law):
+    """Generate ordinary Lean Prop definitions. All proof bodies stay controller-owned."""
+    bind, args = '(cap rate : Nat) (xs : List Nat)', 'cap rate xs'
+    actual = '(trace cap rate xs false).getLastD 0'
+    metric = 'good cap rate xs (trace cap rate xs false)'
+    if not law:
+        metric = actual + ' = (trace cap rate xs true).getLastD 0'
+    parts = ''
+    if law:
+        if ref == 'fee-cap':
+            terms = (f'{actual} + unused {args} = cap * xs.length',
+                     f'{actual} + excess {args} = rate * xs.sum')
+        else:
+            cut = {'immediate-fill': 'rate * xs.sum < cap',
+                   'call-spread': 'xs.foldl max 0 ≤ rate + cap',
+                   'maker-weight': 'xs.sum + xs.sum ≤ cap * xs.length'}[ref]
+            terms = (f'({cut}) → {metric}', f'¬ ({cut}) → {metric}')
+        for label, term in zip(('left', 'right'), terms):
+            parts += f'def {label} : Prop := ∀ {bind}, legal {args} → {term}\n'
+    name = 'balance' if law else 'equivalence'
+    return f"""namespace {ns}
+
+def admissible : Prop := ∃ {bind}, legal {args}
+
+{parts}def {name} : Prop :=
+  ∀ {bind}, legal {args} → {metric}
+
+def failure : Prop := ¬ {name}
+
+end {ns}
+"""
+
+
+def market_replay(world, cfg, hidden, commitment):
+    ref, cases, ns = world['reference'], world['cases'], world['namespace']
+    law = cfg['goal'] == 'PROVE'
+    name = 'balance' if law else 'equivalence'
+    require(set(cfg) == {'target', 'goal'} and cfg['target'] == ns + '.' + name, 'MARKET_TARGET')
+    checks, observations = [], []
+    for point in cases + hidden:
+        c, r, xs = point
+        args = f'{c} {r} {xs}'
+        checks.append(f'example : {ns}.legal {args} := by unfold {ns}.legal; decide')
+        a, b = (reference(world, point, alt) for alt in (False, True))
+        holds = []
+        for alt, path in enumerate((a, b)):
+            trace = f'{ns}.trace {args} {str(bool(alt)).lower()}'
+            checks.append(f'example : {trace} = {path} := by decide')
+            if law:
+                ok = market_metric(ref, point, path[-1])
+                checks.append(f'example : {"" if ok else "¬ "}{ns}.good {args} ({trace}) := '
+                              f'by unfold {ns}.good; decide')
+            else:
+                ok = path[-1] == b[-1]
+                checks.append(f'example : ({trace}).getLastD 0 {"=" if ok else "≠"} {b[-1]} := by decide')
+            holds.append(ok)
+        first = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), None)
+        observations.append(dict(case=point, original=a, alternative=b, first=first, holds=holds))
+    public = observations[:len(cases)]
+    grid = finite_probe([(0, o['case'], True, o['holds'][0]) for o in public], cfg['goal'])
+    if law and not all(o['holds'][0] for o in observations[len(cases):]):
+        grid['status'] = 'holdout-failed'
+    coverage = sorted(h(o['case']) for o in public if o['holds'][0] != o['holds'][1])
+    distinct = {o['original'][-1]: h(o['case']) for o in public}
+    if not coverage or len(distinct) < 2:
+        grid['status'] = 'degenerate'
+    grid.update(coverage=coverage, intervention=public, witnesses=list(distinct.values())[:2],
+                holdout=commitment, strategy_count=1, risks=[], ablation=None,
+                perturbations=dict(author=[], boundary=boundaries(ref, *cases[0][:2])))
+    return grid, '\n'.join(checks) + '\n'
+
+
+def _case(point):
     require(isinstance(point, list) and len(point) == 3 and isinstance(point[2], list)
             and len(point[2]) <= 12 and all(type(n) is int and 0 <= n <= 4096
             for n in [point[0], point[1], *point[2]]), 'PROBE_CASE')
@@ -539,10 +721,12 @@ def _queue_case(point):
 
 
 def reference(world, point, alternative=False):
-    """An independent bounded queue executor. Both policies are legal actions."""
+    """Replay an independent numeric reference chosen on the trusted baseline."""
+    if world['reference'] in MARKETS:
+        return market_path(world['reference'], point, alternative)
     require(world['reference'] in ('queue-v1', 'queue-refusal-v1') and type(alternative) is bool,
             'PROBE_REFERENCE')
-    cap, seed, arrivals = _queue_case(point)
+    cap, seed, arrivals = _case(point)
     refuse = alternative != (world['reference'] == 'queue-refusal-v1')
     path = [seed]
     for demand in arrivals:
@@ -552,8 +736,11 @@ def reference(world, point, alternative=False):
 
 
 def gap_point(cfg, case, actions):
-    """The no-admission baseline sees initial occupancy, not future demand."""
+    """A gap is an observable difference, never a proof about all inputs."""
     original, other = reference(cfg, case), reference(cfg, case, True)
+    if cfg['reference'] in MARKETS:
+        return dict(point=h(case), baseline=other[-1], outcome=original[-1], actions=actions,
+                    original=original, alternative=other)
     cap, seed, arrivals = case
     require(0 < cap and seed <= cap and len(arrivals) >= 2, 'GAP_ILLEGAL_CASE')
     accepted, idle = sorted((original, other), key=max, reverse=True)
@@ -595,6 +782,11 @@ def _holdout(world, protected, scope=''):
         else:
             # Also vary horizon and distance from the boundary independently.
             arrivals = [x % (cap + 1) for x in b[3:5 + b[2] % 7]]
+        if world['reference'] in MARKETS:
+            seed = 1 + b[1] % 12
+            arrivals = [1 + x % cap for x in b[3:5 + b[2] % 7]]
+            if world['reference'] == 'call-spread':
+                arrivals = [x + seed * 2 for x in arrivals]
         case = [cap, seed, arrivals]
         if case not in cases and case not in world['cases']:
             cases.append(case)
@@ -625,6 +817,8 @@ def replay(world, config, *, protected=False, scope=''):
             type(margin) is int and 1 <= margin <= 1024), 'PROBE_PARAMETER')
     goal, target = config['goal'], config['target']
     hidden, commitment = _holdout(world, protected, scope)
+    if world['reference'] in MARKETS:
+        return market_replay(world, config, hidden, commitment)
     bind = '(cap seed : Nat) (xs : List Nat)'
     args = 'cap seed xs'
     policy = 'false' if n == 1 else '(a.val == 1)'
@@ -644,7 +838,7 @@ def replay(world, config, *, protected=False, scope=''):
     ]
 
     def run(point, m, *, removed=False):
-        cap, seed, xs = _queue_case(point)
+        cap, seed, xs = _case(point)
         require(0 < cap and (removed or seed <= cap) and len(xs) >= 2, 'PROBE_LEGAL')
         inputs = f'{cap} {seed} {xs}'
         checks.append(f'example : {"¬ " if removed else ""}{ns}.legal {inputs} := '

@@ -4,7 +4,7 @@ import prepare,kernel,audit,time,traceback
 def main():
     remote()
     stage=sys.argv[1]
-    steps={'claim':prepare.claim,'inspect':prepare.inspect,'kernel':kernel.kernel,'seal':audit.submit,'owner':prepare.owner}
+    steps={'claim':prepare.claim,'inspect':prepare.inspect,'kernel':kernel.kernel,'seal':audit.submit,'owner':prepare.owner,'activate':prepare.activate}
     start=time.monotonic()
     try:
         steps[stage]()

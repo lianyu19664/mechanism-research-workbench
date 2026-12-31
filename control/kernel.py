@@ -11,32 +11,28 @@ import lean_deps
 from submission import no_holes, proof_surface, validate_files
 
 
-def parts(job):
+def grammar(job):
     validate_files(job['parts'], job['meta']['phase'])
     goals = load(C/'obligations.json')[job['id']]
-    yield 'Admission.lean', goals['admit']
+    parts = [('Admission.lean', goals['admit'])]
     if job['meta']['phase'] != 'ADMIT':
-        yield 'Proof.lean', goals['final']
-
-
-def grammar(job):
-    code = []
-    for filename, goals in parts(job):
+        parts.append(('Proof.lean', goals['final']))
+    code, targets = [], []
+    for filename, declarations in parts:
         source = job['parts'][filename]
         proof_surface(source)
         headers = [line for line in source.splitlines() if line.strip() and not line[0].isspace()]
-        wanted = [f'theorem {name} : {ty} := by' for name, ty in goals.items()]
+        wanted = [f'theorem {name} : {ty} := by' for name, ty in declarations.items()]
         require(headers == wanted and len(re.findall(r'\btheorem\b', source)) == len(wanted),
                 'TARGET_HEADER_' + filename)
         code.append(source)
-    return '\n'.join(code)
+        targets.extend(declarations)
+    return '\n'.join(code), targets, goals
 
 
 def project(job, env):
-    targets = [name for _, goals in parts(job) for name in goals]
-    solution = grammar(job)
+    solution, targets, goals = grammar(job)
     phase = job['meta']['phase']
-    goals = load(C/'obligations.json')[job['id']]
     if phase == 'REPLAY':
         require('Task.refute' in targets, 'INVALID_REPLAY')
         targets.append('Task.replay')
@@ -51,6 +47,9 @@ def project(job, env):
     entry = 'JudgeImports' if env['packages'] else 'Frozen'
     header = (f'import {entry}\nset_option autoImplicit false\n'
               'set_option maxRecDepth 8192\nset_option maxHeartbeats 2400000\n')
+    # The controller alone may issue commands. Lean checks transitive axiom
+    # dependencies in this same build, including generated replay/bridge terms.
+    solution += '\n' + '\n'.join('#print axioms ' + name for name in targets)
     files = lean_deps.project_files(env)
     files.update({'Frozen.lean': job['parts']['Model.lean'], 'Solution.lean': header + solution + '\n'})
     for name, source in files.items():
@@ -59,7 +58,19 @@ def project(job, env):
     return files, targets
 
 
-def build(work, env, cache):
+def check_axioms(log, targets):
+    """Require one complete Lean 4.37 #print axioms report per frozen theorem."""
+    reports = re.findall(
+        r"'(Task\.[\w']+)' (?:does not depend on any axioms|depends on axioms:\s*\[([^\]]+)\])[ \t]*$",
+        log, re.MULTILINE)
+    require(targets and sorted(n for n, _ in reports) == sorted(targets), 'AXIOM_REPORT')
+    for _, names in reports:
+        if names:
+            require({n.strip() for n in names.split(',')} <= {'propext', 'Quot.sound', 'Classical.choice'},
+                    'FORBIDDEN_AXIOM')
+
+
+def build(work, env, cache, targets):
     # No Actions command channels, credentials or writable workspace caches in the build environment.
     proc_env = {'PATH': os.environ['PATH'], 'HOME': str(work), 'LANG': 'C.UTF-8',
                 'MATHLIB_CACHE_DIR': str(cache/'mathlib')}
@@ -84,6 +95,7 @@ def build(work, env, cache):
         raise ValueError('LAKE_STATUS_' + str(proc.returncode))
     # Catch holes introduced by tactics too, without rejecting unrelated linter warnings.
     require(not re.search(rb'declaration uses .?sorry\b', raw), 'FORBIDDEN_PROOF')
+    check_axioms(raw.decode(errors='replace'), targets)
     return h(raw)
 
 
@@ -98,7 +110,7 @@ def kernel():
         for name, source in files.items():
             (cert/name).write_text(source)
             (work/name).write_text(source)
-        log = build(work, env, OUT.parent/'lean-deps')
+        log = build(work, env, OUT.parent/'lean-deps', targets)
     save(OUT/'kernel.json', dict(mode='lake-build', version=env['toolchain'].split(':v')[1],
                                  build=0, no_sorry=True, targets=targets,
                                  environment=h(env), source=h(files), log=log))

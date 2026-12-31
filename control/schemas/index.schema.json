@@ -70,6 +70,7 @@
           "lean_lock": {"$ref": "#/$defs/digest"},
           "formalizes": {"type": ["string", "null"]},
           "lead_digest": {"$ref": "#/$defs/digest"},
+          "exploration": {"type": "object"},
           "engine": {},
           "coverage": {},
           "spec_digest": {"$ref": "#/$defs/digest"},

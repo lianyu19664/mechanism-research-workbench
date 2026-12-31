@@ -310,6 +310,7 @@ async function verifyFormation(e,c,indexed,policy,prev){
    const a=pending.get(id),candidate=round.candidates.find(r=>r.id===id)
    ok(a&&candidate,'FORMATION_SELECTION')
    await checkRecord(a,round,pin,candidate)
+   if(a.exploration)ok(a.exploration.run===proof.run,'FORMATION_RUN')
    const spec=await read('control/spec/'+id+'.json')
    ok(spec.formation_digest===a.formation_digest&&spec.payoff_bridge_digest===null&&
       spec.model_digest===indexed['control/models/'+(a.model||a.family)+'.lean']?.digest&&
@@ -322,7 +323,19 @@ async function verifyFormation(e,c,indexed,policy,prev){
  ok(!pending.size,'FORMATION_SELECTION')
  return proof
 }
-async function install(e,x,prev){
+async function activate(req,e,c,x){
+ const jwt=await oidc(req,e,{current_sha:x.sha},'activate','activate')
+ ok(jwt.environment==='formation'&&(!jwt.job_workflow_ref||jwt.job_workflow_ref===jwt.workflow_ref),
+    'ACTIVATION_IDENTITY',403)
+ if(x.op==='install')return install(e,x,c,jwt)
+ ok(c&&x.sha===c.current_sha,'BASELINE_DRIFT')
+ if(x.op==='dispatch')return dispatch(e,c,{phase:'ADMIT',claim:x.claim,branch:x.branch,head:x.head,token_ceiling:8000})
+ ok(x.op==='sync','ACTIVATION_OPERATION')
+ const task=await getTask(e,x.ticket)
+ ok(task?.phase==='ADMIT'&&task.baseline===c.current_sha,'ADMISSION_REQUIRED')
+ return sync(e,c,x.ticket)
+}
+async function install(e,x,prev,jwt){
  if(prev===undefined)prev=await control(e)
  ok(validateHex(x.sha,40)&&Array.isArray(x.files)&&x.files.length>27&&x.files.length<=1500,'INVALID_MANIFEST')
  if(prev&&prev.current_sha===x.sha){
@@ -363,6 +376,8 @@ async function install(e,x,prev){
  const ops=[guard(e,"NOT EXISTS(SELECT 1 FROM subjects WHERE state IN "+RUNNING+")"),
  sql(e,'INSERT INTO baselines(sha,tree_oid,manifest,policy,predecessor) VALUES(?,?,?,?,?)',x.sha,candidate.tree_oid,manifest,encodedPolicy,candidate.predecessor)]
  if(proof)ops.unshift(published(e,proof))
+ if(jwt)ops.push(sql(e,"INSERT INTO oidc_uses(jti,subject,purpose) VALUES(?,?,'install')",
+                     jwt.jti,J({sha:x.sha,run:jwt.run_id})))
  if(policy.claims.length)ops.push(sql(e,"INSERT INTO pinned_paths SELECT ?,json_extract(value,'$.path'),json_extract(value,'$.oid'),json_extract(value,'$.digest'),json_extract(value,'$.mode') FROM json_each(?)",x.sha,J(files)))
  if(!prev)ops.push(sql(e,'INSERT INTO control(id,current_sha,phase) VALUES(1,?,2)',x.sha))
  else ops.push(guard(e,'(SELECT current_sha FROM control WHERE id=1)=?',x.previous),sql(e,'UPDATE control SET current_sha=?,phase=2 WHERE id=1',x.sha))
@@ -902,12 +917,15 @@ async function view(e,c,full=false){
    ...rows,counts:counts[0],proofs:proofs.map(publicResult),withdrawn:withdrawn.map(publicResult)}
  ok(state.baseline===c.current_sha,'SNAPSHOT_MOVED')
  const fields='id root live goal parent relation requires formalizes lead_digest spec_digest route_digest formation_digest'.split(' ')
- const catalog=JSON.parse(c.policy).claims.map(a=>Object.fromEntries(fields.map(k=>[k,a[k]])))
+ const policy=JSON.parse(c.policy)
+ const catalog=policy.claims.map(a=>Object.fromEntries(fields.map(k=>[k,a[k]])))
+ state.exploration=policy.claims.filter(a=>a.exploration).map(a=>({...a.exploration,
+   id:a.id,round:a.formation.record.round,question:a.question,goal:a.goal,model:'control/models/'+a.model+'.lean'}))
  state.catalog=catalog
  const gate=c.gate
  state.assessments=gate.assessments
  state.assessment_mode=gate.mode
- state.decompositions=JSON.parse(c.policy).claims.filter(a=>a.decomposition).map(a=>({
+ state.decompositions=policy.claims.filter(a=>a.decomposition).map(a=>({
    ...a.decomposition,route_digest:a.route_digest,baseline:c.current_sha
  }))
  state.historicalDecompositions=state.historicalDecompositions.map(({plan,...pin})=>({...JSON.parse(plan),...pin}))
@@ -916,7 +934,7 @@ async function view(e,c,full=false){
  state.missing=full?state.archive.truncated:['PREVIEW_REQUEST_ARCHIVE_1',...state.archive.truncated]
  state.status=state.errors.length?'INVALID':state.archive.complete?'COMPLETE':'INCOMPLETE'
  state.alignedClaims=state.archive.complete?catalog.length:0
- const {cards,choices,leads}=synthesizeStrategy({...state,provenance},JSON.parse(c.policy),{baseline:c.current_sha})
+ const {cards,choices,leads}=synthesizeStrategy({...state,provenance},policy,{baseline:c.current_sha})
  const eligible=new Set(gate.ranking.claims.map(i=>i.id))
  state.strategy={cards,choices:choices.filter(x=>eligible.has(x.claim)),leads}
  return state
@@ -935,7 +953,7 @@ async function route(req,e){
  const c=await control(e)
  if(req.method==='GET'){
   if(p==='/')return page(await view(e,c))
-  if(p==='/api/state')return json(await view(e,c,url.searchParams.get('archive')==='1'||JSON.parse(c.policy).claims.length===0))
+  if(p==='/api/state')return json(await view(e,c,url.searchParams.get('archive')!=='0'))
   if(p.startsWith('/api/evidence/'))return publicEvidence(e,p.slice('/api/evidence/'.length))
   if(p==='/api/directions'){
    ok(c&&await browserOwner(req,e),'OWNER_REQUIRED',403)
@@ -950,6 +968,7 @@ async function route(req,e){
  const raw=await req.text();ok(raw.length<=400000,'BODY_LIMIT',413)
  const x=JSON.parse(raw)
  if(p==='/api/preflight'){await controller(req,e);const z=await gh(e,'/git/ref/heads/main');return json({commit:z.object.sha})}
+ if(p==='/api/activate')return activate(req,e,c,x)
  if(p==='/api/install'){await controller(req,e);return install(e,x,c)}
  ok(c,'BASELINE_PENDING',503)
  if(p==='/api/formation')return publishFormation(req,e,c,x)
