@@ -1,6 +1,6 @@
 # 机制研究工作台
 
-[在线工作台](https://mech-research-workbench.38bexosol7mxms5a.workers.dev) · [活跃目录](ops/research/FRONT.md) · [保留理由](ops/research/RELEVANCE.md) · [题面](control/spec) · [来源](control/sources.json)
+[在线工作台](https://mech-research-workbench.38bexosol7mxms5a.workers.dev) · [活跃目录](ops/research/FRONT.md) · [保留理由](ops/research/RELEVANCE.md) · [目录索引](control/index.json) · [来源](control/sources.json)
 
 ## 形成问题
 
@@ -8,7 +8,9 @@
 
 [两级预筛](ops/PROBES.md) 先枚举有限边界，核对非退化实例、等号及删掉核心规则的反例。随后在锁定 Lean 环境展开定义并短搜矛盾和相反目标。无工具链时可以先看静态结果。新题正式冻结需要通过第二级。依赖选择见 [Mathlib 与 Batteries](control/toolchain/README.md)。
 
-同一父想法每轮最多两项进入一分钟复核。研究者在这一步核对盲回译、动作、终点与遗漏条件，认可后填写该版本的摘要。将入选项登记至 [价值清单](control/value.json)，预览题面摘要后更新对应的 spec_digest。先安装 Python 依赖，再运行下列命令。
+零命题是合法就绪状态。首次立项按需新建输入目录。每轮同一父想法最多两项，跨全部父想法合计最多两项进入一分钟人工复核。只有通过[独立人类签收](ops/FORMATION.md#唯一的人类决策)的题面才能登记 KEEP。研究者确认结论将改变的外部系统、决策和具体行为。工作台只使用签收公钥，不持有签名私钥。
+
+下面的命令可从空目录开始运行。预筛的证据必须由当前模型生成并写入题卡。缺失或被修改的签收会阻止冻结。
 
 ```sh
 python3 -m pip install --require-hashes -r control/toolchain/requirements.txt
@@ -18,7 +20,7 @@ python3 -B ops/catalog.py
 python3 -B ops/catalog.py --check
 ```
 
-目录会核对范围假设的 Lean 名称或独立说明、方向、义务、计划、来源和价值记录。迁移版的 18 项由 [逐项复审](control/migration_reviews.json) 固定到输入摘要，使用原有 Init 环境。旧版结果只作历史证据。迁移复审没有代填新题的人工确认，变更已复审的输入会触发新题筛选。
+目录生成器同时更新两个研究索引、正式题面、绑定与路线。工作台初始无任务，空目录不需要 Lean 安装或签收公钥，也不生成任务、预算或文件固定记录。
 
 ## 提交与验收
 

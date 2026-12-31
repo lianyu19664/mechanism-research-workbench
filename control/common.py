@@ -25,9 +25,43 @@ def check(k,v):
     schema=load(C/'schemas'/(k+'.schema.json'))
     errs=list(Draft202012Validator(schema,format_checker=FormatChecker()).iter_errors(v))
     require(not errs,'SCHEMA '+k+' '+str([(x.json_path,x.validator) for x in errs[:8]]))
+def active_catalog():
+    """Read the local task set without requiring a schema package in the build job."""
+    index = load(C/'index.json')
+    require(isinstance(index, dict) and set(index) == {'repo', 'jobs', 'claims', 'assessments'}
+            and index.get('jobs') == ['BUILD']
+            and index.get('repo') == load(C/'policy.json')['repository']
+            and isinstance(index.get('claims'), list)
+            and isinstance(index.get('assessments'), list), 'CATALOG_SHAPE')
+    claims = {}
+    for row in index['claims']:
+        require(isinstance(row, dict) and isinstance(row.get('id'), str)
+                and re.fullmatch(r'[A-Z][A-Z0-9_-]{1,47}', row['id'])
+                and row['id'] not in claims and row.get('live') is True
+                and row.get('goal') in ('PROVE', 'REFUTE')
+                and all(isinstance(row.get(k), str) and re.fullmatch(r'[0-9a-f]{64}', row[k])
+                        for k in ('spec_digest', 'formation_digest')), 'CATALOG_CLAIM')
+        receipt = row.get('approval')
+        require(isinstance(receipt, dict) and isinstance(receipt.get('payload'), dict)
+                and isinstance(receipt.get('signature'), str) and receipt['signature']
+                and receipt['payload'].get('formation_digest') == row['formation_digest']
+                and receipt['payload'].get('row_digest') == h({k:v for k,v in row.items() if k != 'approval'}),
+                'CATALOG_APPROVAL')
+        claims[row['id']] = row
+    pending = set(claims)
+    for value in index['assessments']:
+        require(isinstance(value, dict) and isinstance(value.get('claim'), str)
+                and value['claim'] in pending and value.get('grade') == 'KEEP'
+                and value.get('spec_digest') == claims[value['claim']]['spec_digest'],
+                'CATALOG_ASSESSMENT')
+        pending.remove(value['claim'])
+    require(not pending, 'CATALOG_ASSESSMENT')
+    return claims
+
 def metadata(id):
-    c=load(C/'index.json')
-    return next(v for v in c['claims'] if v['id']==id)
+    claims = active_catalog()
+    require(isinstance(id, str) and id in claims, 'UNKNOWN_CLAIM')
+    return claims[id]
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kw):return None
 def request(url,credential,body=None):

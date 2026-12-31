@@ -7,10 +7,11 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from ops import preflight as pf
 if __package__:
+    from . import preflight as pf
     from .check_root_budget import registry, conditional, subject, Transport, BASE, KEY
 else:
+    import preflight as pf
     from check_root_budget import registry, conditional, subject, Transport, BASE, KEY
 
 
@@ -90,6 +91,16 @@ class Preflight(unittest.TestCase):
         if "--controller-stdio" in args:
             return [json.loads(line) for line in dest.getvalue().splitlines()]
         return json.loads(dest.getvalue())
+
+    def test_empty_publication_only_when_catalog_is_empty(self):
+        self.create(count=0)
+        report = self.cli([])
+        self.assertEqual(report["cases"], [])
+        self.assertEqual(report["in_flight"], 0)
+        self.assertFalse(report["rank_called"])
+        self.create(count=1)
+        with self.assertRaisesRegex(ValueError, "empty list of cases"):
+            self.cli([])
 
     def test_two_admission_files_are_measured_but_estimates_cannot_authorize(self):
         self.create(attach=0)

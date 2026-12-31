@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fmw:2:index",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["repo", "jobs", "claims", "assessments"],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_-]{1,47}$"},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  },
+  "properties": {
+    "repo": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+    "jobs": {"const": ["BUILD"]},
+    "claims": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": ["id", "root", "family", "live", "goal", "spec_digest", "formation_digest", "approval"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "root": {"type": "string", "minLength": 1},
+          "family": {"type": "string", "pattern": "^[A-Z][A-Z0-9_-]{0,47}$"},
+          "model": {"type": "string", "pattern": "^[A-Z][A-Z0-9_-]{0,47}$"},
+          "live": {"const": true},
+          "goal": {"enum": ["PROVE", "REFUTE"]},
+          "spec_digest": {"$ref": "#/$defs/digest"},
+          "formation_digest": {"$ref": "#/$defs/digest"},
+          "approval": {
+            "type": "object",
+            "required": ["payload", "signature"],
+            "properties": {
+              "payload": {
+                "type": "object",
+                "required": ["formation_digest", "row_digest"],
+                "properties": {
+                  "formation_digest": {"$ref": "#/$defs/digest"},
+                  "row_digest": {"$ref": "#/$defs/digest"}
+                }
+              },
+              "signature": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
+    },
+    "assessments": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "spec_digest", "grade", "group", "question", "reason"],
+        "properties": {
+          "claim": {"$ref": "#/$defs/id"},
+          "spec_digest": {"$ref": "#/$defs/digest"},
+          "grade": {"const": "KEEP"},
+          "group": {"type": "string", "minLength": 1},
+          "question": {"type": "string", "minLength": 1},
+          "reason": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  },
+  "if": {"properties": {"claims": {"maxItems": 0}}},
+  "then": {"properties": {"assessments": {"maxItems": 0}}},
+  "else": {"properties": {"assessments": {"minItems": 1}}}
+}

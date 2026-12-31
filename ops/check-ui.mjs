@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Usage: node check-ui.mjs [--all-evidence] [--preview]
+// Usage: node check-ui.mjs [--all-evidence] [--preview] [--local-empty]
 // Node built-ins and Chrome only. CHROME may name a local Chrome executable.
 import {spawn} from 'node:child_process'
-import {mkdtempSync,rmSync} from 'node:fs'
+import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {isDeepStrictEqual} from 'node:util'
 
-const site='https://mech-research-workbench.38bexosol7mxms5a.workers.dev'
+const localEmpty=process.argv.slice(2).includes('--local-empty')
+const site=localEmpty?'https://empty.invalid':'https://mech-research-workbench.38bexosol7mxms5a.workers.dev'
 const archivePath='/api/state?archive=1'
 const evidencePath=/^\/api\/evidence\/R[0-9a-f]{32}$/
 function must(ok,reason){if(!ok)throw new Error(reason)}
@@ -20,6 +21,18 @@ function bounded(work,ms,reason){
  let timer
  const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(reason)),ms)})
  return Promise.race([work,deadline]).finally(()=>clearTimeout(timer))
+}
+
+// Exercise the checked-in shell offline, with both a recent and a full state.
+function emptyFixture(full){
+ const fields='nodes links runs budgets queue digests proofs withdrawn controls counterexamples withdrawnCases replays'.split(' ')
+ const totals=fields.concat('archived conflicts notes busy pending certified results admitted proved refuted replayed receipts activeReceipts'.split(' '))
+ return {phase:2,baseline:'a'.repeat(40),asof:1700000000,catalog:[],assessments:[],decompositions:[],
+  historicalDecompositions:[],tracking:[],strategy:{cards:[],choices:[],leads:[]},
+  ...Object.fromEntries(fields.map(k=>[k,[]])),
+  counts:{paths:0,...Object.fromEntries(totals.map(k=>[k,0]))},
+  archive:{schema:'archive/1',full,complete:full,issues:[],truncated:[]},
+  status:full?'COMPLETE':'INCOMPLETE',errors:[],missing:full?[]:['PREVIEW_REQUEST_ARCHIVE_1'],alignedClaims:0}
 }
 
 // A fresh profile has no paired owner. All requests pass a method, origin and
@@ -68,6 +81,16 @@ async function chrome(inspect){
   if(path===archivePath&&archiveBody)return respond(archiveBody,'application/json')
   if(path===archivePath&&paths.includes(path))throw new Error('Duplicate in-flight archive request')
   paths.push(path)
+  if(localEmpty){
+   if(path==='/'){
+    const html=readFileSync(new URL('../ui/index.html',import.meta.url),'utf8')
+     .replaceAll('@@NONCE@@','local').replace('@@DATA@@',()=>JSON.stringify(emptyFixture(false)))
+    return respond(html,'text/html; charset=utf-8')
+   }
+   if(path==='/api/me')return respond('{"owner":false}','application/json')
+   must(path===archivePath,'Unexpected offline path')
+   return respond(JSON.stringify(emptyFixture(true)),'application/json')
+  }
   return call('Fetch.continueRequest',{requestId})
  }
  async function event(method,p){
@@ -149,6 +172,7 @@ function readPreview(){
  if(!document.querySelector('#pendingDirections')?.hidden||document.querySelector('#mode')?.textContent!=='只读')throw new Error('Expected the public view')
  return {
   baseline:document.querySelector('#sha').textContent,
+  idle:!!document.querySelector('#emptyCatalog:not([hidden])')?.getClientRects().length,
   summary:document.querySelector('#archiveState').textContent,
   graph:all('#map .node').map(e=>e.dataset.pick).sort(),
   stages:all('#map .node').map(e=>[e.dataset.pick,e.querySelector('.state').textContent])
@@ -167,6 +191,7 @@ function checkPreview(p,d){
   if(!p.summary.includes(label+' '+total(Math.min(size,cap))+' / '+total(size)))return {status:'CHANGED',reason:'Archive totals changed during the check'}
  }
  const same=(actual,expected,name)=>must(isDeepStrictEqual(actual,expected),'Preview mismatch '+name)
+ same(p.idle,d.catalog.length===0,'initial empty catalog')
  same(p.graph,d.nodes.map(n=>n.id).sort(),'graph')
  const names={QUEUED:'待绑定',RUNNING:'验证阶段',PENDING:'待核销'}
  const open=new Set(d.nodes.filter(n=>!['PROVED','REFUTED','CONFLICT'].includes(n.stage)).map(n=>n.id))
@@ -548,10 +573,19 @@ async function inspectAssessments(d){
  }
  return {assessed:valid.size,shortlist:cards.length,detailChecks:samples.size}
 }
-function inspectWidth(expected){
+function inspectWidth(expected,baseline){
  const map=document.querySelector('#map'),cards=Array.from(map.querySelectorAll('.node'))
  if(document.documentElement.scrollWidth>document.documentElement.clientWidth+1||cards.length!==expected)throw new Error('Viewport overflow or missing graph cards')
  if(innerWidth<=560&&map.scrollWidth>map.clientWidth+1)throw new Error('Phone graph horizontal overflow')
+ const idle=document.querySelector('#emptyCatalog'),shown=e=>!!e?.getClientRects().length
+ if(!expected){
+  const link=document.querySelector('#formationGuide'),tabs=document.querySelector('#tabs')
+  if(!shown(idle)||!idle.textContent.includes('等待人类立项')||!idle.textContent.includes('没有活跃命题')||
+    !idle.textContent.includes(baseline.slice(0,10))||!shown(link)||!link.href.endsWith('/blob/'+baseline+'/ops/FORMATION.md')||
+    !document.querySelector('#live').textContent.includes('已就绪')||idle.scrollWidth>idle.clientWidth+1||tabs.scrollWidth>tabs.clientWidth+1||
+    [map,document.querySelector('#findClaim'),document.querySelector('#detailPanel')].some(shown))
+   throw new Error('Empty catalog readiness or layout mismatch')
+ }else if(shown(idle))throw new Error('Unexpected empty catalog notice')
  for(const node of cards){
   const r=node.querySelector('rect').getBBox()
   const id=node.querySelector('.nodeID').getBBox(),state=node.querySelector('.state').getBBox()
@@ -598,14 +632,14 @@ async function accept(allEvidence=false,preview=false){
    const old=d.runs.slice(45).find(r=>r.active===1&&r.result_id)
    if(old)samples.add(old.result_id)
   }
-  const desktop=await evaluate(inspectWidth,d.nodes.length)
+  const desktop=await evaluate(inspectWidth,d.nodes.length,d.baseline)
   const info=await bounded(evaluate(inspectDOM,d,[...samples]),25000,'DOM navigation timeout')
   const {tableIds,paths:detailPaths,...counts}=info
   must(isDeepStrictEqual(tableIds,all.map(p=>p.id)),'DOM result inventory disagrees with archive')
   must(isDeepStrictEqual(detailPaths,[...samples].map(id=>'/api/evidence/'+id)),'DOM evidence targets disagree')
   const quality=await bounded(evaluate(inspectAssessments,d),15000,'Assessment desktop timeout')
   await resize(390,844)
-  const mobile=await evaluate(inspectWidth,d.nodes.length)
+  const mobile=await evaluate(inspectWidth,d.nodes.length,d.baseline)
   must(isDeepStrictEqual(quality,await bounded(evaluate(inspectAssessments,d),15000,'Assessment mobile timeout')),'Assessment viewport difference')
   const byId=new Map(all.map(p=>[p.id,p]))
   const checks=allEvidence?tableIds.map(id=>'/api/evidence/'+id):detailPaths
@@ -634,11 +668,19 @@ async function accept(allEvidence=false,preview=false){
    runs:d.runs.length,busy:d.counts.busy,unbound:d.runs.filter(r=>r.state==='QUEUED').length,
    verificationStage:d.runs.filter(r=>r.state==='RUNNING').length,pending:d.counts.pending,leases:d.queue.filter(q=>q.state==='LEASED').length,
    active:d.proofs.length,withdrawn:d.withdrawn.length,evidenceGETs:checks.length,checkedIds:checks.map(p=>p.split('/').at(-1))}
+  if(!d.catalog.length){
+   must(d.status==='COMPLETE'&&d.alignedClaims===0&&
+    [d.errors,d.missing,d.nodes,d.links,d.assessments,d.budgets,d.queue,d.runs,d.tracking,d.digests,
+     d.decompositions,d.historicalDecompositions,d.strategy.cards,d.strategy.leads,d.strategy.choices,
+     all,d.counterexamples,d.withdrawnCases,d.replays].every(rows=>Array.isArray(rows)&&rows.length===0),
+    'Inconsistent empty catalog')
+   return {...summary,status:'PASS',coverage:'EMPTY_CATALOG',alignedClaims:0}
+  }
   if(!checks.length){
    // A newly frozen catalog is allowed to be empty of evidence. Check all
    // identities and pending admissions; never count these as proof results.
    const claims=d.catalog.filter(c=>c.live),ids=new Set(claims.map(c=>c.id))
-   const ready=all.length===0&&claims.length>0&&d.nodes.length===claims.length&&
+   const ready=all.length===0&&claims.length!==0&&d.nodes.length===claims.length&&
     ids.size===claims.length&&d.queue.length===claims.length&&quality.assessed===claims.length&&
     !d.strategy.cards.length&&!d.digests.length&&!d.runs.length&&claims.every(c=>
       d.nodes.some(n=>n.id===c.id&&n.root===c.root&&n.spec_digest===c.spec_digest&&
@@ -659,11 +701,11 @@ async function accept(allEvidence=false,preview=false){
 
 async function main(args){
  if(args.includes('--help')){
-  console.log('node check-ui.mjs [--all-evidence] [--preview]')
+  console.log('node check-ui.mjs [--all-evidence] [--preview] [--local-empty]')
   return
  }
- must(args.every(a=>['--all-evidence','--preview'].includes(a)),'Unknown option. Run node check-ui.mjs --help')
- const report=await accept(args.includes('--all-evidence'),args.includes('--preview'))
+ must(args.every(a=>['--all-evidence','--preview','--local-empty'].includes(a)),'Unknown option. Run node check-ui.mjs --help')
+ const report=await accept(args.includes('--all-evidence'),localEmpty||args.includes('--preview'))
  console.log(JSON.stringify(report))
  process.exitCode=report.status==='PASS'?0:2
 }

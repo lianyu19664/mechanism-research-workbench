@@ -63,6 +63,14 @@ class Fixture:
 
 
 class QueueChecks(unittest.TestCase):
+    def test_empty_queue_performs_no_controller_io(self):
+        fixture = Fixture([])
+        queue = fixture.queue()
+        self.assertEqual(queue.run([]), [])
+        self.assertEqual(queue.run_ranked([]), [])
+        self.assertEqual(fixture.ranks, 0)
+        self.assertFalse(fixture.requests or fixture.events or fixture.diagnostics)
+
     def test_33_concurrent_without_default_executor_limit(self):
         batch = tasks(33)
         fixture = Fixture(batch,simultaneous=len(batch))

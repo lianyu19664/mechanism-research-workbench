@@ -2,13 +2,6 @@
 const known = v => Number.isSafeInteger(v) && v >= 0
 const positive = /优先|优先级提高|更关心|多做|多看|多研究|重点|加大|提高|增加|偏重|重视|侧重|先看/
 const negative = /暂停|少做|少看|少研究|少花|放缓|减少|降低|搁置|暂缓|暂不|别做|不做|先不|推迟|不优先|不考虑|别花太多|不要花太多/
-// Supplement the active edition's own keywords by mechanism family.
-const aliases = {
-  ST:['奖励兑现','质押'], LQ:['抵押余额','剩债'],
-  RT:['启用费'], OIF:['永续','套保准备金'],
-  YRD:['yearn','容损'], OCX:['opyn','看涨价差','期权组合'],
-  VPR:['gmx','配对凭证','归属期'], LFO:['做市商','流动性提供']
-}
 const neutral = /恢复默认|正常排序|取消偏好/
 const cmp = (a, b) => a === b ? 0 : a < b ? -1 : 1
 const byId = (a, b) => cmp(a.claim, b.claim)
@@ -31,7 +24,7 @@ export function interpretDirection(text, catalog) {
   for (const clause of clauses) {
     const roots = new Set(groups.filter(c => {
       const named = new RegExp('(?:^|[^a-z0-9_-])' + c.id.toLowerCase() + '(?:$|[^a-z0-9_-])').test(clause)
-      const keywords=[...(c.keywords || []),...(aliases[c.id] || aliases[c.family] || [])]
+      const keywords=c.keywords || []
       return named || keywords.some(k=>typeof k==='string' && k && k!=='倍' && clause.includes(k.toLowerCase()))
     }).map(c => c.root))
     const bps = neutral.test(clause) ? 10000 : negative.test(clause) ? 8000 : 12000

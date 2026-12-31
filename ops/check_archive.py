@@ -142,7 +142,7 @@ def check(doc, index=None, baseline=None):
                 archive["complete"] is True and archive["truncated"] == [] and
                 archive["issues"] == [], "ARCHIVE_STATUS")
         require(doc["phase"] in (1, 2) and matches(r"[a-f0-9]{40}", doc["baseline"]) and
-                counts["paths"] > 27, "BASELINE")
+                (counts["paths"] == 0 if doc.get("catalog") == [] else counts["paths"] > 27), "BASELINE")
         for key in SETS:
             require(isinstance(doc[key], list) and type(counts[key]) is int and
                     len(doc[key]) == counts[key], "COUNT_" + key)
@@ -175,7 +175,14 @@ def check(doc, index=None, baseline=None):
             wanted = {(c.get("parent") or c.get("formalizes"), c["id"]): (
                 c.get("relation") if c.get("parent") else "FORMALIZES")
                 for c in local.values() if c.get("parent") or c.get("formalizes")}
-            require(bool(local) and local.keys() == nodes.keys() == public.keys(), "CATALOG_COVERAGE")
+            require(local.keys() == nodes.keys() == public.keys(), "CATALOG_COVERAGE")
+            if not local:
+                require(all(counts.get(k, 0) == 0 for k in (*SETS, "conflicts", "archived", "results"))
+                        and not doc.get("decompositions") and not doc.get("historicalDecompositions")
+                        and not any(doc.get("strategy", {}).get(k) for k in ("cards", "choices", "leads")),
+                        "STALE_EMPTY_CATALOG")
+                require(doc.get("status", "COMPLETE") == "COMPLETE" and doc.get("alignedClaims", 0) == 0
+                        and not doc.get("errors") and not doc.get("missing"), "EMPTY_CATALOG_STATUS")
             require(doc.get("assessment_mode") == "ACTIVE" and "assessments" in index
                     and "assessments" in doc, "ASSESSMENTS")
             require(eligible_claims(doc, local, index) == local.keys(), "ACTIVE_KEEP_ONLY")

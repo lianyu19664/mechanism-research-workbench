@@ -7,7 +7,7 @@
  *   const gate = valueGate(policy)                 // also accepts control.policy JSON
  *   ok(gate.mode !== 'INVALID','INVALID_ASSESSMENTS') // before catalog installation
  *
- * Missing assessments means LEGACY. If present, any missing, duplicate, stale,
+ * An explicit assessments array is required even for zero claims. Any missing, duplicate, stale,
  * malformed or extra row invalidates the entire baseline. Reject installation
  * atomically. An invalid stored annotation exposes no grades or new work, while
  * the original catalog still serves proofs, historical evidence and replays.
@@ -55,17 +55,16 @@ export function valueGate(policy) {
     try { policy=JSON.parse(policy) } catch { return invalid }
   }
   if (!isObject(policy) || !Array.isArray(policy.claims)) return invalid
-  const annotated=Object.hasOwn(policy,'assessments')
+  if (!Array.isArray(policy.assessments)) return invalid
   const live=new Map(),ids=new Set()
   for (const c of policy.claims) {
     if (!isObject(c) || !text(c.id) || ids.has(c.id) || typeof c.live!=='boolean') return invalid
     ids.add(c.id)
     if (!c.live) continue
-    if (annotated && !digest(c.spec_digest)) return invalid
+    if (!digest(c.spec_digest)) return invalid
     live.set(c.id,c)
   }
-  if (!annotated) return projection('LEGACY',[],[...live.values()])
-  if (!Array.isArray(policy.assessments) || policy.assessments.length!==live.size) return invalid
+  if (policy.assessments.length!==live.size) return invalid
   const rows=[],seen=new Set(),keep=new Set()
   for (const r of policy.assessments) {
     if (!isObject(r) || Object.keys(r).length!==fields.length ||

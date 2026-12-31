@@ -61,6 +61,9 @@ function catalogOps(e,policy,indexed,sha,prior){
  ok(policy.assessments.every(row=>row.grade==='KEEP'),'INACTIVE_CATALOG_ROW')
  // A retired identity can only disappear after the corresponding D1 claim
  // has been removed. Check in the same transaction, before adding new rows.
+ if(byId.size===0)return [guard(e,`NOT EXISTS(SELECT 1 FROM claims)
+   AND NOT EXISTS(SELECT 1 FROM budgets) AND NOT EXISTS(SELECT 1 FROM work_queue)
+   AND NOT EXISTS(SELECT 1 FROM subjects) AND NOT EXISTS(SELECT 1 FROM results)`)]
  const retired=[]
  const identity=['root','family','live','spec_digest','semantic','tokens','cpu','goal','parent','relation','requires','certificate','formalizes','lead_digest','lean_lock']
  for(const old of prior?.claims||[]){
@@ -182,33 +185,85 @@ function catalogOps(e,policy,indexed,sha,prior){
     AND r.polarity='ADMITTED' AND r.active=1 AND s.baseline<>?)`,sha)
  ]
 }
-// Create only new leads, with no budget or queue side effects for a duplicate.
-async function proposalOps(e,t,proposals){
- const rows=[],ids=new Set(),seen=new Set()
- for(const y of proposals){
-  const sem=await digest([y.question,y.anchor]),fp=await digest(y)
-  ok(/^[A-Z][A-Z0-9_-]{2,12}$/.test(y.id)&&/^https:\/\//.test(y.source)&&y.score.reduce((l,z)=>l+z,0)>=8,'PROPOSAL_FILTER')
-  if(ids.has(y.id)||seen.has(sem))continue
-  ids.add(y.id)
-  seen.add(sem)
-  rows.push({...y,sem,fp,rank:y.score.reduce((l,z)=>l+z,0)*7})
+// The reviewer key comes from the Worker binding, never the submitted tree.
+async function reviewKey(e){
+ try{return await crypto.subtle.importKey('spki',un64(e.WB_REVIEW_PUBLIC_KEY),'Ed25519',false,['verify'])}
+ catch{ok(false,'REVIEW_KEY_REQUIRED')}
+}
+async function checkDecision(key,{approval,...a}){
+ const p=approval?.payload,signature=approval?.signature
+ const impact=['system','decision','change'].map(k=>p?.impact?.[k])
+ ok(p?.schema==='formation/1'&&p.claim===a.id&&p.decision==='KEEP'&&
+    validateHex(a.formation_digest)&&p.formation_digest===a.formation_digest&&
+    p.spec_digest===a.spec_digest&&p.row_digest===await digest(a)&&
+    impact.every(v=>typeof v==='string'&&v.trim().length>=4&&
+      !/^(TODO|TBD|N\/A|未知|待填|待补|占位|无影响|<|unknown)/i.test(v.trim()))&&
+    new Set(impact.map(v=>v.trim())).size===3&&
+    typeof signature==='string'&&/^[A-Za-z0-9+/]{86}==$/.test(signature),'REVIEW_REQUIRED')
+ ok(await crypto.subtle.verify('Ed25519',key,un64(signature),enc.encode(canonical(p))),'REVIEW_SIGNATURE')
+ return p
+}
+// Verify signed input hashes against GitHub blobs, not only the caller's manifest.
+async function verifyApprovals(e,claims,indexed){
+ if(!claims.length)return
+ const key=await reviewKey(e),checked=new Map()
+ async function read(path,pin=indexed[path]?.digest){
+  const blob=indexed[path]
+  ok(validateHex(pin)&&blob?.digest===pin,'REVIEW_FILE_PIN')
+  if(!checked.has(blob.oid)){
+   const raw=un64((await gh(e,'/git/blobs/'+blob.oid)).content)
+   checked.set(blob.oid,{raw,digest:await hash(raw)})
+  }
+  const actual=checked.get(blob.oid)
+  ok(actual.digest===pin,'REVIEW_FILE_DRIFT')
+  return actual.raw
  }
- const leads=`WITH leads AS (SELECT json_extract(value,'$.id') AS id,json_extract(value,'$.title') AS title,
-  json_extract(value,'$.question') AS question,json_extract(value,'$.anchor') AS anchor,
-  json_extract(value,'$.sem') AS sem,json_extract(value,'$.fp') AS fp,json_extract(value,'$.rank') AS priority
-  FROM json_each(?)) `
- const fresh=` NOT EXISTS(SELECT 1 FROM claims q WHERE q.id=l.id OR q.semantic=l.sem) `
- const data=J(rows)
- return [
-  sql(e,leads+`INSERT INTO budgets(root,token_limit,cpu_limit)
-   SELECT 'ROOT-'||id,120000,21600 FROM leads l WHERE `+fresh+' ON CONFLICT(root) DO NOTHING',data),
-  sql(e,leads+`INSERT INTO claims(id,root,baseline,title,question,anchor,scope,spec_digest,semantic,priority,origin_task)
-   SELECT id,'ROOT-'||id,?,title,question,anchor,'线索待独立准入',fp,sem,priority,?
-   FROM leads l WHERE `+fresh,data,t.baseline,t.id),
-  sql(e,leads+`INSERT INTO work_queue(claim,state,rank,phase) SELECT q.id,'QUEUED',q.priority,'ADMIT'
-   FROM leads l JOIN claims q ON q.id=l.id AND q.semantic=l.sem WHERE q.origin_task=?
-   ON CONFLICT(claim) DO NOTHING`,data,t.id)
- ]
+ const obligations=JSON.parse(dec.decode(await read('control/obligations.json')))
+ const sources=JSON.parse(dec.decode(await read('control/sources.json')))
+ const anchors=new Map(sources.map(s=>[s.id,s])),rounds=new Map()
+ ok(anchors.size===sources.length&&Object.keys(obligations).length===claims.length,'REVIEW_CATALOG')
+ for(const a of claims){
+  const p=await checkDecision(key,a)
+  const card='ops/research/cards/'+a.id+'.formation.json'
+  const edition='control/editions/'+a.id+'.json'
+  const required=[edition,'control/models/'+(a.model||a.family)+'.lean',
+   card,'control/toolchain/lean-packages.json',
+   'control/policy.json','lean-toolchain','control/toolchain/lakefile.toml']
+  if(a.decomposition)required.push('control/plans/'+a.id+'.json')
+  ok(required.every(path=>validateHex(p.files?.[path])),'REVIEW_INPUTS')
+  for(const [path,pin] of Object.entries(p.files))await read(path,pin)
+  const intent=JSON.parse(dec.decode(await read(card)))
+  const spec=JSON.parse(dec.decode(await read('control/spec/'+a.id+'.json',a.spec_digest)))
+  ok(intent.id===a.id&&canonical(intent.impact)===canonical(p.impact)&&
+     spec.formation_digest===p.formation_digest,'REVIEW_BINDING')
+  // A signed summary alone cannot stand in for the two replayable probe records.
+  const grid=intent.evidence?.finite,lean=intent.evidence?.lean,output=intent.mechanism?.output
+  ok(grid?.status==='pass'&&grid.feasible>=2&&grid.witness&&grid.contrast&&
+     canonical(grid.witness)!==canonical(grid.contrast)&&
+     grid.original&&grid.sensitivity&&typeof output==='string'&&Object.hasOwn(grid.original,output)&&
+     canonical(Object.keys(grid.original).sort())===canonical(Object.keys(grid.sensitivity).sort())&&
+     Object.keys(grid.original).every(k=>(k===output)===(grid.original[k]!==grid.sensitivity[k]))&&
+     grid.boundaries?.equal?.delta===0&&grid.boundaries?.below?.delta<0&&grid.boundaries?.above?.delta>0&&
+     lean?.slice==='OK'&&lean.target==='UNKNOWN'&&lean.premise==='UNKNOWN'&&
+     validateHex(lean.inputs)&&typeof lean.print==='string'&&lean.print.trim(),'REVIEW_EVIDENCE')
+  ok(Number.isSafeInteger(intent.round)&&intent.round>0,'REVIEW_ROUND')
+  const batch=rounds.get(intent.round)||[]
+  ok(batch.length<2,'REVIEW_QUOTA')
+  batch.push({digest:p.formation_digest,previous:intent.previous_round??null})
+  rounds.set(intent.round,batch)
+  await read('ops/research/approvals/'+a.id+'.json',await hash(canonical(a.approval)+'\n'))
+  const ed=JSON.parse(dec.decode(await read(edition)))
+  ok(ed.id===a.id&&obligations[a.id]&&p.obligations_digest===await digest(obligations[a.id]),'REVIEW_OBLIGATIONS')
+  const ids=ed.domain?.anchors
+  ok(Array.isArray(ids)&&ids.length&&ids.every(id=>anchors.has(id))&&
+     p.sources_digest===a.source&&a.source===await digest(ids.map(id=>anchors.get(id))),'REVIEW_SOURCES')
+ }
+ let previous=null
+ for(let i=1;i<=rounds.size;i++){
+  const batch=rounds.get(i)
+  ok(batch?.every(x=>x.previous===previous),'REVIEW_ROUND')
+  previous=await digest(batch.map(x=>x.digest).sort())
+ }
 }
 async function install(e,x,prev){
  if(prev===undefined)prev=await control(e)
@@ -226,9 +281,10 @@ async function install(e,x,prev){
  const raw=un64((await gh(e,'/git/blobs/'+ix.oid)).content)
  ok(await hash(raw)===ix.digest,'INDEX_HASH')
  const policy=JSON.parse(dec.decode(raw))
- ok(policy.claims.length>0&&policy.repo===REPO&&Array.isArray(policy.jobs)&&policy.jobs.length===1&&policy.jobs[0]==='BUILD','INVALID_POLICY')
+ ok(Array.isArray(policy?.claims)&&policy.repo===REPO&&Array.isArray(policy.jobs)&&policy.jobs.length===1&&policy.jobs[0]==='BUILD','INVALID_POLICY')
  const gate=valueGate(policy)
  ok(gate.mode==='ACTIVE','INVALID_ASSESSMENTS')
+ await verifyApprovals(e,policy.claims,indexed)
  const encodedPolicy=J(policy)
  // Leave ample room for the rest of the baseline row below D1's 2 MB limit.
  ok(enc.encode(encodedPolicy).byteLength<=1900000,'POLICY_LIMIT',413)
@@ -243,14 +299,14 @@ async function install(e,x,prev){
  })
  const manifest=await digest(files)
  const ops=[guard(e,"NOT EXISTS(SELECT 1 FROM subjects WHERE state IN "+RUNNING+")"),
- sql(e,'INSERT INTO baselines(sha,tree_oid,manifest,policy,predecessor) VALUES(?,?,?,?,?)',x.sha,tree.sha,manifest,encodedPolicy,x.previous??null),
- sql(e,"INSERT INTO pinned_paths SELECT ?,json_extract(value,'$.path'),json_extract(value,'$.oid'),json_extract(value,'$.digest'),json_extract(value,'$.mode') FROM json_each(?)",x.sha,J(files))]
+ sql(e,'INSERT INTO baselines(sha,tree_oid,manifest,policy,predecessor) VALUES(?,?,?,?,?)',x.sha,tree.sha,manifest,encodedPolicy,x.previous??null)]
+ if(policy.claims.length)ops.push(sql(e,"INSERT INTO pinned_paths SELECT ?,json_extract(value,'$.path'),json_extract(value,'$.oid'),json_extract(value,'$.digest'),json_extract(value,'$.mode') FROM json_each(?)",x.sha,J(files)))
  if(!prev)ops.push(sql(e,'INSERT INTO control(id,current_sha,phase) VALUES(1,?,2)',x.sha))
  else ops.push(guard(e,'(SELECT current_sha FROM control WHERE id=1)=?',x.previous),sql(e,'UPDATE control SET current_sha=?,phase=2 WHERE id=1',x.sha))
  ops.push(...catalogOps(e,policy,indexed,x.sha,prev?JSON.parse(prev.policy):null))
  ops.push(event(e,null,'BASELINE',{sha:x.sha,count:x.files.length}))
  await e.DB.batch(ops)
- return json({sha:x.sha,paths:blobs.length,manifest,claims:policy.claims.length})
+ return json({sha:x.sha,paths:policy.claims.length?blobs.length:0,manifest,claims:policy.claims.length})
 }
 const control=e=>one(e,'SELECT c.*,b.manifest,b.policy FROM control c JOIN baselines b ON b.sha=c.current_sha WHERE c.id=1')
 const getTask=(e,t)=>one(e,'SELECT * FROM subjects WHERE id=?',t)
@@ -293,7 +349,8 @@ async function dispatch(e,c,x){
  ok(['ADMIT','PROVE','REFUTE','REPLAY'].includes(p)&&/^submit\/[a-z0-9][a-z0-9-]{1,62}$/.test(x.branch)&&validateHex(x.head,40),'BAD_TASK')
  const q=await one(e,'SELECT * FROM claims WHERE id=?',x.claim)
  const gate=valueGate(c.policy)
- if(p!=='REPLAY')ok(gate.canStart(a.id,q.spec_digest),'VALUE_BLOCKED')
+ ok(q&&(p==='REPLAY'||gate.canStart(a.id,q.spec_digest)),'VALUE_BLOCKED')
+ await checkDecision(await reviewKey(e),a)
  const prev=await one(e,"SELECT s.*,r.active FROM results r JOIN subjects s ON s.id=r.task WHERE r.id=? AND r.polarity='ADMITTED'",q.admitted)
  if(p!=='ADMIT')ok(prev?.active===1&&prev.baseline===c.current_sha,'ADMISSION_REQUIRED')
  ok(!['CONFLICT','OPEN','LINKED'].includes(q.stage)&&(!FINAL.includes(q.stage)||p==='REPLAY'),'TERMINAL')
@@ -470,7 +527,8 @@ async function finish(e,c,t,elapsed){
    sql(e,'UPDATE budgets SET no_gain=0 WHERE root=?',t.root))
    if(b.proposal?.length){
     ok(c.phase===2&&b.proposal.length<=4,'PROPOSAL_WAVE')
-    ops.push(...await proposalOps(e,t,b.proposal))
+    // Suggestions remain attached to this result until independently reviewed.
+    ops.push(event(e,t.id,'PROPOSAL',b.proposal))
    }
    if(a.digest)ops.push(sql(e,"INSERT INTO digests(id,result,kind,name,body,next_move) VALUES(?,?,?,?,?,?)",'D'+uuid(),rid,res,a.digest.name,a.summary,a.digest.next))
   }
@@ -634,7 +692,21 @@ const publicCountsSQL=`
  (SELECT count(*) FROM digests d JOIN results r ON r.id=d.result WHERE d.live=1 AND r.active=1) AS digests`
 function publicArchive(data,full){
  const c=data.counts,issues=[],truncated=[]
- if(full&&(![1,2].includes(data.phase)||!validateHex(data.baseline,40)||!(c.paths>27)))issues.push('BASELINE')
+ if(data.assessment_mode!=='ACTIVE')issues.push('ASSESSMENTS')
+ const nodes=new Map(data.nodes.map(n=>[n.id,n]))
+ const budgets=new Set(data.budgets.map(b=>b.root))
+ const queue=new Set(data.queue.map(q=>q.claim))
+ for(const claim of data.catalog){
+   const node=nodes.get(claim.id)
+   if(node?.root!==claim.root||node?.spec_digest!==claim.spec_digest||!queue.has(claim.id)||!budgets.has(claim.root))
+     issues.push('CATALOG_PIN_'+claim.id)
+ }
+ // An empty edition must never silently display leftover operational rows as a clean start.
+ if(!data.catalog.length&&['nodes','links','budgets','queue','runs','results','archived','conflicts',
+    'counterexamples','withdrawnCases','replays','digests','controls','receipts'].some(k=>c[k]!==0))
+   issues.push('STALE_EMPTY_CATALOG')
+ if(full&&(![1,2].includes(data.phase)||!validateHex(data.baseline,40)||
+    !(data.catalog.length?c.paths>27:c.paths===0)))issues.push('BASELINE')
  const keys=['nodes','links','runs','budgets','queue','digests','proofs','withdrawn',
    'controls','counterexamples','withdrawnCases','replays']
  for(const key of keys){
@@ -764,6 +836,10 @@ async function view(e,c,full=false){
  }))
  state.historicalDecompositions=state.historicalDecompositions.map(({plan,...pin})=>({...JSON.parse(plan),...pin}))
  state.archive=publicArchive(state,full)
+ state.errors=state.archive.issues
+ state.missing=full?state.archive.truncated:['PREVIEW_REQUEST_ARCHIVE_1',...state.archive.truncated]
+ state.status=state.errors.length?'INVALID':state.archive.complete?'COMPLETE':'INCOMPLETE'
+ state.alignedClaims=state.archive.complete?catalog.length:0
  const {cards,choices,leads}=synthesizeStrategy({...state,provenance},JSON.parse(c.policy),{baseline:c.current_sha})
  const eligible=new Set(gate.ranking.claims.map(i=>i.id))
  state.strategy={cards,choices:choices.filter(x=>eligible.has(x.claim)),leads}
@@ -783,7 +859,7 @@ async function route(req,e){
  const c=await control(e)
  if(req.method==='GET'){
   if(p==='/')return page(await view(e,c))
-  if(p==='/api/state')return json(await view(e,c,url.searchParams.get('archive')==='1'))
+  if(p==='/api/state')return json(await view(e,c,url.searchParams.get('archive')==='1'||JSON.parse(c.policy).claims.length===0))
   if(p.startsWith('/api/evidence/'))return publicEvidence(e,p.slice('/api/evidence/'.length))
   if(p==='/api/directions'){
    ok(c&&await browserOwner(req,e),'OWNER_REQUIRED',403)

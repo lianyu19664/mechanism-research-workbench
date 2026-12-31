@@ -93,7 +93,8 @@ def publication(state, index, cases, *, allowance, estimate=None, allowances=Non
         if c not in catalog or any(live.get(k)!=catalog[c].get(k) for k in CAT_FIELDS):
             raise ValueError("published catalog drift " + c)
     allowances,attempts = allowances or {},attempts or {}
-    if not cases or not (allowances.keys()|attempts.keys()) <= cases.keys() or not cases.keys() <= catalog.keys():
+    if ((not cases and catalog) or not (allowances.keys()|attempts.keys()) <= cases.keys()
+            or not cases.keys() <= catalog.keys()):
         raise ValueError("unknown or empty list of cases")
     output,quotes,deadlines,measured = {},{},{},{}
     for c,source in cases.items():

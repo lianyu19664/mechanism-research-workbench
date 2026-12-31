@@ -18,7 +18,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'control'))
 import lean_deps
-from common import load, require
+from common import h, load, require
 
 OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
        ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod,
@@ -214,6 +214,34 @@ def static_checks(source):
     return warnings
 
 
+def slice_checks(projection, config, grid):
+    """Check the Python witnesses against the model, including the changed output.
+
+    Only identifiers and bounded integer literals enter Lean here. The pointwise
+    claim takes the original inputs followed by the replaceable output.
+    """
+    finite = config['finite']
+    inputs, output = projection['inputs'], finite['replace']
+    rule, claim = projection['rule'], projection['claim']
+    require(set(projection) == {'inputs', 'rule', 'claim'} and rule != claim and
+            all(isinstance(n, str) and re.fullmatch(lean_deps.MODULE, n)
+                and n in config['inspect'] for n in (rule, claim)) and
+            isinstance(inputs, list) and len(inputs) == len(set(inputs)) and
+            set(inputs) == set(finite['domains']) - {output}, 'PROBE_SLICE')
+    goal = config.get('goal', 'PROVE') == 'PROVE'
+    points = [grid[k] for k in ('witness', 'contrast', 'original')]
+    points.extend(b['point'] for b in grid['boundaries'].values() if b['feasible'])
+    checks = []
+    for changed, point in [(False, p) for p in points] + [(True, grid['sensitivity'])]:
+        args = ' '.join(f'({integer(point[k])})' for k in inputs)
+        value = f'({integer(point[output])})'
+        comparison = '≠' if changed else '='
+        neg = '¬ ' if changed == goal else ''
+        checks.append(f'example : {rule} {args} {comparison} {value} := by decide')
+        checks.append(f'example : {neg}{claim} {args} {value} := by unfold {claim}; decide')
+    return '\n'.join(dict.fromkeys(checks)) + '\n'
+
+
 def lean_draft(config, imported):
     """Typed names only. No tactic or command text from a candidate card."""
     target, premise = config['target'], config['premise']
@@ -225,9 +253,11 @@ def lean_draft(config, imported):
     goal = config.get('goal', 'PROVE')
     require(goal in ('PROVE', 'REFUTE'), 'PROBE_GOAL')
     text = f'import {imported}\nset_option autoImplicit false\n#version\n'
+    text += '#eval IO.println "PROBE_INSPECT_BEGIN"\n'
     for name in names:
         text += f'#check @{name}\nset_option pp.all true in\n#print {name}\n'
     text += f'#check ({target} : Prop)\n#check ({premise} : Prop)\n'
+    text += '#eval IO.println "PROBE_INSPECT_END"\n'
     for label, name, negate in [('PREMISE', premise, True), ('TARGET', target, goal == 'PROVE')]:
         # A closed Prop for existence, a closed Prop for the unsigned target.
         # A failed bounded tactic is inconclusive, never acceptance evidence.
@@ -289,7 +319,23 @@ def _lean(model, draft, env):
         return dict(status=status, output=out)
 
 
-def run(model_source, config, *, env=None, require_lean=False, statements=()):
+def receipt(model, draft, env, grid, lean):
+    """Stable transcript without build durations, temporary paths or cache messages."""
+    text = lean['output']
+    require(lean['status'] == 'pass' and
+            all(text.count(f'PROBE_{key}') == 1 for key in
+                ('INSPECT_BEGIN', 'INSPECT_END', 'PREMISE_UNKNOWN', 'TARGET_UNKNOWN', 'SLICE_OK'))
+            and 'PROBE_PREMISE_HIT' not in text and 'PROBE_TARGET_HIT' not in text,
+            'PROBE_MISSING_TRACE')
+    block = text.split('PROBE_INSPECT_BEGIN', 1)[1].partition('PROBE_INSPECT_END')[0]
+    block = re.sub(r'(?m)^info: .*?Solution\.lean:\d+:\d+:\s*', '', block).strip()
+    require(block and all(n in block for n in re.findall(r'(?m)^#print (\S+)', draft)),
+            'PROBE_MISSING_EXPANSION')
+    return {'finite': grid, 'lean': {'toolchain': env['toolchain'], 'inputs': h([model, draft, env]),
+            'print': block, 'premise': 'UNKNOWN', 'target': 'UNKNOWN', 'slice': 'OK'}}
+
+
+def run(model_source, config, *, env=None, require_lean=False, statements=(), projection=None):
     """Run stage one before any Lean build. Return status and inspectable evidence."""
     report = dict(status='error', warnings=static_checks(model_source))
     try:
@@ -303,6 +349,9 @@ def run(model_source, config, *, env=None, require_lean=False, statements=()):
         report.update(finite=grid, status=grid['status'])
         if grid['status'] != 'pass':
             return report
+        if projection is not None:
+            draft += slice_checks(projection, config, grid)
+            draft += '#eval IO.println "PROBE_SLICE_OK"\n'
         if not shutil.which('lake') or not shutil.which('lean'):
             report.update(status='error' if require_lean else 'static-only', reason='NO_LEAN')
             return report
@@ -313,6 +362,8 @@ def run(model_source, config, *, env=None, require_lean=False, statements=()):
             draft += f'#check ({statement} : Prop)\n'
         lean = _lean(model_source, draft, env)
         report.update(lean=lean, status=lean['status'])
+        if projection is not None and lean['status'] == 'pass':
+            report['evidence'] = receipt(model_source, draft, env, grid, lean)
     except (TypeError, ValueError, KeyError, SyntaxError, OSError, subprocess.SubprocessError) as e:
         report.update(status='error', error=str(e))
     return report
@@ -333,7 +384,9 @@ def main():
         return 0
     edition = load(args.edition) if args.edition else {}
     env = lean_deps.environment(edition.get('lean_profile'), edition.get('lean_imports'))
-    report = run(source, load(args.card)['probes'], env=env, require_lean=args.require_lean)
+    card = load(args.card)
+    report = run(source, card['probes'], env=env, require_lean=args.require_lean,
+                 projection=card.get('mechanism', {}).get('slice'))
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return int(report['status'] not in ('pass', 'static-only'))
 

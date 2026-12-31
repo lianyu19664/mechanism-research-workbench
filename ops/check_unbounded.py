@@ -7,9 +7,14 @@ import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
-from ops import planner
-from ops.check_root_budget import registry, batch, chosen, subject, Transport, BASE, KEY, descriptor
-from ops.root_budget import prepare
+if __package__:
+    from . import planner
+    from .check_root_budget import registry, batch, chosen, subject, Transport, BASE, KEY, descriptor
+    from .root_budget import prepare
+else:
+    import planner
+    from check_root_budget import registry, batch, chosen, subject, Transport, BASE, KEY, descriptor
+    from root_budget import prepare
 
 
 class LocalWindow(unittest.TestCase):

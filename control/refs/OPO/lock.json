@@ -1,9 +1,0 @@
-{
-  "version": "Binance Spot API docs 0bdd70b9b4dc52631819a1cb57be5949602e0770 · conditional book v1",
-  "anchors": "18ec02fba8d8a08f67fb15ef270b2139117e87fb243e5100fa339a6323112bdc",
-  "files": {
-    "rules.json": "a829cbd089db4cfcec6c0dbc381bd9ce75d55f71ae53c2e068e2b5d0b8fb3011",
-    "run.cjs": "89fb073c6033401b101c95fcb9d167f48a55ef36657bea96ca5e7f74006a03ba",
-    "projection.py": "15698cdbd16b3608a888c42b433336540d69f19a4dfb48c717deecf3252de38d"
-  }
-}

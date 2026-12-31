@@ -2,15 +2,22 @@
 from copy import deepcopy
 import unittest
 
-from ops import planner
-from ops.check_archive import GOALS, SETS, check
-from ops.check_root_budget import batch, chosen, registry, subject
+if __package__:
+    from . import planner
+    from .check_archive import GOALS, SETS, check
+    from .check_root_budget import Transport, batch, chosen, registry, subject
+else:
+    import planner
+    from check_archive import GOALS, SETS, check
+    from check_root_budget import Transport, batch, chosen, registry, subject
 
 
-def fresh():
-    state, quotes = registry(3)
+def fresh(count=3):
+    state, quotes = registry(count)
     state.update(assessment_mode="ACTIVE", assessments=[],
                  archive=dict(schema="archive/1", full=True, complete=True, truncated=[], issues=[]))
+    if not count:
+        state.update(status="COMPLETE", alignedClaims=0, errors=[], missing=[])
     for i, (claim, node) in enumerate(zip(state["catalog"], state["nodes"])):
         metadata = dict(anchor="fixture", title="title", scope="synthetic", question="question",
                         priority=100-i, spec_digest=f"{i+1:064x}")
@@ -21,12 +28,46 @@ def fresh():
     for key in SETS:
         state.setdefault(key, [])
         state["counts"][key] = len(state[key])
-    state["counts"].update(paths=99, certified=0, pending=0, results=0, receipts=0,
+    state["counts"].update(paths=99 if count else 0, certified=0, pending=0, results=0, receipts=0,
                            activeReceipts=0, archived=0, **{k.lower():0 for k in GOALS.values()})
     return state, quotes, deepcopy(dict(claims=state["catalog"], assessments=state["assessments"]))
 
 
 class ActiveCatalog(unittest.TestCase):
+    def test_zero_claims_is_complete_without_any_work(self):
+        state, quotes, index = fresh(0)
+        report = check(state, index, state["baseline"])
+        self.assertEqual(report["status"], "COMPLETE", report)
+        self.assertEqual(report["alignedClaims"], 0)
+        self.assertEqual(report["errors"], [])
+        self.assertEqual(report["missing"], [])
+        actor = Transport(state)
+        self.assertEqual(chosen(batch(state, quotes, actor)), [])
+        self.assertEqual(actor.calls, 0)
+        plan = planner.plan(state, index)
+        self.assertEqual(planner.advance(plan, state, index)["selection"], [])
+        self.assertEqual(planner.queue_bodies(plan, []), [])
+        self.assertEqual(plan["projected_roots"], {})
+        self.assertEqual(plan["in_flight"], 0)
+
+    def test_zero_claims_rejects_residual_work(self):
+        state, _, index = fresh(0)
+        for field in ("nodes", "queue", "links", "budgets", "runs", "proofs", "tracking"):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "residual work"):
+                planner.plan({**state, field: [{"claim": "ORPHAN"}]}, index)
+        self.assertIn("EMPTY_CATALOG_STATUS", check(dict(state, alignedClaims=1), index)["errors"])
+        state["counts"]["paths"] = 1
+        self.assertIn("BASELINE", check(state, index)["errors"])
+        state["counts"].update(paths=0, budgets=1)
+        state["budgets"] = [dict(root="ORPHAN")]
+        self.assertIn("STALE_EMPTY_CATALOG", check(state, index)["errors"])
+
+    def test_zero_claims_rejects_stale_pending_selection(self):
+        state, _, index = fresh(0)
+        old, _, _ = fresh()
+        with self.assertRaisesRegex(ValueError, "invalid pending reservation"):
+            planner.advance(planner.plan(old), state, index)
+
     def test_empty_evidence_is_valid_for_fresh_install(self):
         state, quotes, index = fresh()
         report = check(state, index)

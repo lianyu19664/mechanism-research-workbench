@@ -16,10 +16,6 @@ if __package__:
 else:
     import formation, probes
 
-# Fixed, independently re-read editions only. An amended edition goes through formation.
-REVIEW_SNAPSHOT = 'e421cdcc1521352cd46a73f5d3cb56489173c12f052922e3b5c07c9fe559fa4b'
-
-
 def encoded(obj):
     return (json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False) + '\n').encode()
 
@@ -73,14 +69,7 @@ def model_path(ed):
     return P/'models'/f'{name}.lean'
 
 
-def identity(ed, ob, anchors):
-    plan = P/'plans'/(ed['id'] + '.json')
-    env = lean_deps.environment(ed.get('lean_profile'), ed.get('lean_imports'))
-    return h([ed, h(model_path(ed).read_bytes()), ob, load(plan) if plan.exists() else None,
-              [anchors[a] for a in ed['domain']['anchors']], env])
-
-
-def materialize(ed, ob, anchors, policy, previous):
+def materialize(ed, ob, anchors, policy, previous, formation_digest=None):
     key = ed['id']
     fam = ed.get('family', key.split('-')[0])
     d, goal = ed['domain'], ed['goal']
@@ -132,6 +121,8 @@ def materialize(ed, ob, anchors, policy, previous):
         spec.update(lean_profile=env['profile'], lean_lock=h(env))
     if 'lean_imports' in ed:
         spec['lean_imports'] = ed['lean_imports']
+    require(formation_digest and re.fullmatch('[a-f0-9]{64}', formation_digest), 'FORMATION_DIGEST')
+    spec['formation_digest'] = formation_digest
     check('claim', spec)
     route = dict(schema='route/2', id='DIRECT-'+key, parent=spec['claim'], parent_digest=h(spec),
                  mode='DIRECT', edges=[], compose=None, coverage=None, obligation_digest=h(ob),
@@ -157,6 +148,7 @@ def materialize(ed, ob, anchors, policy, previous):
     for field in ('model', 'formalizes', 'lead_digest', 'engine', 'coverage'):
         if field in ed:
             row[field] = ed[field]
+    row['formation_digest'] = formation_digest
     return row, {f'bindings/{key}.json': d, f'routes/{key}.json': route, f'spec/{key}.json': spec}
 
 
@@ -168,20 +160,18 @@ def catalog(*, preview=False):
         editions[path.stem] = ed
     ob, policy = load(P/'obligations.json'), load(P/'policy.json')
     sources = load(P/'sources.json')
+    require(isinstance(sources, list), 'SOURCE_LIST')
     anchors = {s['id']: s for s in sources}
     require(len(anchors) == len(sources), 'DUPLICATE_ANCHOR')
     require({a for e in editions.values() for a in e['domain']['anchors']} == set(anchors), 'ANCHOR_SET')
-    require(set(ob) == set(editions) and editions, 'OBLIGATION_SET')
+    require(isinstance(ob, dict) and set(ob) == set(editions), 'OBLIGATION_SET')
     require({p.stem for p in (P/'plans').glob('*.json')} <= set(editions), 'ORPHAN_PLAN')
     require(set((P/'models').glob('*.lean')) == {model_path(e) for e in editions.values()}, 'MODEL_SET')
-    reviews = load(P/'migration_reviews.json')
-    require(h(reviews) == REVIEW_SNAPSHOT, 'REVIEW_SNAPSHOT_CHANGED')
-    migrated = {i for i, ed in editions.items() if i in reviews and
-                reviews[i]['input_digest'] == identity(ed, ob[i], anchors)}
-    require(set(reviews) <= set(editions), 'ORPHAN_REVIEW')
     cards = P.parent/'ops'/'research'/'cards'
     require({p.stem for p in cards.glob('*.md')} <= set(editions), 'ORPHAN_CARD')
-    formation.validate_catalog(P, list(editions.values()), migrated)
+    approvals = formation.validate_catalog(P, list(editions.values()))
+    require(set(approvals) == set(editions) ==
+            {p.stem for p in (cards.parent/'approvals').glob('*.json')}, 'FORMATION_APPROVAL_SET')
     rows, outputs = [], {}
     for key, ed in editions.items():
         previous = None
@@ -191,7 +181,11 @@ def catalog(*, preview=False):
                     == ed.get('root', 'ROOT-'+ed.get('family', key.split('-')[0]))
                     and ed.get('requires') in ('PROVED','REFUTED') and ed.get('relation'), 'INVALID_PARENT')
             previous = parent['id'] + '@' + str(parent.get('version', 1))
-        row, artifacts = materialize(ed, ob[key], anchors, policy, previous)
+        receipt = approvals[key]
+        row, artifacts = materialize(ed, ob[key], anchors, policy, previous,
+                                     receipt['payload']['formation_digest'])
+        require(h(row) == receipt['payload']['row_digest'], 'FORMATION_ROW_DRIFT')
+        row['approval'] = receipt
         outputs.update(artifacts)
         rows.append(row)
     values = load(P/'value.json')
@@ -199,14 +193,28 @@ def catalog(*, preview=False):
     if preview:
         print(json.dumps(pins, indent=2))
         return {}
-    require(len(values) == len(rows) and {v['claim']: v['spec_digest'] for v in values} == pins,
+    require(isinstance(values, list) and len(values) == len(rows) and {v['claim']: v['spec_digest'] for v in values} == pins,
             'REVIEW_THIS_EDITION')
     require(all(v['grade'] == 'KEEP' and all(v[k].strip() for k in ('group','question','reason'))
                 for v in values), 'INACTIVE_VALUE')
     outputs['index.json'] = dict(repo=policy['repository'], jobs=['BUILD'], claims=rows, assessments=values)
+    check('index', outputs['index.json'])
     for folder in ('spec','bindings','routes'):
         require(all(str(f.relative_to(P)) in outputs for f in (P/folder).glob('*.json')), 'ORPHAN_'+folder)
-    return {P/name: encoded(data) for name, data in outputs.items()}
+    files = {P/name: encoded(data) for name, data in outputs.items()}
+    for doc, title in (('FRONT', '活跃研究目录'), ('RELEVANCE', '独立研究价值')):
+        lines = ['# ' + title, '']
+        if not rows:
+            lines.append('当前有 0 道活跃命题。目录已就绪，等待人类立项。')
+        else:
+            reasons = {v['claim']: v['reason'] for v in values}
+            for r in rows:
+                key = r['id']
+                label = r['title'] + ' · ' + r['goal'] if doc == 'FRONT' else reasons[key]
+                lines.append(f'- [{key}](cards/{key}.formation.json)　{label}')
+        lines.extend(['', '新题须完成[命题形成与签收](../FORMATION.md)。'])
+        files[cards.parent/(doc+'.md')] = ('\n'.join(lines)+'\n').encode()
+    return files
 
 
 def main():
@@ -218,11 +226,12 @@ def main():
     for path, data in outputs.items():
         if not path.exists() or path.read_bytes() != data:
             require(not args.check, 'STALE_CATALOG ' + path.name)
-            tmp = path.with_suffix('.json.tmp')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_name(path.name + '.tmp')
             tmp.write_bytes(data)
             tmp.replace(path)
     if outputs:
-        print('catalog verified' if args.check else 'catalog frozen', len(outputs)//3, 'nodes')
+        print('catalog verified' if args.check else 'catalog frozen', len(load(P/'index.json')['claims']), 'nodes')
 
 
 if __name__ == '__main__':

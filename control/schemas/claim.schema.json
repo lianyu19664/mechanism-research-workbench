@@ -25,6 +25,7 @@
     "economic_endpoint",
     "primary_anchor",
     "sources_digest",
+    "formation_digest",
     "model_digest",
     "domain_digest",
     "typed_ir_digest",
@@ -207,6 +208,10 @@
       "type": "string",
       "pattern": "^[0-9a-f]{64}$",
       "maxLength": 160
+    },
+    "formation_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     },
     "model_digest": {
       "type": "string",

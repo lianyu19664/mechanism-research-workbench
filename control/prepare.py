@@ -1,13 +1,36 @@
 from common import *
 import lean_deps
 from submission import MAX_BYTES, validate_files
+
+
+def reviewed_claim(meta):
+    key = meta['claim']
+    row = metadata(key)
+    phase = meta['phase']
+    require(phase in ('ADMIT', row['goal']) or
+            (phase == 'REPLAY' and row['goal'] == 'REFUTE'), 'UNDECLARED_DIRECTION')
+    raw = (C/'spec'/(key+'.json')).read_bytes()
+    require(h(raw) == row['spec_digest'], 'SPEC_HASH')
+    spec = decode(raw)
+    require(spec.get('formation_digest') == row['formation_digest'], 'FORMATION_DIGEST')
+    # The controller runs as control/wb in Actions, outside the ops package.
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from ops.approval import verify_frozen
+    verify_frozen(C, key, spec)
+    return row
+
+
 def claim():
     t=os.environ['TICKET'];require(re.fullmatch(r'T[a-f0-9]{32}',t),'TICKET')
+    # Empty is a valid idle catalog. It cannot grant a lease, even for a stale dispatch.
+    require(active_catalog(), 'NO_ACTIVE_CLAIMS')
     response=registry('prepare',{'ticket':t})
     m=response['meta']
     require(response['pre']==h(m) and m['ticket']==t and m['baseline']==os.environ['GITHUB_SHA'] and m['run']==os.environ['GITHUB_RUN_ID'],'PROOF_BINDING')
     require(m['commit']==h((t+':'+response['seed']).encode()) and m['manifest']==h(m['paths']),'SEED_OR_MANIFEST')
     require(re.fullmatch('submit/[a-z0-9][a-z0-9-]{1,62}',m['branch']) and re.fullmatch('[0-9a-f]{40}',m['head']),'REF')
+    reviewed_claim(m)
     save(OUT/'lease.json',response)
     print('Worker bound task to requested run and commit')
 
@@ -21,6 +44,7 @@ def submitted_paths(files, tree, phase):
 def inspect():
     response=load(OUT/'lease.json');m=response['meta']
     base=m['baseline'];head=m['head'];id=m['claim']
+    reviewed=reviewed_claim(m)
     files=read_tree(base)
     require(git('rev-parse','HEAD').decode().strip()==base and len(files)==len(m['paths']),'PIN_LIST')
     for a in m['paths']:
@@ -40,9 +64,8 @@ def inspect():
         raw=git('cat-file','blob',oid)
         require(not re.search(rb'gh[pousr]_|github_pat_|cfat_|-----BEGIN .*PRIVATE KEY',raw),'LEAK')
         parts[f[11:]]=raw.decode('utf-8')
-    a=metadata(id);fam=a['family'];model=a.get('model',fam)
+    fam=reviewed['family'];model=reviewed.get('model',fam)
     require((C/'models'/(model+'.lean')).read_text()==parts['Model.lean'],'FROZEN_DEFINITION_CHANGED')
-    require(h((C/'spec'/(id+'.json')).read_bytes())==a['spec_digest'],'SPEC_HASH')
     require(h((C/'models'/(model+'.lean')).read_bytes())==load(C/'spec'/(id+'.json'))['model_digest'],'MODEL_HASH')
     suggest=decode(parts.get('proposal.json','[]'))
     require(isinstance(suggest,list) and len(suggest)<=4,'DISCOVERY_CAP')

@@ -7,7 +7,10 @@ import random
 import tempfile
 import unittest
 
-from ops.root_budget import allocate, prepare, bodies, measure, FILES
+if __package__:
+    from .root_budget import allocate, prepare, bodies, measure, FILES
+else:
+    from root_budget import allocate, prepare, bodies, measure, FILES
 
 BASE = "a"*40
 OLDER = "b"*40

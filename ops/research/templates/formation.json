@@ -21,7 +21,8 @@
   },
   "changes": "",
   "scope": "",
-  "impact": "",
+  "impact": {"system": "", "decision": "", "change": ""},
+  "assumption_impacts": {},
   "edge": {"parent": null, "kind": "ROOT"},
   "contract": {
     "legal_actions": [],
@@ -36,6 +37,7 @@
     "anchor": "",
     "action_source": "",
     "lean": "",
+    "slice": {"inputs": ["x"], "rule": "Queue.reserve", "claim": "Queue.atThreshold"},
     "relation": "reserve",
     "output": "y",
     "mapping": "",
@@ -80,5 +82,5 @@
     }
   },
   "score": [0,0,0,0,0],
-  "accepted_digest": null
+  "evidence": null
 }

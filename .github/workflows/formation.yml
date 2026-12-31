@@ -25,5 +25,10 @@ jobs:
       - name: Check pinned release
         if: steps.drafts.outputs.found == 'true'
         run: bash control/toolchain/setup.sh
+      - name: Install pinned schema checks
+        if: steps.drafts.outputs.found == 'true'
+        run: python3 -m pip install --require-hashes -r control/toolchain/requirements.txt
       - name: Inspect finite and Lean diagnostics
+        env:
+          WB_REVIEW_PUBLIC_KEY: ${{ vars.WB_REVIEW_PUBLIC_KEY }}
         run: python3 -B ops/formation.py --require-lean --show-lean

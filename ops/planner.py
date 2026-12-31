@@ -109,7 +109,7 @@ def _carry(previous, denied, state, history, nodes):
         raise ValueError("denial does not match a pending claim")
     carry = []
     for c, request in old.items():
-        if (request["root"] != nodes[c]["root"] or request["variant"] != "NORMAL" or
+        if (c not in nodes or request["root"] != nodes[c]["root"] or request["variant"] != "NORMAL" or
                 request["attempt"] not in (1, 2) or not legal_cost(request["token_ceiling"]) or
                 request["cpu_cap"] != CPU):
             raise ValueError("invalid pending reservation " + c)
@@ -148,6 +148,9 @@ def plan(state, index=None, *, ceilings=None, now=None, window=None, baseline=No
         raise ValueError("ceilings must be a map")
     policy = _catalog(state, index)
     eligible = eligible_claims(state, policy, index)
+    if not policy and any(state.get(k) for k in
+                          ("nodes", "queue", "budgets", "links", "proofs", "runs", "tracking")):
+        raise ValueError("empty catalog has residual work")
     nodes = unique(state["nodes"], "id")
     queue = unique(state["queue"], "claim")
     budgets = unique(state["budgets"], "root")

@@ -2,9 +2,15 @@
 
 [命题形成](../ops/FORMATION.md) 完成后运行 `python3 -B ops/catalog.py --check`。正式目录只接受 live 且为 KEEP 的条目。主分支、前驱、文件清单、题面摘要和在途租约由 Worker 核对。已有 D1 节点的题面、依赖身份和预算在普通发布中不可改写。常规修订使用新编号。
 
-独立新题使用新的根。父子题共享根并登记 `parent`、`requires` 和 `relation`，派发依赖与逻辑蕴涵分开核对。从任务提出的线索可由 `formalizes` 和 `lead_digest` 引用，使用原有根和额度。线索本身不属于正式题库。
+独立新题使用新的根。父子题共享根并登记 `parent`、`requires` 和 `relation`，派发依赖与逻辑蕴涵分开核对。任务生成的提议只存为附属事件，不建立节点、预算或队列。正式立项仍须完成两级探针和人工签收。
 
 新库使用 [schema.sql](schema.sql) 和 [archives.sql](archives.sql)。现有表保留历史格式兼容。每阶段仅运行一个 BUILD 作业，一次执行 `lake build Solution`。
+
+## 空目录和人工签收
+
+`claims` 与 `assessments` 都为空数组时，安装保留基线和文件清单摘要，不为该版本写入 `pinned_paths`。此时 `/api/state` 与 `/api/state?archive=1` 均返回完整状态，`status` 为 `COMPLETE`，`alignedClaims` 为 0。存在旧节点、队列、预算或任务会中止安装。
+
+非空目录必须在 Worker 中独立配置 `WB_REVIEW_PUBLIC_KEY`，内容为 Ed25519 的 SPKI DER 公钥经 Base64 编码后的文本。安装时逐项核对签收、版本及输入文件摘要。目录自身不能指定可信公钥。通过后才写入文件固定记录、节点、队列和预算。运行 `node --test ops/check-worker.mjs ops/check-value.mjs` 可在内存数据库上检查安装、验签及公开状态。
 
 ## 同批推进和预算
 
@@ -18,7 +24,7 @@
 
 ```sh
 python3 -B ops/planner.py snapshot-a.json \
-  --ceilings '{"DVS-PAY":{"ADMIT":12000,"REFUTE":14000}}' > wave-a.json
+  --ceilings '{"DEMO":{"ADMIT":12000,"REFUTE":14000}}' > wave-a.json
 python3 -B ops/planner.py snapshot-b.json --previous wave-a.json > wave-b.json
 ```
 
@@ -26,6 +32,6 @@ python3 -B ops/planner.py snapshot-b.json --previous wave-a.json > wave-b.json
 
 - `selection` 是该批可供控制端复核的候选。可传入 `--descriptors`，内容为每个入选任务一条的 JSON 数组。每条包含 `claim`、`baseline`、`phase`、`token_ceiling`、`branch` 和 `head`。可额外给出 `attempt`、`submission_bytes` 与 `allowance`。校验后输出的 `queue_bodies` 与 `ops.orchestrator.Queue.run` 的输入一致。工具不会提交任何请求。
 - `conditional_unlocks` 仅预测方向匹配时可能出现的后继。收到新的已核销结果且队列已经开放后，才能在下一次 `advance` 中入选。不能将这部分拼入当前任务列表。
-- `--previous` 视上一批入选任务为已尝试提交。相同基线、题号、阶段和尝试序号出现在跟踪记录后，改用 D1 账面值。尚未确认的请求进入 `unconfirmed`，继续占并行位及额度。仅对确认未产生租约的任务传入 `--denied '["DVS-PAY"]'`。失联或超时本身不能解除保留。基线变更后须先核对旧批再重新规划。
+- `--previous` 视上一批入选任务为已尝试提交。相同基线、题号、阶段和尝试序号出现在跟踪记录后，改用 D1 账面值。尚未确认的请求进入 `unconfirmed`，继续占并行位及额度。仅对确认未产生租约的任务传入 `--denied '["DEMO"]'`。失联或超时本身不能解除保留。基线变更后须先核对旧批再重新规划。
 - `projected_roots` 的 `tokens`、`cpu` 已扣除实际核销、持有、未确认请求与本批计划。`free_tokens`、`free_cpu` 再扣除后续核验预留。若求解额度小于原最低预留，`parallel_buffer` 暂时保留其差额，防止同批其他请求先抵达数据库时借用尚未释放的额度。
 - 历史不完整而无法推定首次租约时间时暂缓该根。持有额与可见任务不一致、两次未获增益、停机、过期、准入不再生效、重试来源不明确、原始线索尚未形式化时均不派发。控制端必须在实际执行前重新核对快照与分支。

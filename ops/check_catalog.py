@@ -1,7 +1,6 @@
 """Offline freeze regressions. Only temporary copies are ever changed."""
 from copy import deepcopy
 from pathlib import Path
-import shutil
 import sys
 import tempfile
 import unittest
@@ -15,27 +14,82 @@ else:
 import composition
 
 
-class Bindings(unittest.TestCase):
-    def setUp(self):
-        self.eds = [cat.load(p) for p in sorted((cat.P / "editions").glob("*.json"))]
-        self.ob = cat.load(cat.P / "obligations.json")
-        self.anchors = {v["id"]: v for v in cat.load(cat.P / "sources.json")}
-        self.policy = cat.load(cat.P / "policy.json")
+MODEL = """import Init
+namespace Allocator
+def step (x : Nat) := if x ≥ 2 then x - 1 else x
+def admissible : Prop := ∃ x, step x > 0
+def threshold : Prop := ∀ x, 2 ≤ step x ↔ 3 ≤ x
+def failure : Prop := ¬ threshold
+end Allocator
+"""
 
-    def test_actual_bindings_and_anchors(self):
-        self.assertTrue(self.eds)
-        self.assertEqual({a for ed in self.eds for a in ed["domain"]["anchors"]}, set(self.anchors))
-        for ed in self.eds:
-            with self.subTest(claim=ed["id"]):
-                ids = cat.declarations(cat.model_path(ed).read_text())
-                rows = cat.assumptions(ed, ids)
-                self.assertEqual([a["statement"] for a in rows],
-                                 ed["domain"]["scope_conditions"] + ed["domain"]["external"])
-                for row in rows:
-                    self.assertNotIn("predicate", row)
-                    self.assertTrue(set(row["lean"]) <= ids)
-                    self.assertTrue(row["scope_note"].strip())
-                    self.assertEqual(row["known_by"], "INIT" if row["class_id"] == "SCOPE" else "EXOGENOUS")
+
+class Sandbox(unittest.TestCase):
+    """Build a private empty registry and a small, independent candidate."""
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.p = Path(tmp.name) / "control"
+        self.p.mkdir()
+        self.policy = cat.load(cat.P / "policy.json")
+        for name, value in (("policy", self.policy), ("sources", []),
+                            ("obligations", {}), ("value", [])):
+            (self.p / f"{name}.json").write_bytes(cat.encoded(value))
+        for obj, name in ((cat, "P"), (composition, "C")):
+            ctx = patch.object(obj, name, self.p)
+            ctx.start()
+            self.addCleanup(ctx.stop)
+        domain = dict(
+            name="Allocator", anchors=["RULE"], units="slots", versions="v1",
+            scope="single queue", controls=["reserve"], roles=["scheduler"],
+            quantifiers=["all slots"], observations=["available slots"],
+            legal_actions=["start", "wait"], risk="overbooking",
+            endpoint=["Scheduler", "Slots", "Start", "Now", "Reserved", "Slots"],
+            scope_conditions=["The second slot is reserved."],
+            external=["No other jobs arrive."])
+        self.ed = dict(
+            id="SAMPLE", target="threshold", goal="PROVE", title="Reserved slots",
+            question="Can two jobs start?", priority=1, keywords=["allocation"],
+            headline="Slot threshold", next="Check scheduling", summary="One reserved slot",
+            domain=domain, assumption_links={
+                "S1": dict(lean=["Allocator.step"], note="One slot backs the next job."),
+                "E1": dict(lean=[], note="The snapshot excludes concurrent requests.")})
+        self.ob = dict(admit={"Task.admit": "Allocator.admissible"},
+                       final={"Task.prove": "Allocator.threshold"})
+        self.anchors = {"RULE": dict(id="RULE", url="https://example.org/rule",
+                                     locator="schedule", raw_sha256="a" * 64)}
+
+    def write_model(self):
+        path = cat.model_path(self.ed)
+        path.parent.mkdir()
+        path.write_text(MODEL)
+
+    def write_candidate(self, digest):
+        self.write_model()
+        (self.p / "editions").mkdir()
+        (self.p / "editions/SAMPLE.json").write_bytes(cat.encoded(self.ed))
+        (self.p / "sources.json").write_bytes(cat.encoded(list(self.anchors.values())))
+        (self.p / "obligations.json").write_bytes(cat.encoded({"SAMPLE": self.ob}))
+        row, data = cat.materialize(self.ed, self.ob, self.anchors, self.policy, None, digest)
+        value = dict(claim="SAMPLE", grade="KEEP", spec_digest=row["spec_digest"],
+                     question=self.ed["question"], group="unit", reason="queue test")
+        (self.p / "value.json").write_bytes(cat.encoded([value]))
+        return row, data
+
+
+class Bindings(Sandbox):
+    def test_bindings_and_anchors(self):
+        ed = self.ed
+        self.assertEqual(set(ed["domain"]["anchors"]), set(self.anchors))
+        ids = cat.declarations(MODEL)
+        rows = cat.assumptions(ed, ids)
+        self.assertEqual([a["statement"] for a in rows],
+                         ed["domain"]["scope_conditions"] + ed["domain"]["external"])
+        for row in rows:
+            self.assertNotIn("predicate", row)
+            self.assertTrue(set(row["lean"]) <= ids)
+            self.assertTrue(row["scope_note"].strip())
+            self.assertEqual(row["known_by"], "INIT" if row["class_id"] == "SCOPE" else "EXOGENOUS")
 
     def test_comments_and_strings_never_supply_an_identifier(self):
         code = ('namespace Sample\n/- def fake : Prop := True -/\n'
@@ -44,8 +98,8 @@ class Bindings(unittest.TestCase):
         self.assertEqual(cat.declarations(code), {"Sample.title", "Sample.threshold"})
 
     def test_unbound_and_placeholder_assumptions(self):
-        source = self.eds[0]
-        ids = cat.declarations(cat.model_path(source).read_text())
+        source = self.ed
+        ids = cat.declarations(MODEL)
         for field in ("SCOPE1", "E_0001", "TODO fill here"):
             ed = deepcopy(source)
             ed['domain']['scope_conditions'][0] = field
@@ -67,57 +121,51 @@ class Bindings(unittest.TestCase):
             cat.assumptions(ed, ids)
 
     def test_goal_sign_wrong_phase_and_missing_declaration(self):
-        for ed in self.eds:
-            key = ed["id"]
-            goal = "Task.prove" if ed["goal"] == "PROVE" else "Task.refute"
-            ob = deepcopy(self.ob[key])
+        self.write_model()
+        for direction, goal, target in [("PROVE", "Task.prove", "Allocator.threshold"),
+                                        ("REFUTE", "Task.refute", "¬ Allocator.threshold")]:
+            ed = dict(self.ed, goal=direction)
+            self.ob["final"] = {goal: target}
+            ob = deepcopy(self.ob)
             original = ob["final"][goal]
             ob["final"][goal] = original.removeprefix("¬ ") if original.startswith("¬ ") else "¬ " + original
-            with self.subTest(claim=key), self.assertRaisesRegex(ValueError, "OBLIGATION_POLARITY"):
+            with self.subTest(direction=direction), self.assertRaisesRegex(ValueError, "OBLIGATION_POLARITY"):
                 cat.materialize(ed, ob, self.anchors, self.policy, None)
-            ob = deepcopy(self.ob[key])
+            ob = deepcopy(self.ob)
             ob["admit"]["Task.hiddenAnswer"] = original
             with self.assertRaisesRegex(ValueError, "OBLIGATION_POLARITY"):
                 cat.materialize(ed, ob, self.anchors, self.policy, None)
-            ob = deepcopy(self.ob[key])
+            ob = deepcopy(self.ob)
             ob["admit"][goal] = original
             with self.assertRaisesRegex(ValueError, "OBLIGATION_POLARITY"):
                 cat.materialize(ed, ob, self.anchors, self.policy, None)
             with self.assertRaisesRegex(ValueError, "UNBOUND"):
-                cat.materialize({**ed, "negation": "Missing.failure"}, self.ob[key], self.anchors,
+                cat.materialize({**ed, "negation": "Missing.failure"}, self.ob, self.anchors,
                                 self.policy, None)
 
 
-class Freeze(unittest.TestCase):
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.p = Path(tmp.name) / "control"
-        for folder in ("editions", "models", "plans", "spec", "bindings", "routes"):
-            shutil.copytree(cat.P / folder, self.p / folder)
-        for filename in ("sources", "obligations", "migration_reviews", "policy", "value", "index"):
-            shutil.copyfile(cat.P / f"{filename}.json", self.p / f"{filename}.json")
-        cards = cat.P.parent / "ops/research/cards"
-        for f in cards.glob("*.formation.json"):
-            dest = self.p.parent / "ops/research/cards" / f.name
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(f, dest)
-        for obj, name in ((cat, "P"), (composition, "C")):
-            ctx = patch.object(obj, name, self.p)
-            ctx.start()
-            self.addCleanup(ctx.stop)
-
-    def test_deterministic_live_catalog(self):
-        output = cat.catalog()
-        self.assertTrue(output)
-        for path, data in output.items():
-            self.assertEqual(path.read_bytes(), data, str(path.relative_to(self.p)))
+class Freeze(Sandbox):
+    def test_empty_catalog_is_deterministic_without_directories(self):
+        outputs = cat.catalog()
+        index = self.p / "index.json"
+        self.assertIn(index, outputs)
+        for path, data in outputs.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        self.assertEqual(cat.load(index)["claims"], [])
+        self.assertEqual(cat.load(index)["assessments"], [])
+        for name in ("FRONT", "RELEVANCE"):
+            path = self.p.parent / f"ops/research/{name}.md"
+            self.assertIn("等待人类立项", outputs[path].decode())
+        self.assertEqual(cat.catalog(), outputs)
+        with patch.object(sys, "argv", ["catalog.py", "--check"]):
+            cat.main()
 
     def test_unreferenced_and_duplicate_anchors(self):
         path = self.p / "sources.json"
-        data = cat.load(path)
-        for row, why in ((data[0], "DUPLICATE_ANCHOR"), ({**data[0], "id": "ORPHAN"}, "ANCHOR_SET")):
-            path.write_bytes(cat.encoded([*data, row]))
+        anchor = self.anchors["RULE"]
+        for rows, why in (([anchor, anchor], "DUPLICATE_ANCHOR"), ([anchor], "ANCHOR_SET")):
+            path.write_bytes(cat.encoded(rows))
             with self.subTest(error=why), self.assertRaisesRegex(ValueError, why):
                 cat.catalog()
 
@@ -128,6 +176,7 @@ class Freeze(unittest.TestCase):
                                   ("bindings", "ORPHAN.json", "ORPHAN_bindings"),
                                   ("routes", "ORPHAN.json", "ORPHAN_routes")):
             path = self.p / folder / name
+            path.parent.mkdir(exist_ok=True)
             path.write_text("{}")
             with self.subTest(folder=folder), self.assertRaisesRegex(ValueError, why):
                 cat.catalog()
@@ -137,50 +186,33 @@ class Freeze(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "OBLIGATION_SET"):
             cat.catalog()
 
-    def test_review_snapshot_and_value_pins(self):
-        for filename, why in (("migration_reviews", "REVIEW_SNAPSHOT_CHANGED"),
-                              ("value", "REVIEW_THIS_EDITION")):
-            path = self.p / f"{filename}.json"
-            original = path.read_bytes()
-            data = cat.load(path)
-            if filename == "migration_reviews":
-                data.clear()
-            else:
-                data[0]["spec_digest"] = "0" * 64
-            path.write_bytes(cat.encoded(data))
-            with self.assertRaisesRegex(ValueError, why):
-                cat.catalog()
-            path.write_bytes(original)
+    def test_orphan_valuation_rejected(self):
+        path = self.p / "value.json"
+        path.write_bytes(cat.encoded([dict(claim="SAMPLE", grade="KEEP", spec_digest="0" * 64)]))
+        with self.assertRaisesRegex(ValueError, "REVIEW_THIS_EDITION"):
+            cat.catalog()
 
-    def test_drift_requires_new_formation_before_any_writes(self):
-        review = cat.load(self.p / "migration_reviews.json")
-        ed = next(ed for path in sorted((self.p / "editions").glob("*.json"))
-                  if (ed := cat.load(path))["id"] in review and (self.p / "plans" / path.name).exists())
-        key = ed["id"]
-        inputs = [cat.model_path(ed), self.p / "editions" / f"{key}.json",
-                  self.p / "plans" / f"{key}.json", self.p / "sources.json", self.p / "obligations.json"]
-        original = (self.p / "index.json").read_bytes()
-        for path in inputs:
-            saved = path.read_bytes()
-            if path.suffix == ".lean":
-                path.write_bytes(saved + b"\n-- changed model\n")
-            else:
-                data = cat.load(path)
-                if path.name == "sources.json":
-                    ref = next(r for r in data if r["id"] == ed["domain"]["anchors"][0])
-                    ref["locator"] += " drift"
-                elif path.name == "obligations.json":
-                    data[key]["admit"]["Task.admit"] = "True"
-                elif path.parent.name == "editions":
-                    data["question"] += " drift"
-                else:
-                    data["branches"][0]["label"] += " drift"
-                path.write_bytes(cat.encoded(data))
-            with self.subTest(path=path), patch.object(sys, "argv", ["catalog.py"]), \
+    def test_empty_catalog_rejects_orphan_research_records(self):
+        for name, why in (("cards/SAMPLE.md", "ORPHAN_CARD"),
+                          ("cards/SAMPLE.formation.json", "FORMATION_CARD_SET"),
+                          ("approvals/SAMPLE.json", "ORPHAN_APPROVAL")):
+            path = self.p.parent / "ops/research" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("{}")
+            with self.subTest(path=name), self.assertRaisesRegex(ValueError, why):
+                cat.catalog()
+            path.unlink()
+
+    def test_complete_candidate_with_keep_but_no_card_cannot_freeze(self):
+        self.write_candidate("b" * 64)
+        index = self.p / "index.json"
+        index.write_bytes(b"{}")
+        for args in ([], ["--check"], ["--print-digests"]):
+            with self.subTest(args=args), patch.object(sys, "argv", ["catalog.py", *args]), \
                     self.assertRaisesRegex(ValueError, "FORMATION_CARD_SET"):
                 cat.main()
-            self.assertEqual((self.p / "index.json").read_bytes(), original)
-            path.write_bytes(saved)
+            self.assertEqual(index.read_bytes(), b"{}")
+            self.assertFalse((self.p / "spec/SAMPLE.json").exists())
 
     def test_check_mode_only_detects_staleness(self):
         path = self.p / "index.json"

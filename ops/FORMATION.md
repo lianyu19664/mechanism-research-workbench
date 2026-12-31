@@ -1,6 +1,6 @@
 # 新题冻结前的命题形成与预筛
 
-把 [题卡模板](research/templates/formation.json) 复制到 `ops/research/cards/<ID>.formation.json`。按同一父想法和轮次一次准备所有候选。新模型、题面、声明义务和可选组合计划分别放进 `control/models`、`control/editions`、`control/obligations.json` 和 `control/plans`。这些文件准备好即可开始筛选，暂时无需证明稿。
+把 [题卡模板](research/templates/formation.json) 复制到 `ops/research/cards/<ID>.formation.json`。按全局轮次一次准备各父想法的所有候选。空目录首次立项时创建所需的子目录。新模型、题面、声明义务和可选组合计划分别放进 `control/models`、`control/editions`、`control/obligations.json` 和 `control/plans`。这些文件准备好即可开始筛选，暂时无需证明稿。
 
 ```sh
 python3 -B ops/formation.py
@@ -41,7 +41,7 @@ python3 -B ops/probes.py control/models/Model.lean \
 
 `probes.premise` 指向非空见证的闭合命题，默认对应模型的 `admissible`。`probes.target` 使用目标完整名称。存在本地 Lean 和 Lake 时，先完成有限枚举，再运行锁定环境下的单次构建。核对 `#check @name` 和 `set_option pp.all true in` 下的 `#print name`，关注量词、隐式参数、数值转换和实例。检查静态提示中的自然数截断、分母及多余的 noncomputable。同一次构建还逐项核对准入和终局声明的命题类型。短预算否定搜索未命中只说明本次未找到反例。
 
-以使用实数的草稿为例，先在 edition 顶层设置 `"lean_profile": "mathlib", "lean_imports": ["Mathlib.Data.Real.Basic"]`，模型第一行写 `import Mathlib.Data.Real.Basic`，题卡中的 `definitions.reuse` 写 MATHLIB。安装仓库 `lean-toolchain` 指定版本后在仓库根运行下列命令。预筛自动使用锁定依赖和 `JudgeImports`，无需在仓库根生成 Lake 项目。CI 沿用运行器的 `RUNNER_TEMP` 作为依赖缓存目录。
+以使用实数的草稿为例，先在 edition 顶层设置 `"lean_profile": "mathlib", "lean_imports": ["Mathlib.Basic.Real.Basic"]`，模型第一行写 `import Mathlib.Basic.Real.Basic`，题卡中的 `definitions.reuse` 写 MATHLIB。安装仓库 `lean-toolchain` 指定版本后在仓库根运行下列命令。预筛自动使用锁定依赖和 `JudgeImports`，无需在仓库根生成 Lake 项目。CI 沿用运行器的 `RUNNER_TEMP` 作为依赖缓存目录。
 
 ```sh
 python3 -B ops/formation.py --require-lean --show-lean
@@ -49,12 +49,50 @@ python3 -B ops/formation.py --require-lean --show-lean
 
 本地未安装工具链时，普通草稿命令可输出 static-only 预览。`CI=true`、`--require-lean` 和目录冻结会要求新题实际完成第二级，失败时不降级。无需为每项单独启动诊断作业。每个模型的展开和两个短探针放在同一次构建中。
 
+## 可复核的证据
+
+在 `mechanism.slice` 给出有序输入名、可求值的 Lean 规则和逐点命题。两者都须列入 `probes.inspect`。例如 `Queue.reserve x` 返回可用容量，`Queue.atThreshold x y` 判定给定输出是否满足要求，主目标应引用这两项。第一级得到相同输入、不同输出的一对点。第二级在同一构建中核对原规则结果和替换结果、逐点命题真值、展开类型和短探针。任一环节缺失都不能参与排名。短探针记录 UNKNOWN 表示搜索未命中。
+
+`assumption_impacts` 按 E1、E2 等编号逐条覆盖外部假设，还须覆盖无 Lean 标识符的 S 项。示例中的 `statement` 需逐字匹配题面，`evidence_point` 必须是实际核验的合法见证、对照或原始点。逐条写明前提失效后什么决策会改变。人类核查外部资料是否真正支持该前提。
+
+```json
+{
+  "E1": {
+    "statement": "同一时刻没有新的抢占请求。",
+    "affected": "调度器在读到一个空位后能否启动单项任务。",
+    "if_false": "抢占可能先消耗一个空位，启动前必须重查余额。",
+    "check": "核对同一队列读写事件的时间戳与锁持有区间。",
+    "evidence_point": {"x": 1, "y": 1}
+  }
+}
+```
+
+先执行 `python3 -B ops/formation.py --emit-evidence`。把输出中各题号对应的对象原样写入该题卡的 `evidence`，再运行 `python3 -B ops/formation.py --require-lean --show-lean`。每次筛选都会重新运行，逐项对比有限网格与 Lean 结果。读取已签收题目时还要配置下述公钥。
+
 ## 唯一的人类决策
 
-评分按依据、决策影响、可反驳性、推广价值和判定成本依次取 0 至 2。前三项为正且总分至少 8 才有资格参加同一根、同轮次排序，平分依次比较第一、第三、第二项及题号。每轮只输出前两名的一分钟卡。旧版原意必须保留，跨轮变化要逐项记录。
+`impact.system` 写具体系统或判断对象，`impact.decision` 写现在如何决策，`impact.change` 写证明或反驳成功后将改变的行为。研究者在冻结前核对一分钟卡、真实操作边界、盲译、替换反例和外部假设。五维得分依次衡量依据、决策影响、可反驳性、推广价值和判定成本。每项 0 至 2，前三项须为正、总分至少 8。相同分数按第一、第三、第二项及题号排序。同一根最多 2 项，全局同轮也最多 2 项。
 
-首轮填 `round=1`，`previous_round` 留空。只保留第一名或前两名，将确认的摘要填入相应 `accepted_digest`。该字段记录审阅版本，不能证明填写者身份。摘要绑定模型、题面、声明、计划、依赖、来源、题卡与排名在前的候选。把未入选草稿及对应模型和声明移出活跃目录与索引。若有新一轮，先对已选集合运行筛选，复制输出中的 `previous_round` 摘要至同一根下的下一轮新卡。单独修改轮号、跳过上一轮或复用已有确认均会被拒绝。
+首轮填 `round=1`，`previous_round=null`。移出未入选草稿后重新预筛，按全局排名顺序处理。下一轮须引用上一轮所有已签收候选组成的摘要。跳号或建立新根不能跳过上一轮。修订已签收的输入须先撤下旧签收并重新核对受影响的轮次。命题集合为空时无须签收。
 
-把新题的 KEEP 记录加入 `control/value.json`，运行 `python3 -B ops/catalog.py --print-digests` 取得题面版本，填入 `spec_digest`，再运行 `python3 -B ops/catalog.py`。目录生成之前，程序重新检查新题的证据、配额和版本。既有迁移题使用单独的版本复审记录。正式准入和终局仍沿用原有单内核构建。
+工作台、GitHub Actions 的仓库变量和 Worker 环境使用同一 `WB_REVIEW_PUBLIC_KEY`，值为研究者 Ed25519 公钥的 SPKI DER 标准 Base64 编码。空值会阻止新题发布。签名通过 OpenSSL 3 验证，密钥由人类研究者在工作台之外保管。以下命令在工作台上导出请求，文件是无尾换行的规范 JSON。请求包含具体外部判断、当前模型、题卡、题面、义务、来源、计划、依赖及排名对应的摘要。
 
-[可选 CI 预筛](../.github/workflows/formation.yml) 可在受信草稿分支手动运行。工作流只读仓库，在日志中输出筛选结论和展开类型，不派发 D1 任务，不确认题面。没有新题卡时跳过工具链下载。正式验收沿用独立的 verify 工作流。
+```sh
+python3 -B ops/approval.py "$ID" > /tmp/review.json
+```
+
+研究者在独立签名环境核对请求和题卡后，仅对该文件的原始字节签收一次。下例中的环境变量指向研究者的本地签名密钥文件。
+
+```sh
+openssl pkeyutl -sign -rawin -inkey "$REVIEW_KEY_FILE" -in review.json -out review.sig
+```
+
+传回二进制签名。工作台重新生成请求并核对后写入 `ops/research/approvals/<ID>.json`。错误公钥、过期签收、被改写的作用域或不同的候选均不能通过。
+
+```sh
+python3 -B ops/approval.py "$ID" --attach /tmp/review.sig
+```
+
+将 KEEP 评估写入 `control/value.json`，使用签收输出的 `spec_digest`。依次运行 `python3 -B ops/catalog.py --print-digests`、`python3 -B ops/catalog.py` 和 `python3 -B ops/catalog.py --check`。冻结后，Worker 安装与派发、Actions 领取与提交检查均核对签收。证明验收仍使用单次 `lake build Solution`。
+
+[可选 CI 预筛](../.github/workflows/formation.yml) 可在受信草稿分支手动运行。工作流只读仓库，不派发任务或签收。没有题卡时跳过工具链下载。

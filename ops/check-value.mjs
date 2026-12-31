@@ -31,12 +31,13 @@ function policy(){
 }
 const ids=gate=>gate.ranking.claims.map(c=>c.id)
 
-test('absent key preserves legacy editions and never promotes inactive or unsubmitted leads',()=>{
+test('missing assessments fail closed, including an empty catalog or a legacy edition',()=>{
   const gate=valueGate(JSON.stringify(frozen))
-  assert.equal(gate.mode,'LEGACY')
+  assert.equal(gate.mode,'INVALID')
+  assert.equal(valueGate({claims:[]}).mode,'INVALID')
   assert.deepEqual(gate.assessments,[])
-  assert.deepEqual(ids(gate),live.map(c=>c.id))
-  for(const c of frozen.claims)assert.equal(gate.canStart(c.id,c.spec_digest),c.live)
+  assert.deepEqual(ids(gate),[])
+  for(const c of frozen.claims)assert.equal(gate.canStart(c.id,c.spec_digest),false)
   for(const id of ['INACTIVE','NOT-SUBMITTED']){
     assert.equal(gate.canStart(id,wrong),false)
     assert.ok(!ids(gate).includes(id))
@@ -220,9 +221,22 @@ test('the current edition covers all live subjects',()=>{
   for(const r of x.assessments)assert.equal(gate.canStart(r.claim,r.spec_digest),r.grade==='KEEP')
 })
 
+const synthetic={...claim('DEMO'),title:'Example',question:'Q',anchor:'A',source:wrong,
+  summary:'result',digest:{name:'sample',next:'next'}}
+
+test('an empty active catalog has no ranks, strategy choices or stale leads',()=>{
+  const empty={claims:[],assessments:[]}
+  const gate=valueGate(empty)
+  assert.equal(gate.mode,'ACTIVE')
+  assert.deepEqual(ids(gate),[])
+  assert.deepEqual(rankDirections([],[],1,gate.ranking),[])
+  const s={phase:2,baseline,asof:1,counts:{conflicts:0},nodes:[],queue:[],budgets:[]}
+  const {choices,cards,held,leads}=synthesizeStrategy(s,empty,{baseline})
+  assert.deepEqual([choices,cards,held,leads],[[],[],[],[]])
+})
+
 test('a newly frozen independent catalog suggests ADMIT only and publishes no conclusions',()=>{
-  const roots=catalog.claims.filter(c=>c.live&&!c.parent&&!c.formalizes)
-  assert.ok(roots.length>0)
+  const roots=[synthetic]
   const s={phase:2,asof:1,baseline,counts:{conflicts:0},
     nodes:roots.map(c=>({...c,stage:'READY',admitted:null,result_id:null})),
     queue:roots.map(c=>({claim:c.id,phase:'ADMIT',state:'QUEUED',rank:c.priority})),
@@ -239,7 +253,7 @@ test('a newly frozen independent catalog suggests ADMIT only and publishes no co
 })
 
 test('strategy text must match certified evidence and provenance for this edition',()=>{
-  const c=catalog.claims.find(c=>c.live&&!c.parent&&!c.formalizes)
+  const c=synthetic
   const polarity=c.goal==='PROVE'?'PROVED':'REFUTED'
   const id='R'+'1'.repeat(32),admitted='R'+'2'.repeat(32)
   const p={claim:c.id,scope:c.scope,active:1,verified_at:1,spec_digest:c.spec_digest,

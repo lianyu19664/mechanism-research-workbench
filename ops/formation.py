@@ -12,8 +12,14 @@ CONTROL = Path(__file__).resolve().parents[1] / "control"
 sys.path.insert(0, str(CONTROL))
 import lean_deps
 from common import h, load, require
+if __package__:
+    from . import approval, probes
+else:
+    import approval, probes
 
 DIMENSIONS = ("objects", "rule", "control", "information", "resources", "time", "comparison", "endpoint")
+PER_ROOT = 2
+PER_ROUND = 2
 ORACLE = re.compile(
     r"胜率|错误率|错判率|误判率|正确率|预测准确率|信号命中率|外生预言机|"
     r"\b(?:win|hit|error|success|misclassification)[ _-]?rate\b|\bpredict(?:ion|ive) accuracy\b", re.I)
@@ -63,18 +69,53 @@ def check_dependency(text, rule, cfg, domain):
     for i, match in enumerate(matches):
         end = matches[i+1].start() if i+1 < len(matches) else len(text)
         chunks[match[1]] = text[match.end():end]
-    for name in (cfg["target"], cfg["premise"], rule["lean"]):
+    projection = rule.get("slice")
+    require(isinstance(projection, dict) and set(projection) == {"rule", "claim", "inputs"},
+            "FORMATION_SLICE")
+    for name in (cfg["target"], cfg["premise"], rule["lean"], projection["rule"], projection["claim"]):
         require(re.fullmatch(IDENTIFIER, name) and (name in chunks or
                 (name.startswith(domain["name"] + ".") and local(name) in chunks)),
                 "FORMATION_DECLARATION")
     edges = {local(k): {local(n) for n in re.findall(IDENTIFIER, body)} for k, body in chunks.items()}
-    stack, seen = [local(cfg["target"])], set()
-    while stack:
-        node = stack.pop()
-        if node not in seen:
-            seen.add(node)
-            stack.extend(edges.get(node, set()) - seen)
-    require(local(rule["lean"]) in seen, "FORMATION_DISCONNECTED_RULE")
+    def reachable(name):
+        stack, seen = [local(name)], set()
+        while stack:
+            node = stack.pop()
+            if node not in seen:
+                seen.add(node)
+                stack.extend(edges.get(node, set()) - seen)
+        return seen
+
+    target_refs = reachable(cfg["target"])
+    require(local(rule["lean"]) in target_refs, "FORMATION_DISCONNECTED_RULE")
+    require(local(projection["claim"]) in target_refs and
+            local(rule["lean"]) in reachable(projection["rule"]), "FORMATION_DISCONNECTED_SLICE")
+
+
+def check_impacts(card, ed):
+    """One checked impact per external assumption or unmapped scope item."""
+    impacts = card.get("assumption_impacts")
+    links = ed["assumption_links"]
+    expected = {}
+    for group, prefix in (("external", "E"), ("scope_conditions", "S")):
+        for i, statement in enumerate(ed["domain"][group], 1):
+            key = f"{prefix}{i}"
+            require(key in links, "FORMATION_ASSUMPTION_BINDING")
+            if prefix == "E" or not links[key]["lean"]:
+                expected[key] = statement
+    require(isinstance(impacts, dict) and set(impacts) == set(expected), "FORMATION_IMPACTS")
+    seen = set()
+    for key, statement in expected.items():
+        item = impacts[key]
+        require(isinstance(item, dict) and
+                set(item) == {"statement", "affected", "if_false", "check", "evidence_point"}
+                and item["statement"] == statement, "FORMATION_IMPACT_STATEMENT " + key)
+        fields = ("affected", "if_false", "check")
+        prose(item, *fields)
+        content = tuple(item[n].strip() for n in fields)
+        require(len(set(content) | {statement.strip()}) == 4 and content not in seen,
+                "FORMATION_IMPACT_PLACEHOLDER " + key)
+        seen.add(content)
 
 
 def check_edge(card, ed, editions, obligations, plan):
@@ -114,7 +155,9 @@ def check_alignment(card, ed, model, obligations, env):
             and intent["formal"] == ed["question"], "FORMATION_INTENT")
     prose(dimensions, *DIMENSIONS)
     require(type(card["round"]) is int and card["round"] > 0, "FORMATION_ROUND")
-    prose(card, "scope", "changes", "impact", "author")
+    prose(card, "scope", "changes", "author")
+    approval.impact(card)
+    check_impacts(card, ed)
     domain, goal = ed["domain"], ed["goal"]
     require(goal in ("PROVE", "REFUTE"), "FORMATION_GOAL")
     g, other = ("Task.prove", "Task.refute") if goal == "PROVE" else ("Task.refute", "Task.prove")
@@ -168,12 +211,9 @@ def check_alignment(card, ed, model, obligations, env):
 
 
 def screen(control, cards, editions, *, require_lean=False, show_lean=False):
+    require(set(cards) == set(editions), "FORMATION_CARD_SET")
     if not cards:
         return []
-    if __package__:
-        from . import probes
-    else:
-        import probes
     sources = {s["id"]: s for s in load(control / "sources.json")}
     obligations = load(control / "obligations.json")
     rows, roots, intentions = [], {}, {}
@@ -202,67 +242,86 @@ def screen(control, cards, editions, *, require_lean=False, show_lean=False):
         require(roots.setdefault(root, original) == original and
                 intentions.setdefault(original, root) == root, "FORMATION_IDEA_DRIFT")
         result = probes.run(model, card["probes"], env=env, require_lean=require_lean,
+                            projection=card["mechanism"]["slice"],
                             statements=[*ob["admit"].values(), *ob["final"].values()])
         if show_lean and "lean" in result:
-            print(key, result["lean"]["output"])
+            print(key, result["lean"]["output"], file=sys.stderr)
         row.update(probe=result["status"], warnings=result.get("warnings", []))
-        if result["status"] != "pass" and (require_lean or result["status"] != "static-only"):
+        if result["status"] != "pass":
             row["status"] = "MERGE" if result["status"] == "no-sensitivity" else "REDESIGN"
             row["reason"] = result.get("reason", result.get("error", result["status"]))
             continue
-        evidence = result["finite"]
+        receipt = result.get("evidence")
+        require(receipt and receipt["finite"] == result["finite"] and
+                result["lean"]["status"] == "pass", "FORMATION_PROBE_ARTIFACT")
+        row["artifact"] = receipt
+        if h(card.get("evidence")) != h(receipt):
+            row.update(status="REDESIGN", reason="FORMATION_PROBE_ARTIFACT")
+            continue
+        evidence = receipt["finite"]
+        checked = {h(evidence[k]) for k in ("witness", "contrast", "original")}
+        for name, item in card["assumption_impacts"].items():
+            require(h(item["evidence_point"]) in checked, "FORMATION_IMPACT_POINT " + name)
         require(evidence["witness"] != evidence["contrast"] and
                 {k for k, v in evidence["original"].items() if v != evidence["sensitivity"][k]}
                 == {card["mechanism"]["output"]}, "FORMATION_EVIDENCE")
         score = card["score"]
-        digest = h([ed, model, ob, plan, env, [sources[a] for a in ed["domain"]["anchors"]],
-                    {k: v for k, v in card.items() if k != "accepted_digest"}])
+        digest = h([ed, model, ob, plan, env, [sources[a] for a in ed["domain"]["anchors"]], card])
         row.update(score=score, root=root, round=card["round"], digest=digest,
                    evidence={k: evidence[k] for k in ("witness", "contrast", "original", "sensitivity")},
                    status="RANK" if min(score[:3]) > 0 and sum(score) >= 8 else "MERGE")
     rank(rows)
-    bind_rounds(rows, cards)
+    bind_rounds(control, rows, cards)
     return rows
 
 
 def rank(rows):
+    order = lambda r: (-sum(r["score"]), *(-r["score"][i] for i in (0, 2, 1)), r["id"])
     groups = defaultdict(list)
+    rounds = defaultdict(list)
     for r in rows:
         if r["status"] == "RANK":
             groups[r["root"], r["round"]].append(r)
     for batch in groups.values():
-        batch.sort(key=lambda r: (-sum(r["score"]), *(-r["score"][i] for i in (0, 2, 1)), r["id"]))
-        for i, row in enumerate(batch, 1):
-            row.update(rank=i, status="REVIEW" if i <= 2 else "MERGE")
+        for i, row in enumerate(sorted(batch, key=order), 1):
+            row.update(rank=i, status="MERGE")
+            if i <= PER_ROOT:
+                rounds[row["round"]].append(row)
+    for batch in rounds.values():
+        for i, row in enumerate(sorted(batch, key=order), 1):
+            row.update(global_rank=i, status="REVIEW" if i <= PER_ROUND else "MERGE")
 
 
-def bind_rounds(rows, cards):
-    """Bind approvals to ranking order. Renumbering a losing draft requires a closed prior round."""
+def bind_rounds(control, rows, cards):
+    """Rounds are shared by all roots. Only verified human signatures close a round."""
     batches = defaultdict(list)
     for row in rows:
         if row["status"] == "REVIEW":
-            batches[row["root"], row["round"]].append(row)
-    closed = {}
-    for (root, number), group in sorted(batches.items()):
+            batches[row["round"]].append(row)
+    previous = None
+    for sequence, (number, group) in enumerate(sorted(batches.items()), 1):
         prefix = []
-        previous = closed.get((root, number - 1))
-        require(number == 1 or previous, "FORMATION_NO_PREVIOUS_ROUND")
-        for row in sorted(group, key=lambda r: r["rank"]):
+        require(number == sequence and (number == 1 or previous), "FORMATION_NO_PREVIOUS_ROUND")
+        for row in sorted(group, key=lambda r: r["global_rank"]):
             card = cards[row["id"]]
             require(card.get("previous_round") == previous, "FORMATION_ROUND_CHANGED")
-            prefix.append(row["digest"])
-            row["digest"] = h([root, number, prefix])
-        if all(cards[r["id"]].get("accepted_digest") == r["digest"] for r in group):
-            closed[root, number] = h(sorted(r["digest"] for r in group))
+            prefix.append([row["id"], row["root"], row["rank"], row["digest"]])
+            row["digest"] = h([number, previous, prefix])
+            if (control.parent / "ops/research/approvals" / (row["id"] + ".json")).is_file():
+                row["approval"] = approval.verify(control, card, row)
+        previous = None
+        if all(r.get("approval") for r in group):
+            previous = h(sorted(r["digest"] for r in group))
             for row in group:
-                row["round_digest"] = closed[root, number]
+                row["round_digest"] = previous
 
 
 def minute_card(row, card):
     require(row["status"] == "REVIEW", "FORMATION_QUOTA")
     point = lambda k: json.dumps(row["evidence"][k], ensure_ascii=False, sort_keys=True)
     return "\n".join([
-        f'## {row["id"]} · {row["root"]} 第 {row["round"]} 轮第 {row["rank"]} 名',
+        f'## {row["id"]} · 第 {row["round"]} 轮全局第 {row["global_rank"]} 名 · '
+        f'{row["root"]} 第 {row["rank"]} 名',
         "原意　" + card["intent"]["original"],
         "目标　" + card["intent"]["formal"] + "　求解成功时原问答案 " + card["contract"]["answer"],
         "盲译　" + card["blind"]["translation"],
@@ -270,9 +329,14 @@ def minute_card(row, card):
         "范围　" + card["scope"],
         "见证　" + point("witness") + " / " + point("contrast"),
         "替换　" + point("original") + " → " + point("sensitivity"),
-        "价值　" + card["impact"],
+        "系统　" + card["impact"]["system"],
+        "判断　" + card["impact"]["decision"],
+        "改变　" + card["impact"]["change"],
+        *(f'{k}　{item["statement"]}　{item["affected"]}　{item["if_false"]}　{item["check"]}　'
+          f'{json.dumps(item["evidence_point"], sort_keys=True)}'
+          for k, item in card["assumption_impacts"].items()),
         f'预筛　{row["probe"]}　静态提示 {len(row["warnings"])} 项',
-        "确认后复制至 accepted_digest　" + row["digest"]])
+        "待签收版本　" + row["digest"]])
 
 
 def read_cards(control):
@@ -280,40 +344,56 @@ def read_cards(control):
             for p in (control.parent / "ops/research/cards").glob("*.formation.json")}
 
 
-def validate_catalog(control, editions, grandfathered):
+def validate_catalog(control, editions):
     by_id = {e["id"]: e for e in editions}
     cards = read_cards(control)
-    require(set(by_id) - set(grandfathered) == set(cards), "FORMATION_CARD_SET")
+    require(set(by_id) == set(cards), "FORMATION_CARD_SET")
+    approvals = {}
+    receipts = control.parent / "ops/research/approvals"
+    require({p.stem for p in receipts.glob("*.json")} <= set(by_id), "FORMATION_ORPHAN_APPROVAL")
     values = {r["claim"]: r["grade"] for r in load(control / "value.json")}
     for r in screen(control, cards, by_id, require_lean=True):
         key = r["id"]
         require(values.get(key) == "KEEP" and r["status"] == "REVIEW",
                 f'FORMATION_BLOCKED {key} {r["status"]} {r.get("reason", "")}')
-        require(cards[key].get("accepted_digest") == r["digest"], "FORMATION_REVIEW " + key)
+        require(r.get("approval"), "FORMATION_REVIEW " + key)
+        approvals[key] = r["approval"]
+    return approvals
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-lean", action="store_true")
     parser.add_argument("--show-lean", action="store_true", help="display the Lean diagnostics from this run")
+    parser.add_argument("--emit-evidence", action="store_true",
+                        help="emit replayable probe artifacts keyed by candidate ID")
     args = parser.parse_args()
     cards = read_cards(CONTROL)
     editions = {p.stem: load(p) for p in (CONTROL / "editions").glob("*.json")}
     ci = os.environ.get("CI", "").lower() in ("1", "true")
-    rows = screen(CONTROL, cards, editions, require_lean=args.require_lean or ci, show_lean=args.show_lean)
+    rows = screen(CONTROL, cards, editions, require_lean=args.require_lean or ci or args.emit_evidence,
+                  show_lean=args.show_lean)
+    if args.emit_evidence:
+        result = {r["id"]: r["artifact"] for r in rows if "artifact" in r}
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        for row in rows:
+            if row["id"] not in result:
+                print(row["id"], row["status"], row.get("reason", ""), file=sys.stderr)
+        raise SystemExit(int(len(result) != len(cards)))
     if not rows:
         print("没有新增题卡，未执行预筛构建。")
     for row in rows:
         if row["status"] == "REVIEW":
             card = cards[row["id"]]
-            if card.get("accepted_digest") != row["digest"]:
+            if not row.get("approval"):
                 print(minute_card(row, card))
             else:
                 print(row["id"], "已记录审阅版本", row["probe"])
-            if "round_digest" in row and row["rank"] == 1:
-                print(row["root"], "下一轮 previous_round", row["round_digest"])
+            if "round_digest" in row and row["global_rank"] == 1:
+                print("下一轮 previous_round", row["round_digest"])
         else:
             print(row["id"], row["status"], row.get("reason", ""))
         for warning in row.get("warnings", []):
             print(json.dumps(warning, ensure_ascii=False))
-    raise SystemExit(int(any(r.get("probe") == "error" for r in rows)))
+    raise SystemExit(int(any(r.get("probe") == "error" or
+                             r.get("reason") == "FORMATION_PROBE_ARTIFACT" for r in rows)))

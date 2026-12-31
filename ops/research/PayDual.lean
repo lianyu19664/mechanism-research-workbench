@@ -48,25 +48,4 @@ theorem weakDual {I S : Type} (ws : List (S × Nat)) (pay : I → S → Int)
       exact Int.add_le_add (unitBound i) ih
   exact Int.le_trans (mono cover ws) (agg xs)
 
-def endpoint (leg : Int × Int) (hi : Bool) : Int :=
-  if hi then leg.1 + 125000 * leg.2 else leg.1 + 80000 * leg.2
-
-def middle9 (leg : Int × Int) : Int := 9 * (leg.1 + 100000 * leg.2)
-
-theorem dfx (xs : List (Int × Int))
-    (lo : 90000 ≤ total (fun i => endpoint i false) xs)
-    (hi : 112500 ≤ total (fun i => endpoint i true) xs) :
-    900000 ≤ total middle9 xs := by
-  have bound : ∀ i, score (endpoint i) [(false, 5), (true, 4)] ≤ middle9 i := by
-    intro i
-    simp [score, endpoint, middle9]
-    omega
-  have cover : ∀ s : Bool, (if s then 112500 else 90000 : Int) ≤ total (fun i => endpoint i s) xs := by
-    intro s
-    cases s
-    · exact lo
-    · exact hi
-  exact weakDual [(false, 5), (true, 4)] endpoint middle9 bound xs
-    (fun s => if s then 112500 else 90000) cover
-
 end PayDual
