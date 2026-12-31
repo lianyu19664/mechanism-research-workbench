@@ -1,4 +1,5 @@
-"""Controller boundaries for idle catalogs and signed task dispatch."""
+"""Controller boundaries for idle catalogs and machine-bound task dispatch."""
+from copy import deepcopy
 import os
 from pathlib import Path
 import sys
@@ -32,14 +33,18 @@ class ControllerCatalog(unittest.TestCase):
             self.addCleanup(change.stop)
 
     def populate(self):
-        spec = dict(formation_digest="a"*64, claim="SAMPLE@1")
+        record = dict(schema="formation/2", claim="SAMPLE", round=1, baseline="a"*40,
+                      world_digest="b"*64, input_digest="c"*64, evidence_digest="d"*64,
+                      round_digest="e"*64, holdout_commitment="f"*64, contribution="COVERAGE")
+        spec = dict(formation_digest=common.h(record), claim="SAMPLE@1")
         common.save(self.root / "spec/SAMPLE.json", spec)
         row = dict(id="SAMPLE", family="SAMPLE", root="ROOT-SAMPLE", goal="PROVE", live=True,
-                   formation_digest=spec["formation_digest"], spec_digest=common.h(spec))
-        row["approval"] = dict(payload=dict(formation_digest=row["formation_digest"],
-                                           row_digest=common.h(row)), signature="invalid")
+                   question="Does it preserve capacity?", formation_digest=spec["formation_digest"],
+                   spec_digest=common.h(spec))
+        row["formation"] = dict(record=record, row_digest=common.h(row))
         value = dict(claim="SAMPLE", spec_digest=row["spec_digest"], grade="KEEP",
-                     group="test", question="Question", reason="External regression")
+                     group=row["root"], question=row["question"],
+                     reason="受保护的机器形成证据已通过核验（COVERAGE）。")
         self.index.update(claims=[row], assessments=[value])
         common.save(self.path, self.index)
         return row
@@ -69,39 +74,65 @@ class ControllerCatalog(unittest.TestCase):
         row = self.populate()
         common.check("index", self.index)
         self.assertEqual(common.metadata("SAMPLE"), row)
+        value = self.index["assessments"][0]
         for change in (dict(claims=[row, row]), dict(assessments=[]),
-                       dict(assessments=[dict(claim="SAMPLE", grade="KEEP", spec_digest="b"*64)]),
-                       dict(assessments=[dict(self.index["assessments"][0], grade="DROP")])):
+                       dict(assessments=[dict(value, spec_digest="b"*64)]),
+                       dict(assessments=[dict(value, grade="DROP")]),
+                       dict(assessments=[dict(value, group="arbitrary")]),
+                       dict(assessments=[dict(value, reason="arbitrary")]),
+                       dict(assessments=[dict(value, question="arbitrary")])):
             common.save(self.path, {**self.index, **change})
             with self.assertRaisesRegex(ValueError, "CATALOG_"):
                 common.active_catalog()
 
-    def test_task_rechecks_direction_digest_and_approval(self):
+    def test_schema_and_controller_reject_unusable_records_even_when_rehashed(self):
+        original = self.populate()
+        for change in (dict(round=0), dict(baseline="a"*64), dict(holdout_commitment=""),
+                       dict(input_digest="bad"), dict(contribution="EXPLORE"),
+                       dict(grade="KEEP"), dict(schema="other")):
+            row = deepcopy(original)
+            record = row["formation"]["record"]
+            record.update(change)
+            row["formation_digest"] = common.h(record)
+            row["formation"]["row_digest"] = common.h({k:v for k,v in row.items() if k != "formation"})
+            index = dict(self.index, claims=[row])
+            common.save(self.path, index)
+            with self.subTest(change=change):
+                with self.assertRaisesRegex(ValueError, "SCHEMA index"):
+                    common.check("index", index)
+                with self.assertRaisesRegex(ValueError, "CATALOG_FORMATION_RECORD"):
+                    common.active_catalog()
+
+    def test_task_rechecks_direction_and_machine_record(self):
         row = self.populate()
         meta = dict(claim="SAMPLE", phase="ADMIT")
         with self.assertRaisesRegex(ValueError, "UNDECLARED_DIRECTION"):
-            prepare.reviewed_claim(dict(meta, phase="REFUTE"))
-        with self.assertRaisesRegex(ValueError, "FORMATION_APPROVAL_MISSING"):
-            prepare.reviewed_claim(meta)
-        # The signature protocol is exercised separately in the freeze tests.
-        with patch("ops.approval.verify_frozen") as verify:
-            self.assertEqual(prepare.reviewed_claim(meta), row)
+            prepare.formed_claim(dict(meta, phase="REFUTE"))
+        # This unit test checks delegation. The synthetic round exercises the real file binding.
+        with patch("ops.formation.verify_frozen") as verify:
+            self.assertEqual(prepare.formed_claim(meta), row)
             verify.assert_called_once_with(self.root, "SAMPLE", common.load(self.root / "spec/SAMPLE.json"))
-        row["formation_digest"] = "b"*64
+            verify.side_effect = ValueError("FROZEN_INPUT_CHANGED")
+            with self.assertRaisesRegex(ValueError, "FROZEN_INPUT_CHANGED"):
+                prepare.formed_claim(meta)
+        row["formation"]["record"]["world_digest"] = "1"*64
         common.save(self.path, self.index)
-        with self.assertRaisesRegex(ValueError, "CATALOG_APPROVAL"):
-            prepare.reviewed_claim(meta)
-        row["approval"]["payload"].update(formation_digest=row["formation_digest"],
-                                          row_digest=common.h({k:v for k,v in row.items() if k != "approval"}))
+        with self.assertRaisesRegex(ValueError, "CATALOG_FORMATION_RECORD"):
+            prepare.formed_claim(meta)
+        row["formation_digest"] = common.h(row["formation"]["record"])
+        common.save(self.path, self.index)
+        with self.assertRaisesRegex(ValueError, "CATALOG_FORMATION_ROW"):
+            prepare.formed_claim(meta)
+        row["formation"]["row_digest"] = common.h({k:v for k,v in row.items() if k != "formation"})
         common.save(self.path, self.index)
         with self.assertRaisesRegex(ValueError, "FORMATION_DIGEST"):
-            prepare.reviewed_claim(meta)
+            prepare.formed_claim(meta)
         del row["formation_digest"]
         common.save(self.path, self.index)
         with self.assertRaisesRegex(ValueError, "SCHEMA index"):
             common.check("index", self.index)
         with self.assertRaisesRegex(ValueError, "CATALOG_CLAIM"):
-            prepare.reviewed_claim(meta)
+            prepare.formed_claim(meta)
 
 
 if __name__ == "__main__":

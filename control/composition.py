@@ -10,12 +10,12 @@ C=Path(__file__).resolve().parent
 def digest(v):
     return hashlib.sha256(json.dumps(v,ensure_ascii=False,separators=(',',':'),sort_keys=True).encode()).hexdigest()
 
-def plan(i):
-    f=C/'plans'/(i+'.json')
+def plan(i, *, control=None):
+    f=(control or C)/'plans'/(i+'.json')
     return json.loads(f.read_bytes()) if f.is_file() else None
 
-def build(i,ob):
-    s=plan(i)
+def build(i, ob, *, control=None):
+    s=plan(i, control=control)
     if not s:return None
     goals={**ob['admit'],**ob['final']}
     target=s['target']

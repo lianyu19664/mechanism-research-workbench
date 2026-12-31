@@ -1,31 +1,8 @@
 /**
- * A grade governs new work on a single pinned edition. It never changes live,
- * queue history, dependency evidence, active results, or the underlying catalog.
- *
- * Worker integration (use one named local import in worker.mjs):
- *   import {valueGate, VALUE_REPLAY_SQL} from './value.mjs'
- *   const gate = valueGate(policy)                 // also accepts control.policy JSON
- *   ok(gate.mode !== 'INVALID','INVALID_ASSESSMENTS') // before catalog installation
- *
- * An explicit assessments array is required even for zero claims. Any missing, duplicate, stale,
- * malformed or extra row invalidates the entire baseline. Reject installation
- * atomically. An invalid stored annotation exposes no grades or new work, while
- * the original catalog still serves proofs, historical evidence and replays.
- *
- * Dispatch after reading q, including direct and retry paths:
- *   if (p !== 'REPLAY') ok(gate.canStart(a.id,q.spec_digest),'VALUE_BLOCKED')
- *   if (p === 'REPLAY') ops.unshift(guard(e,VALUE_REPLAY_SQL,a.id,a.spec_digest,q.result_id))
- * Retain all existing admission, phase, replay, dependency and budget checks.
- *
- * For both rank and dispatch, use previewDirections(e.DB,{...c,policy:gate.ranking}).
- * For notes, use interpretDirection(s,gate.ranking). No nested imports are needed.
- * Publish only gate.assessments and gate.mode as state.assessments and
- * state.assessment_mode. Keep the full policy for synthesizeStrategy and filter
- * only its choices by gate.canStart(id, spec_digest) using the matching edition.
- * Preserve cards, leads and the full public catalog. Extend bundle-worker's
- * allowed module names with value, and change its expected import count to four.
+ * The second argument comes from the Worker's protected publication lookup.
+ * Files in a candidate tree cannot authorize a new task. A legacy non-KEEP
+ * grade still blocks new work and does not change a historical result.
  */
-
 const grades = new Set(['KEEP','MERGE','REDESIGN','DROP'])
 const fields = ['claim','spec_digest','grade','reason','question','group']
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x)
@@ -49,12 +26,22 @@ function projection(mode,rows,eligible) {
 
 const invalid = projection('INVALID',[],[])
 
-/** Validate the complete signed policy, never a set inferred from D1 leads. */
-export function valueGate(policy) {
+function derivedAssessment(c, pin) {
+  const evidence=c.formation?.record
+  if (!pin || !digest(c.formation_digest) || pin.formation_digest!==c.formation_digest ||
+      pin.spec_digest!==c.spec_digest || evidence?.schema!=='formation/2' || evidence.claim!==c.id ||
+      !['COVERAGE','DERIVATION'].includes(evidence.contribution)) return null
+  return {
+    claim:c.id,spec_digest:c.spec_digest,grade:'KEEP',group:c.root,question:c.question,
+    reason:'受保护的机器形成证据已通过核验（'+evidence.contribution+'）。'
+  }
+}
+
+export function valueGate(policy, formed=new Map()) {
   if (typeof policy==='string') {
     try { policy=JSON.parse(policy) } catch { return invalid }
   }
-  if (!isObject(policy) || !Array.isArray(policy.claims)) return invalid
+  if (!isObject(policy) || !Array.isArray(policy.claims) || !(formed instanceof Map)) return invalid
   if (!Array.isArray(policy.assessments)) return invalid
   const live=new Map(),ids=new Set()
   for (const c of policy.claims) {
@@ -72,9 +59,15 @@ export function valueGate(policy) {
         live.get(r.claim).spec_digest!==r.spec_digest || !grades.has(r.grade) ||
         !text(r.reason) || !text(r.question) || !text(r.group)) return invalid
     seen.add(r.claim)
-    if (r.grade==='KEEP') keep.add(r.claim)
-    rows.push(Object.freeze(Object.fromEntries(fields.map(k=>[k,r[k]]))))
+    let publicRow=r
+    if (r.grade==='KEEP') {
+      publicRow=derivedAssessment(live.get(r.claim),formed.get(r.claim))
+      if (!publicRow || !fields.every(k=>publicRow[k]===r[k])) return invalid
+      keep.add(r.claim)
+    }
+    rows.push(Object.freeze(Object.fromEntries(fields.map(k=>[k,publicRow[k]]))))
   }
+  if (keep.size!==formed.size) return invalid
   return projection('ACTIVE',rows,[...live.values()].filter(c=>keep.has(c.id)))
 }
 

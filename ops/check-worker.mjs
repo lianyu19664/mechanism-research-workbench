@@ -1,7 +1,8 @@
-/** Exercise the deployed bundle locally with an in-memory D1 adapter and a mock Git tree. */
+/** Exercise the deployed bundle locally with SQLite, Git objects and a mock OIDC issuer. */
 import assert from 'node:assert/strict'
 import {createHash,generateKeyPairSync,sign,timingSafeEqual} from 'node:crypto'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync,statSync} from 'node:fs'
+import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
 import test from 'node:test'
 import {bundleWorker} from './bundle-worker.mjs'
@@ -13,18 +14,110 @@ const hash=text=>createHash('sha256').update(text).digest('hex')
 const canonical=v=>v===null||typeof v!=='object'?JSON.stringify(v):
   Array.isArray(v)?'['+v.map(canonical).join(',')+']':
   '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}'
-const sha='a'.repeat(40), repo='lianyu19664/mechanism-research-workbench'
+const digest=v=>hash(canonical(v)),sha='a'.repeat(40),repo='lianyu19664/mechanism-research-workbench'
+const issuer='https://token.actions.githubusercontent.com',workflow='.github/workflows/formation.yml'
+const index='control/index.json',roundFile=n=>'ops/research/rounds/'+n+'.json'
+const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048})
+const jwk={kid:'fixture',...publicKey.export({format:'jwk'})}
+const base64=x=>Buffer.from(JSON.stringify(x)).toString('base64url')
+function identity(env,current,run,change={}){
+  const ts=Math.floor(Date.now()/1000)
+  const claims={iss:issuer,aud:env.ORIGIN+'/formation',exp:ts+60,iat:ts,nbf:ts,jti:crypto.randomUUID(),
+    repository:repo,repository_id:'1517044711',repository_visibility:'public',sha:current,ref:'refs/heads/main',
+    workflow_ref:repo+'/'+workflow+'@refs/heads/main',workflow_sha:current,event_name:'workflow_dispatch',
+    run_attempt:'1',actor_id:env.OWNER_ID,environment:'formation',run_id:run,...change}
+  const input=base64({alg:'RS256',kid:jwk.kid})+'.'+base64(claims)
+  return input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url')
+}
 
-function fixture(t,rounds=[],editCard=()=>{}) {
+// Compute real Git object IDs in memory, including the directory order used by git write-tree.
+const cmp=(x,y)=>Buffer.compare(Buffer.from(x),Buffer.from(y))
+const objectId=(kind,bytes)=>createHash('sha1').update(kind+' '+bytes.length+'\0').update(bytes).digest('hex')
+function treeId(files){
+  const rows=[],dirs=new Map()
+  for(const file of files){
+    const slash=file.path.indexOf('/')
+    if(slash<0)rows.push(file)
+    else {
+      const name=file.path.slice(0,slash)
+      if(!dirs.has(name))dirs.set(name,[])
+      dirs.get(name).push({...file,path:file.path.slice(slash+1)})
+    }
+  }
+  for(const [name,list] of dirs)rows.push({path:name+'/',mode:'40000',oid:treeId(list)})
+  const parts=rows.sort((a,b)=>cmp(a.path,b.path)).flatMap(f=>[
+    Buffer.from(f.mode+' '+f.path.replace(/\/$/,'')+'\0'),Buffer.from(f.oid,'hex')])
+  return objectId('tree',Buffer.concat(parts))
+}
+function snapshot(contents,modes={}){
+  const files=Object.keys(contents).sort(cmp).map(path=>{
+    const value=Buffer.from(contents[path])
+    return {path,mode:modes[path]||'100644',oid:objectId('blob',value),digest:hash(value)}
+  })
+  const tree=treeId(files)
+  return {tree,files,contents,request:baseline=>({baseline,tree,manifest:digest(files),index:hash(contents[index])})}
+}
+function empty(){
+  const contents={'control/wb':'wb','lean-toolchain':'toolchain','.github/workflows/verify.yml':'workflow',
+    [workflow]:'formation',[index]:JSON.stringify({repo,jobs:['BUILD'],claims:[],assessments:[]}),
+    'control/value.json':'[]','control/obligations.json':'{}','control/sources.json':'[]'}
+  for(let i=0;i<30;i++)contents['fixture/'+i]='fixture '+i
+  return contents
+}
+function draft(counts=[1],mutate=()=>{}){
+  const contents=empty(),policy=JSON.parse(contents[index])
+  const sources=[{id:'source'}],obligations={}
+  let previous=null
+  for(const [i,count] of counts.entries()){
+    const selected=Array.from({length:count},(_,j)=>'DEMO'+(policy.claims.length+j))
+    const freeze={round:i+1,previous,baseline:sha,world:'world'+i}
+    const round={schema:'round/2',mode:'protected',round:i+1,previous,baseline:sha,freeze,world_digest:digest(freeze),selected,
+      commits:{model:'1'.repeat(40),candidates:'2'.repeat(40),adversary:'3'.repeat(40)},
+      candidates:selected.map(id=>{
+        const evidence={native:{status:'pass',heartbeats:40000,search:{positive:false,negative:false}},
+          replay:{status:'pass',strategy_exhaustive:true,holdout:{mode:'protected',count:8,commitment:hash('samples'+id)}}}
+        mutate(evidence)
+        return {id,status:'SELECTED',input_digest:hash('input'+id),contribution:'COVERAGE',
+          evidence,evidence_digest:digest(evidence)}
+      })}
+    previous=digest(round)
+    contents[roundFile(i+1)]=JSON.stringify(round)
+    for(const id of selected){
+      const record={schema:'formation/2',claim:id,round:i+1,baseline:sha,world_digest:round.world_digest,
+        input_digest:hash('input'+id),evidence_digest:round.candidates.find(c=>c.id===id).evidence_digest,round_digest:previous,
+        holdout_commitment:hash('samples'+id),contribution:'COVERAGE'}
+      const spec={formation_digest:digest(record),payoff_bridge_digest:null,model_digest:hash('import Init'),
+        sources_digest:digest(sources)}
+      obligations[id]={goal:'example'}
+      contents['control/models/DEMO.lean']='import Init'
+      for(const folder of ['bindings','routes','editions'])contents['control/'+folder+'/'+id+'.json']=JSON.stringify({id})
+      contents['ops/research/cards/'+id+'.formation.json']=JSON.stringify({id})
+      contents['control/spec/'+id+'.json']=JSON.stringify(spec)
+      const row={id,family:'DEMO',root:'ROOT-DEMO',live:true,title:'Title',question:'Q',goal:'PROVE',
+        spec_digest:hash(JSON.stringify(spec)),semantic:hash('sem'+id),anchor:'source',scope:'here',
+        source:spec.sources_digest,priority:10,tokens:120000,cpu:21600,formation_digest:digest(record)}
+      row.formation={record,row_digest:digest(row)}
+      policy.claims.push(row)
+      policy.assessments.push({claim:id,spec_digest:row.spec_digest,grade:'KEEP',group:row.root,question:row.question,
+        reason:'受保护的机器形成证据已通过核验（COVERAGE）。'})
+    }
+  }
+  contents['control/sources.json']=JSON.stringify(sources)
+  contents['control/obligations.json']=JSON.stringify(obligations)
+  contents['control/value.json']=JSON.stringify(policy.assessments)
+  contents[index]=JSON.stringify(policy)
+  return contents
+}
+
+function fixture(t,base=sha){
   const sql=new DatabaseSync(':memory:')
   t.after(()=>sql.close())
   for(const name of ['schema','archives'])
     sql.exec(readFileSync(new URL('../registry/'+name+'.sql',import.meta.url),'utf8'))
-  function prepare(q,...args) {
+  function prepare(q,...args){
     return {
-      bind:(...a)=>prepare(q,...a),
-      first:()=>sql.prepare(q).get(...args),
-      all:()=>({results:sql.prepare(q).all(...args)})
+      bind:(...a)=>prepare(q,...a),run:()=>sql.prepare(q).run(...args),
+      first:()=>sql.prepare(q).get(...args),all:()=>({results:sql.prepare(q).all(...args)})
     }
   }
   const DB={prepare,batch:rows=>{
@@ -32,69 +125,65 @@ function fixture(t,rounds=[],editCard=()=>{}) {
     try{const result=rows.map(row=>row.all()); sql.exec('COMMIT'); return result}
     catch(e){sql.exec('ROLLBACK');throw e}
   }}
-  const env={DB,ORIGIN:'https://workbench.invalid',CONTROL:crypto.randomUUID()}
-  const policy={repo,jobs:['BUILD'],claims:[],assessments:[]}
-  const contents={'control/wb':'wb','lean-toolchain':'toolchain','.github/workflows/verify.yml':'workflow'}
-  for(let i=0;i<30;i++)contents['fixture/'+i]='fixture '+i
-  if(rounds.length){
-    const {privateKey,publicKey}=generateKeyPairSync('ed25519')
-    env.WB_REVIEW_PUBLIC_KEY=publicKey.export({type:'spki',format:'der'}).toString('base64')
-    const sources=[{id:'source'}],obligations={goal:'example'}
-    contents['control/sources.json']=JSON.stringify(sources)
-    const impact={system:'Example system',decision:'Select a route',change:'Discard a failing route'}
-    const ids=rounds.map((_,i)=>i?'DEMO'+i:'DEMO')
-    contents['control/obligations.json']=JSON.stringify(Object.fromEntries(ids.map(id=>[id,obligations])))
-    for(const [i,id] of ids.entries()){
-      const round=rounds[i]
-      const previous_round=round===1?null:hash(canonical(ids.filter((_,j)=>rounds[j]===round-1).map(hash).sort()))
-      const card={id,impact,round,previous_round,mechanism:{output:'y'},evidence:{
-        finite:{status:'pass',feasible:2,witness:{x:0,y:0},contrast:{x:1,y:1},
-          original:{x:1,y:1},sensitivity:{x:1,y:2},
-          boundaries:{below:{delta:-1},equal:{delta:0},above:{delta:1}}},
-        lean:{slice:'OK',target:'UNKNOWN',premise:'UNKNOWN',inputs:hash(id),print:'def threshold'}}}
-      editCard(card)
-      const inputs={
-        ['control/editions/'+id+'.json']:JSON.stringify({id,domain:{anchors:['source']}}),
-        'control/models/DEMO.lean':'import Init','control/toolchain/lean-packages.json':'packages',
-        'control/policy.json':'policy','control/toolchain/lakefile.toml':'lakefile','lean-toolchain':'toolchain',
-        ['ops/research/cards/'+id+'.formation.json']:JSON.stringify(card)
-      }
-      Object.assign(contents,inputs)
-      contents['control/spec/'+id+'.json']=JSON.stringify({formation_digest:hash(id)})
-      const row={id,family:'DEMO',root:'ROOT-'+id,live:true,title:'Title',question:'Q',goal:'PROVE',
-        spec_digest:hash(contents['control/spec/'+id+'.json']),semantic:hash('sem'+id),anchor:'source',scope:'here',
-        source:hash(canonical(sources)),priority:10,tokens:120000,cpu:21600,formation_digest:hash(id)}
-      const payload={schema:'formation/1',claim:row.id,decision:'KEEP',
-        formation_digest:row.formation_digest,spec_digest:row.spec_digest,row_digest:hash(canonical(row)),
-        obligations_digest:hash(canonical(obligations)),sources_digest:row.source,
-        impact,
-        files:Object.fromEntries(Object.entries(inputs).map(([path,value])=>[path,hash(value)]))}
-      row.approval={payload,signature:sign(null,Buffer.from(canonical(payload)),privateKey).toString('base64')}
-      contents['ops/research/approvals/'+id+'.json']=canonical(row.approval)+'\n'
-      policy.claims.push(row)
-      policy.assessments.push({claim:row.id,spec_digest:row.spec_digest,
-        grade:'KEEP',reason:'R',question:'Q',group:'group'})
-    }
-  }
+  const env={DB,ORIGIN:'https://workbench.invalid',CONTROL:crypto.randomUUID(),OWNER_ID:'12345'}
   const get=async path=>worker.fetch(new Request(env.ORIGIN+path),env)
-  const post=(path,x)=>worker.fetch(new Request(env.ORIGIN+path,{method:'POST',body:JSON.stringify(x),
-    headers:{'Content-Type':'application/json',Authorization:'Bearer '+env.CONTROL}}),env)
-  const install=async (mutate=()=>{})=>{
-    contents['control/index.json']=JSON.stringify(policy)
-    const files=Object.entries(contents).map(([path,v])=>({path,mode:'100644',oid:hash(path).slice(0,40),digest:hash(v)}))
-    const tree=files.map(({path,mode,oid})=>({path,mode,sha:oid,type:'blob'}))
-    mutate(files)
-    const github=t.mock.method(globalThis,'fetch',async url=>{
-      if(url.endsWith('/commits/main'))return Response.json({sha,commit:{tree:{sha}}})
-      if(url.endsWith('/git/trees/'+sha+'?recursive=1'))return Response.json({sha,tree,truncated:false})
-      const blob=tree.find(f=>url.endsWith('/git/blobs/'+f.sha))
-      assert.ok(blob)
-      return Response.json({content:Buffer.from(contents[blob.path]).toString('base64')})
-    })
-    try{return await (await post('/api/install',{sha,files})).json()}
-    finally{github.mock.restore()}
+  const post=async (path,x,token=env.CONTROL)=>(await worker.fetch(new Request(env.ORIGIN+path,{
+    method:'POST',body:JSON.stringify(x),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token}}),env)).json()
+  const trees=new Map(),blobs=new Map(),candidate='c'.repeat(40)
+  const remote={main:null,run:'1',publishing:false,screen:'success',conclusion:'success',dispatches:0}
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url===issuer+'/.well-known/jwks')return Response.json({keys:[jwk]})
+    const prefix='https://api.github.com/repos/'+repo
+    assert.ok(url.startsWith(prefix))
+    const path=url.slice(prefix.length)
+    if(path==='/commits/main')return Response.json(remote.main)
+    if(path==='/commits/submit/demo')return Response.json({sha:candidate,parents:[{sha:remote.main.sha}],
+      files:['Model.lean','Admission.lean'].map(n=>({status:'added',filename:'submission/'+n}))})
+    if(path==='/actions/workflows/verify.yml/dispatches'){
+      remote.dispatches++
+      return Response.json({id:1234})
+    }
+    const run={id:Number(remote.run),head_sha:remote.authority,head_branch:'main',actor:{id:env.OWNER_ID},
+      repository:{id:'1517044711'},path:workflow,event:'workflow_dispatch',run_attempt:1,
+      status:remote.publishing?'in_progress':'completed',conclusion:remote.publishing?null:remote.conclusion}
+    if(path==='/actions/runs/'+run.id)return Response.json(run)
+    if(path==='/actions/runs/'+run.id+'/attempts/1/jobs?per_page=50'){
+      const job={head_sha:run.head_sha,run_id:run.id}
+      return Response.json({jobs:[
+        {...job,name:'Recompute',status:'completed',conclusion:remote.screen},
+        {...job,name:'Publish',status:run.status,conclusion:run.conclusion}]})
+    }
+    const oid=path.split('/').at(-1).split('?')[0]
+    if(path.startsWith('/git/trees/')&&trees.has(oid))return Response.json({sha:oid,tree:trees.get(oid),truncated:false})
+    if(path.startsWith('/git/blobs/')&&blobs.has(oid))
+      return Response.json({sha:oid,content:Buffer.from(blobs.get(oid)).toString('base64')})
+    throw new Error('Unexpected request')
+  })
+  let current=null,head=null
+  function expose(s,id,previous){
+    trees.set(s.tree,s.files.map(({path,mode,oid})=>({path,mode,sha:oid,type:'blob'})))
+    for(const f of s.files)blobs.set(f.oid,s.contents[f.path])
+    remote.main={sha:id,parents:previous?[{sha:previous}]:[],commit:{tree:{sha:s.tree}}}
   }
-  return {sql,env,policy,contents,install,get,post}
+  async function install(s=snapshot(empty()),change=()=>{}){
+    const id=current?hash(s.tree+current).slice(0,40):base
+    const body={sha:id,previous:current,files:structuredClone(s.files)}
+    expose(s,id,current)
+    change(body,remote,blobs)
+    const result=await post('/api/install',body)
+    if(!result.error){current=id;head=remote.main;remote.run=String(Number(remote.run)+1)}
+    return result
+  }
+  async function publish(s,claims={},body=s.request(current)){
+    remote.main=head
+    remote.authority=current
+    remote.publishing=true
+    const result=await post('/api/formation',body,identity(env,current,remote.run,claims))
+    remote.publishing=false
+    return result
+  }
+  const dispatch=claim=>post('/api/dispatch',{claim,phase:'ADMIT',branch:'submit/demo',head:candidate,token_ceiling:4000})
+  return {sql,remote,install,get,post,publish,dispatch,current:()=>current}
 }
 
 test('empty install, public archive, ranking and failed dispatch create no tasks',async t=>{
@@ -112,8 +201,8 @@ test('empty install, public archive, ranking and failed dispatch create no tasks
     assert.equal(s.counts.paths,0)
     assert.deepEqual(s.strategy,{cards:[],choices:[],leads:[]})
   }
-  assert.deepEqual((await (await post('/api/rank',{})).json()).ranked,[])
-  assert.equal((await (await post('/api/dispatch',{claim:'UNKNOWN'})).json()).error,'OUT_OF_SCOPE')
+  assert.deepEqual((await post('/api/rank',{})).ranked,[])
+  assert.equal((await post('/api/dispatch',{claim:'UNKNOWN'})).error,'OUT_OF_SCOPE')
   assert.equal(sql.prepare('SELECT count(*) n FROM subjects').get().n,0)
   sql.exec("INSERT INTO budgets(root,token_limit,cpu_limit) VALUES('orphan',1,1)")
   const bad=await (await get('/api/state')).json()
@@ -128,67 +217,201 @@ test('orphan budget blocks install atomically',async t=>{
   assert.equal(sql.prepare('SELECT count(*) n FROM baselines').get().n,0)
 })
 
-test('signed edition installs with one pinned root and one ADMIT task',async t=>{
-  const {install,get}=fixture(t,[1])
-  const result=await install()
-  assert.equal(result.sha,sha,JSON.stringify(result))
-  const s=await (await get('/api/state?archive=1')).json()
-  assert.equal(s.status,'COMPLETE',JSON.stringify(s))
-  assert.equal(s.alignedClaims,1)
-  assert.equal(s.counts.budgets,1)
-  assert.equal(s.counts.nodes,1)
-  assert.ok(s.counts.paths>27)
-  assert.deepEqual(s.queue,[{claim:'DEMO',state:'QUEUED',rank:10,phase:'ADMIT'}])
+test('only the current scoped OIDC job may register an authorized future tree',async t=>{
+  const f=fixture(t),s=snapshot(draft())
+  assert.equal((await f.install()).sha,sha)
+  assert.equal((await f.post('/api/formation',s.request(sha))).error,'INVALID_IDENTITY')
+  for(const claim of [{environment:'other'},{actor_id:'0'},{repository_id:'0'},{sha:'0'.repeat(40)},
+    {workflow_ref:repo+'/.github/workflows/verify.yml@refs/heads/main'},{event_name:'pull_request'},
+    {run_attempt:'2'},{aud:'other'},{exp:1},{ref:'refs/heads/submit/other'}])
+    assert.match((await f.publish(s,claim)).error,/^(FORMATION_IDENTITY|IDENTITY_SCOPE|INVALID_IDENTITY)$/)
+  f.remote.screen='failure'
+  assert.equal((await f.publish(s)).error,'FORMATION_RUN')
+  f.remote.screen='success'
+  assert.equal((await f.publish(s,{}, {...s.request(sha),baseline:'0'.repeat(40)})).error,'FORMATION_REQUEST')
+  assert.equal((await f.publish(s,{}, {...s.request(sha),grade:'KEEP'})).error,'FORMATION_REQUEST')
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM oidc_uses').get().n,0)
+  assert.equal((await f.publish(s)).registered,true)
+  assert.match((await f.publish(s)).error,/CHECK constraint/)
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM oidc_uses').get().n,1)
+  f.remote.conclusion='failure'
+  assert.equal((await f.install(s)).error,'FORMATION_RUN')
 })
 
-test('installation rejects missing human sign-off, altered claims or Git blob drift',async t=>{
-  const {install,env,policy,contents,sql}=fixture(t,[1])
-  const row=policy.claims[0],saved=structuredClone(row),key=env.WB_REVIEW_PUBLIC_KEY
-  delete env.WB_REVIEW_PUBLIC_KEY
-  assert.equal((await install()).error,'REVIEW_KEY_REQUIRED')
-  env.WB_REVIEW_PUBLIC_KEY=key
-  delete row.approval
-  assert.equal((await install()).error,'REVIEW_REQUIRED')
-  row.approval=saved.approval
-  row.priority++
-  assert.equal((await install()).error,'REVIEW_REQUIRED')
-  row.priority--
-  row.approval.payload.impact.change='altered'
-  assert.equal((await install()).error,'REVIEW_SIGNATURE')
-  row.approval.payload.impact.change='Discard a failing route'
-  const ob=contents['control/obligations.json'],src=contents['control/sources.json']
-  contents['control/obligations.json']=JSON.stringify({DEMO:{goal:'different'}})
-  assert.equal((await install()).error,'REVIEW_OBLIGATIONS')
-  contents['control/obligations.json']=ob
-  contents['control/sources.json']=JSON.stringify([{id:'edited'}])
-  assert.equal((await install()).error,'REVIEW_SOURCES')
-  contents['control/sources.json']=src
-  const path='control/models/DEMO.lean'
-  contents[path]='changed'
-  assert.equal((await install()).error,'REVIEW_FILE_PIN')
-  assert.equal((await install(files=>files.find(f=>f.path===path).digest=hash('import Init'))).error,'REVIEW_FILE_DRIFT')
-  assert.equal(sql.prepare('SELECT count(*) n FROM baselines').get().n,0)
+async function exercise(t,s,base=snapshot(empty()),baseline=sha,body=s.request(baseline)){
+  const f=fixture(t,baseline),policy=JSON.parse(s.contents[index])
+  const row=policy.claims.find(a=>!a.parent)
+  assert.ok(row)
+  assert.equal((await f.install(base)).sha,baseline)
+  assert.equal((await f.install(s)).error,'FORMATION_REQUIRED')
+  assert.deepEqual(body,s.request(baseline))
+  const receipt=await f.publish(s,{},body)
+  assert.equal(receipt.registered,true,JSON.stringify(receipt))
+  const round=roundFile(row.formation.record.round)
+  const tamper=JSON.parse(s.contents[round])
+  tamper.world_digest=hash('modified')
+  const changed=snapshot({...s.contents,[round]:JSON.stringify(tamper)},Object.fromEntries(s.files.map(f=>[f.path,f.mode])))
+  assert.equal((await f.install(changed)).error,'FORMATION_REQUIRED')
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM claims').get().n,0)
+  const result=await f.install(s)
+  assert.equal(result.claims,policy.claims.length,JSON.stringify(result))
+  const state=await (await f.get('/api/state?archive=1')).json()
+  assert.equal(state.status,'COMPLETE',JSON.stringify(state.errors))
+  assert.equal(state.alignedClaims,policy.claims.length)
+  assert.equal(state.counts.budgets,new Set(policy.claims.map(r=>r.root)).size)
+  assert.equal(state.counts.nodes,policy.claims.length)
+  assert.ok(state.counts.paths>27)
+  assert.deepEqual(state.assessments,policy.assessments)
+  assert.equal(state.catalog.find(c=>c.id===row.id).formation_digest,row.formation_digest)
+  assert.deepEqual(state.queue.find(c=>c.claim===row.id),{claim:row.id,state:'QUEUED',rank:row.priority,phase:'ADMIT'})
+  f.remote.main.parents[0].sha='0'.repeat(40)
+  assert.equal((await f.dispatch(row.id)).error,'FORMATION_PREDECESSOR')
+  f.remote.main.parents[0].sha=baseline
+  const ticket=await f.dispatch(row.id)
+  assert.match(ticket.ticket||'',/^T[0-9a-f]{32}$/,JSON.stringify(ticket))
+  assert.equal(f.remote.dispatches,1)
+  assert.equal(f.sql.prepare("SELECT count(*) n FROM subjects WHERE phase='ADMIT'").get().n,1)
+}
+
+test('OIDC, install, evidence tamper rejection, public archive and dispatch',async t=>{
+  await exercise(t,snapshot(draft()))
 })
 
-test('signed cards cannot bypass the global quota or skip a review round',async t=>{
-  assert.equal((await fixture(t,[1,1,1]).install()).error,'REVIEW_QUOTA')
-  assert.equal((await fixture(t,[1,3]).install()).error,'REVIEW_ROUND')
-  assert.equal((await fixture(t,[1,1,2]).install()).claims,3)
+test('Git objects, parent, file digests and the whole tree must match the protected run',async t=>{
+  const f=fixture(t),s=snapshot(draft())
+  await f.install()
+  assert.equal((await f.publish(s)).registered,true)
+  assert.equal((await f.install(s,x=>x.previous='b'.repeat(40))).error,'PREDECESSOR')
+  assert.equal((await f.install(s,(_,r)=>r.main.parents=[])).error,'NONLINEAR_MAIN')
+  assert.equal((await f.install(s,x=>x.files[0].mode='100755')).error,'TREE_MISMATCH')
+  assert.equal((await f.install(s,x=>x.files[0].digest=hash('forged'))).error,'FORMATION_REQUIRED')
+  const override=path=>(x,r,blobs)=>blobs.set(x.files.find(f=>f.path===path).oid,'modified')
+  for(const key of [index,roundFile(1),'control/spec/DEMO0.json'])
+    assert.equal((await f.install(s,override(key))).error,'BLOB_DRIFT')
+  for(const key of ['control/obligations.json','control/sources.json','control/models/DEMO.lean',workflow,index]){
+    const edited=snapshot({...s.contents,[key]:s.contents[key]+' '})
+    assert.equal((await f.install(edited)).error,'FORMATION_REQUIRED')
+  }
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM baselines').get().n,1)
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM budgets').get().n,0)
 })
 
-test('a stored signed edition cannot dispatch after the reviewer key is removed',async t=>{
-  const {env,install,post}=fixture(t,[1])
-  assert.equal((await install()).claims,1)
-  delete env.WB_REVIEW_PUBLIC_KEY
-  const response=await post('/api/dispatch',{claim:'DEMO',phase:'ADMIT',branch:'submit/demo',head:'a'.repeat(40)})
-  assert.equal((await response.json()).error,'REVIEW_KEY_REQUIRED')
+test('registration cannot authorize controller changes, malformed evidence, bad quotas or an injected KEEP',async t=>{
+  const cases=[
+    [d=>d[workflow]='changed','FORMATION_CODE_DRIFT'],
+    [d=>d['control/wb']='changed','FORMATION_CODE_DRIFT'],
+    [d=>d['registry/other.mjs']='changed','FORMATION_CODE_DRIFT'],
+    [(_,p)=>p.claims[0].priority++,'FORMATION_EVIDENCE'],
+    [(_,p)=>delete p.claims[0].formation,'FORMATION_EVIDENCE'],
+    [(_,p)=>p.claims[0].formation.record.evidence_digest=hash('tamper'),'FORMATION_EVIDENCE'],
+    [(_,p)=>p.assessments[0].reason='custom','INVALID_ASSESSMENTS'],
+    [(_,p)=>p.assessments.push(p.assessments[0]),'INVALID_ASSESSMENTS'],
+    [d=>delete d[roundFile(1)],'FORMATION_ROUND_CHAIN',[1,1]],
+    [d=>{d[roundFile(1)]=d[roundFile(1)].replace('null','"wrong"')},'FORMATION_ROUND'],
+    [()=>{},'FORMATION_ROUND',[3]]
+  ]
+  for(const [edit,error,counts] of cases){
+    const d=draft(counts),p=JSON.parse(d[index])
+    edit(d,p)
+    d[index]=JSON.stringify(p)
+    d['control/value.json']=JSON.stringify(p.assessments)
+    const f=fixture(t),s=snapshot(d)
+    await f.install()
+    assert.equal((await f.publish(s)).registered,true)
+    assert.equal((await f.install(s)).error,error,edit.toString())
+    assert.equal(f.sql.prepare('SELECT count(*) n FROM claims').get().n,0)
+  }
 })
 
-test('even a signed card must include both probes and a one-output substitution',async t=>{
-  for(const edit of [
-    c=>delete c.evidence.lean,
-    c=>delete c.evidence.finite,
-    c=>delete c.evidence.finite.sensitivity,
-    c=>c.evidence.finite.sensitivity.x++
-  ])assert.equal((await fixture(t,[1],edit).install()).error,'REVIEW_EVIDENCE')
+test('internally rehashed failed checks and local test holdouts are never publishable',async t=>{
+  for(const mutate of [
+    e=>e.native.status='solved',e=>e.native.heartbeats=0,e=>e.native.search.negative=true,
+    e=>e.replay.status='refuted',e=>e.replay.strategy_exhaustive=false,
+    e=>e.replay.holdout.mode='local-test',e=>e.replay.holdout.count=0,
+    e=>e.replay.holdout.commitment=hash('another batch')
+  ]){
+    const f=fixture(t),s=snapshot(draft([1],mutate))
+    await f.install()
+    assert.equal((await f.publish(s)).registered,true)
+    assert.equal((await f.install(s)).error,'FORMATION_EVIDENCE',mutate.toString())
+    assert.equal(f.sql.prepare('SELECT count(*) n FROM work_queue').get().n,0)
+  }
+})
+
+test('a zero-output round requires publication and can precede a nonempty round',async t=>{
+  const f=fixture(t),first=snapshot(draft([0]))
+  await f.install()
+  assert.equal((await f.install(first)).error,'FORMATION_REQUIRED')
+  assert.equal((await f.publish(first)).registered,true)
+  const result=await f.install(first)
+  assert.equal(result.claims,0)
+  assert.equal(result.paths,0)
+  assert.equal((await f.install(snapshot(empty()))).error,'FORMATION_ROUND_CHAIN')
+  const second=draft([0,2])
+  const round=JSON.parse(second[roundFile(2)])
+  round.baseline=round.freeze.baseline=f.current()
+  round.world_digest=digest(round.freeze)
+  second[roundFile(2)]=JSON.stringify(round)
+  const p=JSON.parse(second[index])
+  for(const row of p.claims){
+    const {record}=row.formation
+    record.baseline=round.baseline
+    record.world_digest=round.world_digest
+    record.round_digest=digest(round)
+    row.formation_digest=digest(record)
+    const path='control/spec/'+row.id+'.json'
+    second[path]=JSON.stringify({...JSON.parse(second[path]),formation_digest:row.formation_digest})
+    row.spec_digest=hash(second[path])
+    p.assessments.find(r=>r.claim===row.id).spec_digest=row.spec_digest
+    const {formation,...fields}=row
+    formation.row_digest=digest(fields)
+  }
+  second[index]=JSON.stringify(p)
+  second['control/value.json']=JSON.stringify(p.assessments)
+  const s=snapshot(second)
+  assert.equal((await f.publish(s)).registered,true)
+  assert.equal((await f.install(s)).claims,2)
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM budgets').get().n,1)
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM subjects').get().n,0)
+})
+
+test('losing the protected binding blocks ranks and dispatch before any reservation',async t=>{
+  const f=fixture(t),s=snapshot(draft([2,0,1]))
+  await f.install()
+  assert.equal((await f.publish(s)).registered,true)
+  assert.equal((await f.install(s)).claims,3)
+  f.sql.exec("DELETE FROM oidc_uses WHERE purpose='formation'")
+  assert.equal((await f.dispatch('DEMO0')).error,'FORMATION_REQUIRED')
+  const state=await (await f.get('/api/state?archive=1')).json()
+  assert.equal(state.status,'INVALID')
+  assert.deepEqual(state.assessments,[])
+  assert.deepEqual((await f.post('/api/rank',{})).ranked,[])
+  assert.equal(f.remote.dispatches,0)
+  assert.equal(f.sql.prepare('SELECT count(*) n FROM holds').get().n,0)
+})
+
+// Optional integration with the Python temporary catalog. No D1 or GitHub connection.
+if(process.argv[2]==='--catalog')test('temporary Lean catalog and protected publication',async t=>{
+  const [, , ,root,flag,file]=process.argv
+  const modes={},contents={}
+  function collect(prefix){
+    for(const entry of readdirSync(join(root,prefix),{withFileTypes:true})){
+      if(['.git','.venv','__pycache__','node_modules','.lake'].includes(entry.name))continue
+      const path=prefix+entry.name
+      if(entry.isDirectory())collect(path+'/')
+      else{
+        assert.ok(entry.isFile())
+        contents[path]=readFileSync(join(root,path))
+        modes[path]=statSync(join(root,path)).mode&0o111?'100755':'100644'
+      }
+    }
+  }
+  collect('')
+  const s=snapshot(contents,modes)
+  const p=JSON.parse(contents[index])
+  const baseline=p.claims[0].formation.record.baseline
+  const base={...contents,[index]:empty()[index],'control/sources.json':'[]','control/value.json':'[]','control/obligations.json':'{}'}
+  for(const key of Object.keys(base))
+    if(/^(?:ops\/research\/(?:rounds|cards)|control\/(?:bindings|routes|editions|models|spec|plans))\//.test(key))delete base[key]
+  await exercise(t,s,snapshot(base,modes),baseline,flag==='--publication'?JSON.parse(readFileSync(file)):undefined)
 })

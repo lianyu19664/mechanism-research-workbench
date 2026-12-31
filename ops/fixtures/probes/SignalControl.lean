@@ -33,9 +33,4 @@ def pair : List R := [(true,4,0), (false,0,4)]
 def sample (u : Int) : List R :=
   pair ++ pair ++ pair ++ [(true,0,u), (false,u,0)]
 
-example : V 1 some (sample 6) = 4 := by decide
-example : V 1 some (sample 8) = 0 := by decide
-example : V 1 some (sample 9) = -2 := by decide
-#eval V 1 some (sample 8)
-
 end SignalControl

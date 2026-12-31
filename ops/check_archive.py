@@ -1,7 +1,7 @@
 """Check a public /api/state?archive=1 snapshot on stdin or in a JSON file.
 
 Only public metadata is checked. This does not fetch GitHub files, replay a
-workflow, authenticate private signatures or establish a Lean conclusion.
+workflow, authenticate an OIDC publication or establish a Lean conclusion.
 Use --index control/index.json to require an exact active catalog match.
 Exit 0 means a consistent complete public projection, 2 a preview, 1 an error.
 """

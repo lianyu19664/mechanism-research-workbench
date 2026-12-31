@@ -2,15 +2,17 @@
 
 [命题形成](../ops/FORMATION.md) 完成后运行 `python3 -B ops/catalog.py --check`。正式目录只接受 live 且为 KEEP 的条目。主分支、前驱、文件清单、题面摘要和在途租约由 Worker 核对。已有 D1 节点的题面、依赖身份和预算在普通发布中不可改写。常规修订使用新编号。
 
-独立新题使用新的根。父子题共享根并登记 `parent`、`requires` 和 `relation`，派发依赖与逻辑蕴涵分开核对。任务生成的提议只存为附属事件，不建立节点、预算或队列。正式立项仍须完成两级探针和人工签收。
+独立新题使用新的根。父子题共享根并登记 `parent`、`requires` 和 `relation`，派发依赖与逻辑蕴涵分开核对。任务生成的提议只存为附属事件，不建立节点、预算或队列。正式立项须经独立形成轮次，完成受保护机器核验。
 
 新库使用 [schema.sql](schema.sql) 和 [archives.sql](archives.sql)。现有表保留历史格式兼容。每阶段仅运行一个 BUILD 作业，一次执行 `lake build Solution`。
 
-## 空目录和人工签收
+## 空目录与机器证据
 
 `claims` 与 `assessments` 都为空数组时，安装保留基线和文件清单摘要，不为该版本写入 `pinned_paths`。此时 `/api/state` 与 `/api/state?archive=1` 均返回完整状态，`status` 为 `COMPLETE`，`alignedClaims` 为 0。存在旧节点、队列、预算或任务会中止安装。
 
-非空目录必须在 Worker 中独立配置 `WB_REVIEW_PUBLIC_KEY`，内容为 Ed25519 的 SPKI DER 公钥经 Base64 编码后的文本。安装时逐项核对签收、版本及输入文件摘要。目录自身不能指定可信公钥。通过后才写入文件固定记录、节点、队列和预算。运行 `node --test ops/check-worker.mjs ops/check-value.mjs` 可在内存数据库上检查安装、验签及公开状态。
+新增轮次或安装非空目录时，Worker 要求当前可信基线上的形成工作流先向 `/api/formation` 登记未来 Git 树。登记时核对 OIDC、仓库、所有者、主干、运行次数、环境和两个作业，将公开绑定存入既有 `oidc_uses`。不保存身份令牌或保留测试盐。安装时核对运行已成功，前驱、工作流对象、未来树、完整清单和索引摘要完全匹配，旧轮次不变。派发前重新核对受保护绑定、清单和主干父提交，事务内再次确认绑定有效。
+
+目录按形成记录自动产生 KEEP，证明提交和线索没有写入资格。用 `node --test ops/check-worker.mjs ops/check-value.mjs` 可在内存数据库上核对 OIDC、安装、篡改拒绝、派发及空目录状态。
 
 ## 同批推进和预算
 

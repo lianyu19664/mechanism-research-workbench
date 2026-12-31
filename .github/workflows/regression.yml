@@ -1,0 +1,40 @@
+name: Formation regression
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          key: lean-4.37.0-linux-x64-7b808df6098591a7
+          path: ${{ runner.temp }}/lean-cache/lean-4.37.0-linux.tar.zst
+      - name: Validate the pinned release and dependencies
+        run: |
+          bash control/toolchain/setup.sh
+          python3 -m pip install --require-hashes -r control/toolchain/requirements.txt
+      - name: All control, research and real Lean tests
+        run: |
+          python3 -B -m unittest discover -v -s control/tests
+          python3 -B -m unittest discover -v -s ops -p 'check_*.py'
+      - name: Worker and catalog
+        run: |
+          node --test ops/check-worker.mjs ops/check-value.mjs
+          python3 -B ops/catalog.py --check
+          git diff --exit-code

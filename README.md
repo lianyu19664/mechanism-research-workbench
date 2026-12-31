@@ -2,42 +2,39 @@
 
 [在线工作台](https://mech-research-workbench.38bexosol7mxms5a.workers.dev) · [活跃目录](ops/research/FRONT.md) · [保留理由](ops/research/RELEVANCE.md) · [目录索引](control/index.json) · [来源](control/sources.json)
 
-## 形成问题
+## 从空目录启动研究
 
-从 [题卡模板](ops/research/templates/formation.json) 和 [操作说明](ops/FORMATION.md) 开始。把原句、可观测的操作解释、正式问题分别记录。先确定量词、控制权、合法行动、终点和省略的条件。外部胜率、脱离规则仍成立的算术和经验假设不能直接进入独立求证。
+当前多 Agent 自主研究目录已就绪。0 道命题是完整状态，无需先领取证明租约。研究建模 Agent 先固定外部对象、来源、参数化 Lean 世界和缺口，命题研究 Agent 再提出目标，敌对核验 Agent 追加独立样本。确定性程序在受保护环境重算后才生成正式目录。发现阶段的材料保存在独立工作区。
 
-[两级预筛](ops/PROBES.md) 先枚举有限边界，核对非退化实例、等号及删掉核心规则的反例。随后在锁定 Lean 环境展开定义并短搜矛盾和相反目标。无工具链时可以先看静态结果。新题正式冻结需要通过第二级。依赖选择见 [Mathlib 与 Batteries](control/toolchain/README.md)。
-
-零命题是合法就绪状态。首次立项按需新建输入目录。每轮同一父想法最多两项，跨全部父想法合计最多两项进入一分钟人工复核。只有通过[独立人类签收](ops/FORMATION.md#唯一的人类决策)的题面才能登记 KEEP。研究者确认结论将改变的外部系统、决策和具体行为。工作台只使用签收公钥，不持有签名私钥。
-
-下面的命令可从空目录开始运行。预筛的证据必须由当前模型生成并写入题卡。缺失或被修改的签收会阻止冻结。
+从干净的 `main` 执行以下命令。启动轮次及检查空目录无需在本机安装 Lean。
 
 ```sh
 python3 -m pip install --require-hashes -r control/toolchain/requirements.txt
-python3 -B ops/formation.py --require-lean --show-lean
-python3 -B ops/catalog.py --print-digests
-python3 -B ops/catalog.py
 python3 -B ops/catalog.py --check
+python3 -B ops/formation.py begin ../research-round
 ```
 
-目录生成器同时更新两个研究索引、正式题面、绑定与路线。工作台初始无任务，空目录不需要 Lean 安装或签收公钥，也不生成任务、预算或文件固定记录。
+详见[三角色操作和两次冻结](ops/FORMATION.md)、[Lean 与机制探针](ops/PROBES.md)、[依赖锁](control/toolchain/README.md)。每轮每个根最多两题，所有根合计也最多两题。探索和零入选轮次均可留痕，均不产生新的证明任务或根预算。`KEEP` 由受保护的形成记录派生。
 
-## 提交与验收
+## 证明任务
 
-[调度说明](registry/activation.md) 记录根预算、队列及依赖。GitHub 保存主分支和候选提交，Cloudflare Worker 与 D1 绑定基线、任务、租约和结果。使用 `ops.submit.push(branch, folder, base, phase=...)` 建立新的 submit 分支。
+GitHub 保存版本和证据，Cloudflare Worker 与 D1 绑定基线、任务、租约和结果。[调度说明](registry/activation.md) 记录前驱、根预算和依赖。求解方使用 `ops.submit.push(branch, folder, base, phase=...)` 建立提交分支。
 
-- ADMIT 只交冻结的 Model.lean 和 Admission.lean，禁止携带 Proof.lean。
-- 当前基线的准入生效后，PROVE、REFUTE 和 REPLAY 才接受并要求 Proof.lean。提交声明必须与 [义务](control/obligations.json) 完全匹配。
-- 可选附件为 proposal.json、audits.json、vectors.json。提案分数只能登记线索。候选不能更改模型、导入模块或使用证明占位符。
+- ADMIT 仅交冻结的 Model.lean 和 Admission.lean。
+- 在当前基线取得准入后，PROVE、REFUTE 和 REPLAY 还须提交 Proof.lean。声明必须与[义务](control/obligations.json)完全匹配。
+- 可附 proposal.json、audits.json、vectors.json。提案只登记待调查线索。模型、导入和证明完整性继续由控制端检查。
 
-[验收工作流](.github/workflows/verify.yml) 每阶段只运行一个 BUILD 作业，使用锁定 Lean 执行一次 `lake build Solution`。组合题在同一构建中检查组合声明。Worker 在 GitHub 确认成功后登记当前版本的结果。[证据格式](registry/ARCHIVE.md) 也说明了历史数据的读取方法。
+[证明验收](.github/workflows/verify.yml) 每阶段只有一个 BUILD 作业，执行一次 `lake build Solution`。组合题在同一构建内核验组合声明。Worker 在 GitHub 确认成功后登记当前版本的结果。历史证据见[归档说明](registry/ARCHIVE.md)。
 
-## 核对线上目录
+## 回归和线上核对
+
+[回归工作流](.github/workflows/regression.yml) 在 GitHub Actions 按 SHA-256 安装 Lean 4.37.0，执行全量测试和临时非空演练。工作流没有发布权限。浏览器核对使用 Node.js 22 与 Chrome。
 
 ```sh
+node ops/check-ui.mjs --local-empty --all-evidence --preview
 curl --fail --silent --show-error 'https://mech-research-workbench.38bexosol7mxms5a.workers.dev/api/state?archive=1' |
   python3 -B ops/check_archive.py --index control/index.json --baseline "$(git rev-parse HEAD)"
 node ops/check-ui.mjs --all-evidence --preview
 ```
 
-第二项使用 Node.js 22 和 Chrome。研究用的 [有限状态支付下界](ops/research/DUAL.md) 及可选的 `python3 -B control/diff.py` 投影检查不参与验收。
+研究用的[有限状态支付下界](ops/research/DUAL.md)和可选的 `python3 -B control/diff.py` 投影检查不参与证明验收。

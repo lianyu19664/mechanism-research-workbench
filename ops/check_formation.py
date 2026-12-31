@@ -1,366 +1,314 @@
-"""Run using python3 -B ops/check_formation.py. No network or live catalog writes."""
+"""Real role commits, protected replay and the Worker, all in disposable repositories."""
 import copy
 import json
+import os
+from pathlib import Path
+import secrets
 import shutil
+import site
 import subprocess
 import sys
 import tempfile
 import unittest
-from pathlib import Path
-from unittest.mock import patch
 
 if __package__:
     from . import formation as f, probes
+    from .check_replay import world_fixture, candidate_fixture
 else:
     import formation as f
     import probes
+    from check_replay import world_fixture, candidate_fixture
 
-MODEL = """import Init
-namespace Queue
-def reserve (x : Nat) := if x ≥ 2 then x - 1 else x
-def admissible : Prop := ∃ x, reserve x > 0
-def atThreshold (x y : Nat) : Prop := 2 ≤ y ↔ 3 ≤ x
-def threshold : Prop := ∀ x, atThreshold x (reserve x)
-end Queue
-"""
+RAW = b'Synthetic bounded service rule. Queue starts within capacity. Admit up to the cap.'
 
 
-BUILD = {"status": "pass", "output": """Lean 4.37.0
-info: Solution.lean:4:0: PROBE_INSPECT_BEGIN
-info: Solution.lean:6:0: def Queue.threshold : Prop := ∀ x, Queue.atThreshold x (Queue.reserve x)
-info: Solution.lean:8:0: def Queue.admissible : Prop := ∃ x, Queue.reserve x > 0
-info: Solution.lean:10:0: def Queue.reserve (x : Nat) := if x ≥ 2 then x - 1 else x
-info: Solution.lean:12:0: def Queue.atThreshold (x y : Nat) : Prop := 2 ≤ y ↔ 3 ≤ x
-info: Solution.lean:14:0: PROBE_INSPECT_END
-PROBE_PREMISE_UNKNOWN
-PROBE_TARGET_UNKNOWN
-PROBE_SLICE_OK
-"""}
+def research(kind='BEHAVIOR'):
+    code, config = world_fixture()
+    domain = dict(name='Queue', anchors=['RULE'], units='slots', versions='v1',
+                  scope='bounded service', controls=['admit'], roles=['scheduler'],
+                  quantifiers=['all capacities, initial queues and arrival traces'],
+                  observations=['initial queue size'], legal_actions=['admit', 'wait'],
+                  risk='lost requests', endpoint=['Scheduler', 'Slots', 'Peak', 'Horizon', 'Bound', 'Slots'],
+                  scope_conditions=['Initial queue is within the physical capacity.'], external=[])
+    world = dict(object='Synthetic queue allocation', domain=domain, baseline='no-admission',
+                 assumption_links={'S1': dict(lean=['Queue.legal'], note='The initial state is legal.')},
+                 replay=config, sources=[dict(id='RULE', url='https://example.invalid/queue/v1',
+                 version='v1', locator='Service', raw_sha256=f.h(RAW))],
+                 gap=kind, known=[dict(anchor='RULE', result='Only a one-step bound is known.', covered=[])])
+    return world, code
 
 
-class FormationTests(unittest.TestCase):
-    def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.control = Path(tmp.name) / "control"
-        self.cards = Path(tmp.name) / "ops/research/cards"
-        (self.control / "models").mkdir(parents=True)
-        self.cards.mkdir(parents=True)
-        self.ob = {"admit": {"Task.admit": "Queue.admissible"},
-                   "final": {"Task.prove": "Queue.threshold"}}
-        self.ed = {"assumption_links": {}, "id": "DEMO", "target": "threshold", "goal": "PROVE",
-                   "domain": {"name": "Queue", "external": [], "scope_conditions": [], "anchors": ["RULE"],
-                              "legal_actions": ["defer", "start"],
-                              "endpoint": ["units", "settlement"], "units": "units", "quantifiers": ["all x"]},
-                   "question": "When can two tasks start?"}
-        self.card = f.load(f.CONTROL.parent / "ops/research/templates/formation.json")
-        card = self.card
-        card.update(id="DEMO", score=[2,2,2,1,1], scope="Single queue only", changes="Fixed reserve",
-                    impact={"system":"Queue admission controller", "decision":"Release two scheduled jobs",
-                            "change":"Block a double dispatch before the third free slot"}, author="maker",
-                    assumption_impacts={})
-        card["intent"].update(original="Can we handle bursts?", operational="Reserve one slot at 2",
-                              formal=self.ed["question"])
-        card["dimensions"] = {k: "Details of " + k for k in f.DIMENSIONS}
-        card["mechanism"].update(source="CONSTRAINT", lean="Queue.reserve", anchor="RULE",
-                                 action_source="queue rule", mapping="y is remaining capacity",
-                                 generic_after_replacement=False, external_oracle=False, assumes_result=False,
-                                 slice={"inputs":["x"], "rule":"Queue.reserve", "claim":"Queue.atThreshold"})
-        card["definitions"].update(lookup="Mathlib.Data.Nat.Init", reuse="CORE", reader="reader1",
-                                   custom_reason="domain queue", edge_case="x=2 and x=1",
-                                   premises_review="reserve precedes demand", conclusion_assumed=False)
-        card["probes"].update(target="Queue.threshold", premise="Queue.admissible", inspect=["Queue.reserve", "Queue.atThreshold"])
-        card["contract"].update(legal_actions=["defer", "start"], units="units",
-                                endpoint=["units", "settlement"], quantifiers=["all x"])
-        card["blind"].update(actions=["defer", "start"], units="units", endpoint=["units", "settlement"],
-                             target="Queue.threshold", reader="reader2", quantifiers=["all x"],
-                             polarity="DIRECT", translation="Capacity of 3 needed for 2", differences="units abstract")
-        self.write("sources.json", [{"id":"RULE"}])
-        self.write("value.json", [{"claim":"DEMO","grade":"KEEP"}])
-        self.write("obligations.json", {"DEMO": self.ob})
-        (self.control / "models/DEMO.lean").write_text(MODEL)
-        self.approvals = self.cards.parent / "approvals"
-        self.approvals.mkdir()
+def candidate(pin, key='DEMO', path='COVERAGE'):
+    addition, cfg = candidate_fixture()
+    card = dict(id=key, path=path, edge=dict(parent=None, kind='ROOT'), world_digest=pin, probes=cfg)
+    ed = dict(id=key, target='P', title='Peak service', question='Does peak occupancy saturate?',
+              keywords=['service'], headline='Service bound', next='Evaluate overflow', summary='Finite horizon')
+    ob = dict(admit={'Task.admit': 'Queue.admissible'}, final={'Task.prove': 'Queue.P'})
+    return dict(edition=ed, card=card, obligations=ob), addition
 
-    def write(self, name, data):
-        (self.control / name).write_text(json.dumps(data))
 
-    def screen(self, card=None):
-        return f.screen(self.control, {"DEMO":card or self.card}, {"DEMO":self.ed})[0]
+class Governance(unittest.TestCase):
+    def test_gap_modes(self):
+        world, _ = research('INDISTINGUISHABLE')
+        group = f.gap_search(world)['witnesses']
+        self.assertEqual(len({x['baseline'] for x in group}), 1)
+        self.assertEqual(len({x['outcome'] for x in group}), 2)
+        self.assertFalse(set.intersection(*(set(x['actions']) for x in group)))
+        self.assertEqual(len(f.gap_search(dict(world, gap='BEHAVIOR'))['points']), 4)
+        world['gap'] = 'THEORY'
+        points = f.gap_search(world)['points']
+        world['known'][0]['covered'] = points[:3]
+        self.assertEqual(f.gap_search(world)['points'], points[3:])
+        world['known'][0]['covered'] = points
+        with self.assertRaisesRegex(ValueError, 'NO_INDEPENDENT_GAP'):
+            f.gap_search(world)
+        world['known'][0]['covered'] = []
+        world['replay']['cases'] = [[4, 0, [1, 1]], [4, 0, [1, 0]]]
+        with self.assertRaisesRegex(ValueError, 'NO_INDEPENDENT_GAP'):
+            f.gap_search(dict(world, gap='INDISTINGUISHABLE'))
 
-    def freeze(self):
-        (self.cards / "DEMO.formation.json").write_text(json.dumps(self.card))
-        return f.validate_catalog(self.control, [self.ed])
+    def test_pareto_frontier_both_caps_and_duplicates(self):
+        def item(key, **changes):
+            row = dict(id=key, root='queue', semantic=key, status='ELIGIBLE', gap='service',
+                       premises=['init'], risks=[], contributions=['COVERAGE'], coverage=['a', 'b'])
+            return {**row, **changes}
+        ref = item('YY')
+        for other in (item('A', premises=['init', 'quiet']), item('B', coverage=['a']),
+                      item('C', risks=['truncation']), item('D', contributions=[])):
+            self.assertTrue(f.dominates(ref, other))
+            self.assertFalse(f.dominates(other, ref))
+        self.assertFalse(f.dominates(ref, item('other', gap='different', coverage=['a'])))
+        self.assertFalse(f.dominates(ref, item('trade', coverage=['a'], premises=[])))
+        group = [item('AA', coverage=['a']), item('BB'), item('CC', semantic='BB'), item('DD'),
+                 item('EE'), item('FF', root='another'), item('GG', status='EXPLORE')]
+        self.assertEqual(f.rank(group), ['BB', 'DD'])
+        self.assertEqual([r['status'] for r in group], [
+            'DOMINATED', 'SELECTED', 'DUPLICATE', 'SELECTED', 'QUOTA', 'QUOTA', 'EXPLORE'])
 
-    def test_empty_catalog_and_exact_card_set(self):
-        self.write("value.json", [])
-        self.assertEqual(f.validate_catalog(self.control, []), {})
-        with self.assertRaisesRegex(ValueError, "FORMATION_CARD_SET"):
-            f.validate_catalog(self.control, [self.ed])
-        (self.approvals / "orphan.json").write_text("{}")
-        with self.assertRaisesRegex(ValueError, "ORPHAN_APPROVAL"):
-            f.validate_catalog(self.control, [])
-
-    @patch("shutil.which", return_value=None)
-    def test_static_only_never_ranks(self, _):
-        row = self.screen()
-        self.assertEqual(row["probe"], "static-only")
-        self.assertNotIn("digest", row)
-        with self.assertRaisesRegex(ValueError, "QUOTA"):
-            f.minute_card(row, self.card)
-        with self.assertRaisesRegex(ValueError, "NO_LEAN"):
-            self.freeze()
-
-    @patch("shutil.which", return_value="available")
-    @patch.object(probes, "_lean", return_value=BUILD)
-    def test_real_evidence_required_before_ranking(self, build, _):
-        self.card["score"] = [2]*5
-        row = self.screen()
-        self.assertEqual(row["reason"], "FORMATION_PROBE_ARTIFACT")
-        self.assertNotIn("rank", row)
-        self.card["evidence"] = row["artifact"]
-        self.assertEqual(self.screen()["status"], "REVIEW")
-        for section, key in (("finite", "sensitivity"), ("finite", "original"), ("finite", "contrast"),
-                             ("lean", "print"), ("lean", "target"), ("lean", "inputs")):
-            card = copy.deepcopy(self.card)
-            del card["evidence"][section][key]
-            with self.subTest(section=section, key=key):
-                self.assertEqual(self.screen(card)["status"], "REDESIGN")
-        self.card["evidence"]["finite"]["sensitivity"]["y"] += 1
-        self.assertEqual(self.screen()["status"], "REDESIGN")
-        build.return_value = dict(status="pass", output="PROBE_SLICE_OK")
-        self.assertEqual(self.screen()["probe"], "error")
-        build.return_value = dict(status="refuted", output="PROBE_TARGET_HIT")
-        self.assertEqual(self.screen()["probe"], "refuted")
-
-    @patch("shutil.which", return_value="available")
-    @patch.object(probes, "_lean", return_value=BUILD)
-    def test_human_gate_and_binding(self, build, _):
-        self.card["evidence"] = self.screen()["artifact"]
-        row = self.screen()
-        self.assertIn("Queue admission controller", f.minute_card(row, self.card))
-        with self.assertRaisesRegex(ValueError, "FORMATION_REVIEW"):
-            self.freeze()
-        (self.approvals / "DEMO.json").write_text("{}")
-        with self.assertRaises(ValueError):
-            self.freeze()
-        with patch.object(f.approval, "verify", return_value={"signed":True}) as verify:
-            self.assertEqual(self.freeze(), {"DEMO":{"signed":True}})
-            self.assertEqual(verify.call_args.args[-1]["digest"], row["digest"])
-            self.ed["domain"]["observations"] = ["timing"]
-            self.assertNotEqual(self.screen()["digest"], row["digest"])
-        self.assertIn("example : Queue.reserve (0) = (0)", build.call_args.args[1])
-        self.assertIn("example : ¬ Queue.atThreshold", build.call_args.args[1])
-
-    @patch("shutil.which", return_value="available")
-    @patch.object(probes, "_lean", return_value=BUILD)
-    def test_impact_coverage(self, *_):
-        self.ed["domain"].update(external=["Known queue latency"], scope_conditions=["FIFO queue order"])
-        self.ed["assumption_links"] = {"E1":{"lean":["Queue.reserve"]}, "S1":{"lean":[]}}
-        with self.assertRaisesRegex(ValueError, "FORMATION_IMPACTS"):
-            self.screen()
-        item = dict(statement="Known queue latency", affected="timing guard", evidence_point={"x":0, "y":0},
-                    if_false="deadline no longer holds", check="verify arrival traces")
-        self.card["assumption_impacts"] = {"E1":item}
-        with self.assertRaisesRegex(ValueError, "FORMATION_IMPACTS"):
-            self.screen()
-        self.card["assumption_impacts"]["S1"] = dict(item, statement="FIFO queue order")
-        with self.assertRaisesRegex(ValueError, "PLACEHOLDER"):
-            self.screen()
-        self.card["assumption_impacts"]["S1"]["check"] = "verify FIFO order"
-        self.card["evidence"] = self.screen()["artifact"]
-        self.assertEqual(self.screen()["status"], "REVIEW")
-        item["evidence_point"] = {"x": 99, "y": 99}
-        with self.assertRaisesRegex(ValueError, "IMPACT_POINT"):
-            self.screen()
-        item["statement"] = "Other assumption"
-        with self.assertRaisesRegex(ValueError, "STATEMENT"):
-            self.screen()
-
-    @patch("shutil.which", return_value="available")
-    @patch.object(probes, "_lean", return_value=BUILD)
-    def test_mathlib_probe_path(self, build, _):
-        module = "Mathlib.Basic.Real.Basic"
-        self.ed.update(lean_profile="mathlib", lean_imports=[module])
-        self.card["definitions"]["reuse"] = "MATHLIB"
-        (self.control / "models/DEMO.lean").write_text(MODEL.replace("import Init", "import " + module))
-        self.card["evidence"] = self.screen()["artifact"]
-        self.assertEqual(self.screen()["status"], "REVIEW")
-        _, draft, env = build.call_args.args
-        self.assertEqual(env["imports"], [module])
-        self.assertIn("import JudgeImports", draft)
-        self.assertIn("#print Queue.reserve", draft)
-        self.assertIn("#check (Queue.threshold : Prop)", draft)
-        self.assertIn("pp.all true", draft)
-        self.assertIn("¬ Queue.threshold", draft)
-
-    @unittest.skipUnless(shutil.which("lean") and shutil.which("lake"), "Lean unavailable")
-    def test_lean_slice(self):
-        row = self.screen()
-        self.assertEqual(row["probe"], "pass", row)
-        self.card["evidence"] = row["artifact"]
-        self.assertEqual(self.screen()["status"], "REVIEW")
-        (self.control / "models/DEMO.lean").write_text(MODEL.replace("x - 1", "x - 2"))
-        self.assertEqual(self.screen()["probe"], "error")
-
-    @unittest.skipUnless(shutil.which("lean") and shutil.which("lake"), "Lean unavailable")
-    def test_signed_catalog_end_to_end(self):
-        if __package__:
-            from .check_approval import Review, cat
-        else:
-            from check_approval import Review, cat
-        case = Review()
-        self.addCleanup(case.doCleanups)
-        case.setUp()
-        model = MODEL.replace("end Queue", "def step (x : Nat) := reserve x\n"
-                              "def failure : Prop := ¬ threshold\nend Queue")
-        (case.p / "models/SAMPLE.lean").write_text(model)
-        domain = case.ed["domain"]
-        domain.update(self.ed["domain"], endpoint=domain["endpoint"])
-        case.ed.update(self.ed, id="SAMPLE", domain=domain)
-        (case.p / "editions/SAMPLE.json").write_bytes(cat.encoded(case.ed))
-        (case.p / "obligations.json").write_bytes(cat.encoded({"SAMPLE": self.ob}))
-        case.card = dict(self.card, id="SAMPLE")
-        case.card["contract"]["endpoint"] = case.card["blind"]["endpoint"] = domain["endpoint"]
-        case.draft.write_bytes(cat.encoded(case.card))
-        source, sandbox = f.CONTROL.parent, case.p.parent
-        for folder, files in (("ops", ("approval", "catalog", "formation", "probes")),
-                              ("control", ("common", "composition", "lean_deps", "submission"))):
-            for name in files:
-                shutil.copyfile(source/folder/(name+".py"), sandbox/folder/(name+".py"))
-        shutil.copytree(f.CONTROL / "schemas", case.p / "schemas")
-
-        def cli(script, *args, blocked=None):
-            result = subprocess.run([sys.executable, "-B", "ops/" + script + ".py", *args],
-                                    cwd=sandbox, capture_output=True, timeout=90)
-            if blocked:
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(blocked, result.stderr.decode())
-            else:
-                self.assertEqual(result.returncode, 0, result.stderr.decode())
-            return result.stdout
-
-        case.card["evidence"] = json.loads(cli("formation", "--emit-evidence"))["SAMPLE"]
-        case.draft.write_bytes(cat.encoded(case.card))
-        self.assertIn("待签收版本", cli("formation", "--require-lean").decode())
-        cli("catalog", blocked="FORMATION_REVIEW")
-        self.assertFalse((case.p / "index.json").exists())
-        payload = cli("approval", "SAMPLE")
-        (case.keys / "payload").write_bytes(payload)
-        case.openssl("pkeyutl", "-sign", "-rawin", "-inkey", "test.pem", "-in", "payload",
-                     "-out", "sig")
-        cli("approval", "SAMPLE", "--attach", str(case.keys / "sig"))
-        value = dict(claim="SAMPLE", grade="KEEP", group="unit", reason="queue test",
-                     question=case.ed["question"], spec_digest=json.loads(payload)["spec_digest"])
-        (case.p / "value.json").write_bytes(cat.encoded([value]))
-        cli("catalog")
-        cli("catalog", "--check")
-        spec = cat.load(case.p / "spec/SAMPLE.json")
-        self.assertEqual(spec["formation_digest"], json.loads(payload)["formation_digest"])
-        f.approval.verify_frozen(case.p, "SAMPLE", spec)
-        case.card["impact"]["change"] = "Change the intended decision after signing"
-        case.draft.write_bytes(cat.encoded(case.card))
-        cli("catalog", "--check", blocked="FORMATION_APPROVAL_DRIFT")
-
-    def test_hard_veto_even_with_full_score(self):
-        self.card["score"] = [2]*5
-        for k in ["external_oracle", "generic_after_replacement", "assumes_result"]:
-            card = copy.deepcopy(self.card)
-            card["mechanism"][k] = True
-            self.assertIn(self.screen(card)["status"], ["MERGE", "DROP"])
-        p1 = (Path(__file__).parent / "fixtures/probes/SignalControl.lean").read_text()
-        self.assertEqual(f.triage(self.card, self.ed, p1), "MERGE")
-        self.ed["domain"]["external"].append("外部信号错误率上界 p/q")
-        self.assertEqual(self.screen()["status"], "MERGE")
-        for k, outcome in [("EMPIRICAL","EMPIRICAL"), ("TOY","DROP")]:
-            self.assertEqual(self.screen(dict(self.card, kind=k))["status"], outcome)
-
-    def test_semantic_drift(self):
-        for section, k, v in [
-            ("contract", "polarity", "NEGATED"), ("contract", "legal_actions", ["start"]),
-            ("blind", "actions", ["defer"]), ("blind", "endpoint", ["cash"]),
-            ("blind", "unresolved", ["timing"]), ("definitions", "reader", "maker"),
-            ("definitions", "conclusion_assumed", True), ("intent", "formal", "changed question"),
-            ("mechanism", "lean", "Queue.unbound"), ("probes", "target", "Queue.admissible")
-        ]:
-            card = copy.deepcopy(self.card)
-            card[section][k] = v
-            with self.subTest(section=section, key=k), self.assertRaises(ValueError):
-                self.screen(card)
-        with self.assertRaisesRegex(ValueError, "FORMATION_TEXT_scope"):
-            self.screen(dict(self.card, scope=""))
-        (self.control / "models/DEMO.lean").write_text(MODEL.replace("atThreshold x (reserve x)", "atThreshold x x"))
-        with self.assertRaisesRegex(ValueError, "DISCONNECTED_RULE"):
-            self.screen()
-
-    def test_finite_evidence(self):
-        finite = self.card["probes"]["finite"]
-        finite["claim"] = "x >= 0"
-        self.assertEqual(self.screen()["status"], "MERGE")
-        finite["claim"] = "x >= 3"
-        self.assertEqual(self.screen()["probe"], "refuted")
-        finite["claim"], finite["observe"] = "x >= 0", "0"
-        self.assertEqual(self.screen()["probe"], "degenerate")
-        finite["claim"] = finite["assumptions"]["reserve"]
-        with self.assertRaisesRegex(ValueError, "CIRCULAR"):
-            self.screen()
-
-    def test_relative_ranking(self):
-        rows = [dict(id=k, root="family", round=1, status="RANK", score=[2]*5) for k in "CBAD"]
-        rows[3]["round"] = 2
-        f.rank(rows)
-        self.assertEqual([r["status"] for r in rows], ["MERGE","REVIEW","REVIEW","REVIEW"])
-        with self.assertRaisesRegex(ValueError, "QUOTA"):
-            f.minute_card(rows[0], self.card)
-
-    @patch("shutil.which", return_value="available")
-    @patch.object(probes, "_lean", return_value=BUILD)
-    def test_global_quota_and_round_evasion(self, *_):
-        self.card["evidence"] = self.screen()["artifact"]
-        keys = ["DEMO-A", "DEMO-B", "DEMO-C"]
-        cards = {k: dict(self.card, id=k, intent=dict(self.card["intent"], original="Question "+k))
-                 for k in keys}
-        editions = {k: dict(self.ed, id=k, root="ROOT-"+k) for k in keys}
-        self.write("value.json", [{"claim":k,"grade":"KEEP"} for k in keys])
-        self.write("obligations.json", dict.fromkeys(keys, self.ob))
-        rows = f.screen(self.control, cards, editions)
-        self.assertEqual([r["status"] for r in rows], ["REVIEW", "REVIEW", "MERGE"])
-        self.assertEqual([r["rank"] for r in rows], [1,1,1])
-        for key in keys:
-            (self.approvals / (key + ".json")).write_text("{}")
-            (self.cards / (key + ".formation.json")).write_text(json.dumps(cards[key]))
-        with patch.object(f.approval, "verify", return_value={"signed":True}):
-            with self.assertRaisesRegex(ValueError, "FORMATION_BLOCKED"):
-                f.validate_catalog(self.control, list(editions.values()))
-            previous = f.screen(self.control, cards, editions)[0]["round_digest"]
-            cards[keys[2]]["round"] = 2
-            with self.assertRaisesRegex(ValueError, "FORMATION_ROUND_CHANGED"):
-                f.screen(self.control, cards, editions)
-            cards[keys[2]]["previous_round"] = previous
-            self.assertEqual(f.screen(self.control, cards, editions)[2]["status"], "REVIEW")
-            (self.approvals / "DEMO-A.json").unlink()
-            with self.assertRaisesRegex(ValueError, "NO_PREVIOUS_ROUND"):
-                f.screen(self.control, cards, editions)
-
-    def test_edge(self):
-        parent = dict(self.ed, id="PREVIOUS", target="baseline")
-        self.ed.update(parent="PREVIOUS", relation="NECESSARY")
-        self.card["edge"] = dict(parent="PREVIOUS", kind="NECESSARY", bridge="Task.necessary")
-        check = lambda: f.check_edge(self.card, self.ed, {"PREVIOUS":parent}, self.ob, None)
-        with self.assertRaisesRegex(ValueError, "BRIDGE"):
+    def test_edge_is_an_obligation_not_a_label(self):
+        data, _ = candidate('0'*64)
+        card, ob = data['card'], data['obligations']
+        parent = dict(id='PARENT', target='B', domain={'name': 'Q'})
+        ed = dict(data['edition'], domain=parent['domain'], parent='PARENT', relation='NECESSARY')
+        card['edge'] = dict(parent='PARENT', kind='NECESSARY', bridge='Task.bridge')
+        check = lambda: f.check_edge(card, ed, {'PARENT': parent}, ob, None)
+        with self.assertRaisesRegex(ValueError, 'BRIDGE'):
             check()
-        self.ob["admit"]["Task.necessary"] = "Queue.baseline → Queue.threshold"
+        ob['admit']['Task.bridge'] = 'Q.B → Q.P'
         check()
-        self.card["edge"]["kind"] = "SUFFICIENT"
-        with self.assertRaisesRegex(ValueError, "RELATION"):
+        card['edge']['kind'] = 'SUFFICIENT'
+        with self.assertRaisesRegex(ValueError, 'RELATION'):
             check()
-        self.ed["relation"] = "SUFFICIENT"
-        with self.assertRaisesRegex(ValueError, "BRIDGE"):
+        ed['relation'] = 'SUFFICIENT'
+        with self.assertRaisesRegex(ValueError, 'BRIDGE'):
             check()
-        parent["parent"] = "DEMO"
-        with self.assertRaisesRegex(ValueError, "CYCLE"):
+        parent['parent'] = ed['id']
+        with self.assertRaisesRegex(ValueError, 'CYCLE'):
             check()
 
+    def test_source_and_world_cannot_hide_constants_or_change_scope(self):
+        world, code = research()
+        files = {'World.lean': code.encode(), 'world.json': f.canon(world), 'sources/RULE.raw': RAW}
+        first = f.freeze_world(files, 'a'*40)
+        self.assertEqual(first['model_digest'], f.h(code.encode()))
+        for key, value, why in (('sources/RULE.raw', RAW + b'!', 'SOURCE_PIN'),
+                                ('World.lean', code.replace('0 < cap', '37 < cap').encode(), 'PARAMETERIZATION'),
+                                ('world.json', f.canon(dict(world, grade='KEEP')), 'WORLD_SCOPE')):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, why):
+                f.freeze_world({**files, key: value}, 'a'*40)
+        data, lean = candidate(f.h(first))
+        for where in ('edition', 'card'):
+            forged = copy.deepcopy(data)
+            forged[where]['grade'] = 'KEEP'
+            with self.assertRaisesRegex(ValueError, 'CANDIDATE_'):
+                list(f.candidate_files({'DEMO.json': f.canon(forged), 'DEMO.lean': lean.encode()}, first))
+        with self.assertRaisesRegex(ValueError, 'CANDIDATE_DECLARATIONS'):
+            f.prepare_candidate(first, code, data, lean + 'def distraction := 5\n', {})
 
-if __name__ == "__main__":
+    def test_permissions_and_single_proof_kernel(self):
+        workflow = (f.ROOT / '.github/workflows/formation.yml').read_text()
+        compute, publish = workflow.split('\n  publish:')
+        self.assertNotIn('id-token:', compute)
+        self.assertIn('env -i', compute)
+        self.assertIn('secrets.WB_HOLDOUT_SALT', compute)
+        self.assertNotIn('WB_HOLDOUT_SALT', publish)
+        self.assertIn('id-token: write', publish)
+        self.assertIn('environment: formation', publish)
+        self.assertIn('needs: recompute', publish)
+        verify = (f.ROOT / '.github/workflows/verify.yml').read_text()
+        self.assertEqual(verify.count('control/wb kernel'), 1)
+        self.assertNotIn('control/diff.py', verify)
+
+
+class Round(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(prefix='formation-git-')
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.root = self.home / 'trusted'
+        self.root.mkdir()
+        # Include uncommitted source edits during development, never .git or developer caches.
+        paths = f.git(f.ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard')
+        for path in paths.decode().split('\x00'):
+            src = f.ROOT / path
+            if path and src.is_file():
+                dest = self.root / path
+                dest.parent.mkdir(exist_ok=True, parents=True)
+                shutil.copy2(src, dest)
+        f.git(self.root, 'init', '-q', '-b', 'main')
+        self.commit(self.root)
+        self.set_paths('first')
+        self.secret = secrets.token_hex(32)
+        self.env = dict(PATH=os.environ['PATH'], HOME=str(self.home), RUNNER_TEMP=str(self.home),
+                        LANG='C.UTF-8', PYTHONDONTWRITEBYTECODE='1', PYTHONPATH=site.getusersitepackages())
+        self.check_clean()
+
+    def commit(self, repo):
+        f.git(repo, 'add', '--all')
+        f.git(repo, '-c', 'user.name=Test', '-c', 'user.email=test@localhost',
+              'commit', '-qm', 'Synthetic integration fixture')
+
+    def set_paths(self, label):
+        self.work = self.home / ('draft-' + label)
+        self.output = self.home / ('release-' + label)
+        self.base = f.rev(self.root)
+        self.model = self.work / 'discovery/model'
+
+    def run_cmd(self, *args, root=None, extra=None, reject=None):
+        result = subprocess.run(list(map(str, args)), cwd=root or self.root, env={**self.env, **(extra or {})},
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=480)
+        self.assertNotIn(self.secret, result.stdout)
+        if reject:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(reject, result.stdout, result.stdout[-1800:])
+        else:
+            self.assertEqual(result.returncode, 0, result.stdout[-2400:])
+        return result.stdout
+
+    def role(self, name, reject=None):
+        out = self.run_cmd(sys.executable, '-B', 'ops/formation.py', name, self.work, reject=reject)
+        if not reject:
+            return json.loads(out)
+
+    def check_clean(self):
+        self.assertEqual(f.git(self.root, 'status', '--porcelain'), b'')
+        self.assertEqual(f.load(self.root / 'control/sources.json'), [])
+        self.assertEqual(f.load(self.root / 'control/obligations.json'), {})
+        self.assertEqual(f.load(self.root / 'control/index.json')['claims'], [])
+
+    def start(self):
+        start = self.role('begin')
+        self.assertEqual(start['baseline'], self.base)
+        world, code = research()
+        f.save(self.model / 'world.json', world)
+        (self.model / 'World.lean').write_text(code)
+        (self.model / 'sources/RULE.raw').write_bytes(RAW)
+        return start
+
+    def draft(self, paths):
+        self.start()
+        freeze = self.role('freeze-world')
+        for key, path in paths.items():
+            data, lean = candidate(freeze['world_digest'], key, path)
+            folder = self.work / 'discovery/candidates'
+            f.save(folder / (key + '.json'), data)
+            (folder / (key + '.lean')).write_text(lean)
+        candidates = self.role('nominate')
+        f.save(self.work / 'discovery/adversary/cases.json',
+               dict(batch=candidates['commit'], cases=[[9, 2, [0, 2, 6]]]))
+        self.head = self.role('challenge')['commit']
+        self.check_clean()
+        f.git(self.root, 'fetch', '--no-tags', '--depth=4', str(self.work), self.head)
+
+    def recompute(self, reject=None, **extra):
+        ci = dict(CI='true', GITHUB_ACTIONS='true', GITHUB_REPOSITORY_ID='1517044711',
+                  GITHUB_REF='refs/heads/main', GITHUB_RUN_ATTEMPT='1', GITHUB_SHA=self.base,
+                  GITHUB_EVENT_NAME='workflow_dispatch', GITHUB_OUTPUT=str(self.home/'output'),
+                  WB_HOLDOUT_SALT=self.secret)
+        out = self.run_cmd(sys.executable, '-B', 'ops/formation.py', 'recompute', self.head, self.output,
+                           extra={**ci, **extra}, reject=reject)
+        self.check_clean()
+        if not reject:
+            self.assertEqual(json.loads(out), f.load(self.output/'publication.json'))
+            return self.output / 'tree'
+
+    def test_reject_early_candidate_or_later_world_edit(self):
+        self.start()
+        p = self.work / 'discovery/candidates/DRAFT.json'
+        f.save(p, {})
+        self.role('freeze-world', 'ROLE_BOUNDARY_model')
+        p.unlink()
+        self.role('freeze-world')
+        (self.model / 'World.lean').write_text('import Init\n')
+        self.role('nominate', 'ROLE_BOUNDARY_candidates')
+        self.check_clean()
+
+    def test_isolated_empty_round_and_successor(self):
+        self.draft({})
+        self.recompute('HOLDOUT_SECRET', WB_HOLDOUT_SALT='')
+        self.recompute('CREDENTIAL_BOUNDARY', GITHUB_TOKEN='test-only')
+        first = self.recompute()
+        self.assertEqual(f.load(first / 'control/sources.json'), [])
+        batch = f.load(first / 'ops/research/rounds/1.json')
+        self.assertEqual(batch['selected'], [])
+        f.git(self.root, 'apply', '--index', str(self.output / 'catalog.patch'))
+        self.assertEqual(f.rev_tree(self.root), f.load(self.output / 'publication.json')['tree'])
+        self.commit(self.root)
+        self.set_paths('successor')
+        self.draft({})
+        second = self.recompute()
+        successor = f.load(second / 'ops/research/rounds/2.json')
+        self.assertEqual(successor['previous'], f.h(batch))
+        self.assertEqual(successor['selected'], [])
+        (second / 'ops/research/rounds/1.json').unlink()
+        self.run_cmd(sys.executable, '-B', 'ops/catalog.py', '--check', root=second, reject='ROUND_SEQUENCE')
+
+    def test_protected_nonempty_round_real_kernel_worker_and_tamper(self):
+        self.draft({'DEMO': 'COVERAGE', 'SCOUT': 'EXPLORE'})
+        tree = self.recompute()
+        evidence = tree / 'ops/research/rounds/1.json'
+        batch = f.load(evidence)
+        self.assertEqual(batch['selected'], ['DEMO'])
+        self.assertEqual([r['status'] for r in batch['candidates']], ['SELECTED', 'EXPLORE'])
+        row = batch['candidates'][0]
+        self.assertEqual(set(row['contributions']), {'COVERAGE', 'DERIVATION'})
+        self.assertEqual(row['evidence']['replay']['holdout']['mode'], 'protected')
+        self.assertNotIn(self.secret.encode(), evidence.read_bytes())
+        index = f.load(tree / 'control/index.json')
+        self.assertEqual([r['id'] for r in index['claims']], ['DEMO'])
+        self.assertEqual(index['assessments'][0]['grade'], 'KEEP')
+        self.assertEqual(index['claims'][0]['formation_digest'], f.h(index['claims'][0]['formation']['record']))
+        spec = f.load(tree / 'control/spec/DEMO.json')
+        self.assertIsNone(spec['payoff_bridge_digest'])
+        f.verify_frozen(tree/'control', 'DEMO', spec)
+        self.run_cmd(sys.executable, '-B', 'ops/catalog.py', '--check', root=tree)
+        check = self.run_cmd('node', 'ops/check-worker.mjs', '--catalog', tree, '--publication',
+                             self.output/'publication.json', root=tree)
+        self.assertIn('temporary Lean catalog and protected publication', check)
+        self.assertIn('fail 0', check)
+        self.assertIn('skipped 0', check)
+        self.run_kernel(tree)
+        tampered = copy.deepcopy(batch)
+        tampered['candidates'][0]['evidence']['replay']['intervention'][0]['original'][1] += 1
+        f.save(evidence, tampered)
+        self.run_cmd(sys.executable, '-B', 'ops/catalog.py', '--check', root=tree, reject='FORMATION_EVIDENCE')
+        f.save(evidence, batch)
+        (tree / 'control/models/DEMO.lean').write_bytes((tree / 'control/models/DEMO.lean').read_bytes() + b'\n')
+        self.run_cmd(sys.executable, '-B', 'ops/catalog.py', '--check', root=tree, reject='FORMATION_INPUT_DRIFT')
+
+    def run_kernel(self, tree):
+        job = dict(id='DEMO', meta=dict(phase='ADMIT'), parts={
+            'Model.lean': (tree / 'control/models/DEMO.lean').read_text(),
+            'Admission.lean': 'theorem Task.admit : Queue.admissible := by\n'
+                              '  exact ⟨4, 0, [1, 1], by unfold Queue.legal; decide⟩\n'})
+        f.save(self.home / 'stage/job.json', job)
+        script = ("import prepare,kernel; prepare.formed_claim(dict(claim='DEMO',phase='ADMIT')); "
+                  "kernel.kernel()")
+        out = self.run_cmd(sys.executable, '-B', '-c', script, root=tree, extra={'PYTHONPATH': 'control'})
+        self.assertEqual(out.count('lake build Solution'), 1)
+        status = f.load(self.home / 'stage/kernel.json')
+        self.assertEqual((status['mode'], status['build'], status['no_sorry']), ('lake-build', 0, True))
+
+
+if __name__ == '__main__':
     unittest.main()

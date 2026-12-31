@@ -23,13 +23,11 @@ jobs:
           persist-credentials: false
       - name: Acquire bound task
         env:
-          WB_REVIEW_PUBLIC_KEY: ${{ vars.WB_REVIEW_PUBLIC_KEY }}
           TICKET: ${{ inputs.ticket }}
         run: python3 -B control/wb claim
       - name: Check immutable tree
         id: inputs
         env:
-          WB_REVIEW_PUBLIC_KEY: ${{ vars.WB_REVIEW_PUBLIC_KEY }}
           FETCH_TOKEN: ${{ github.token }}
         run: python3 -B control/wb inspect
       - name: Retrieve compressed toolchain

@@ -1,36 +1,33 @@
-# 冻结前的两级证伪
+# Lean 声明与机制证伪
 
-只在本机或 CI 的可信研究草稿中运行。候选提交无权上传探针或选择依赖。调用方式如下，`MODEL`、`CARD`、`EDITION` 分别指向三份草稿。
+[形成入口](FORMATION.md) 使用 `ops/probes.py`。下列命令分别执行纯语法检查和原生诊断。第二条需要仓库锁定的 Lean 4.37.0。GitHub Actions [回归工作流](../.github/workflows/regression.yml) 会安装并校验工具链，直接运行全部实测。
 
 ```sh
-python3 -B ops/probes.py "$MODEL"
-python3 -B ops/probes.py "$MODEL" --card "$CARD" --edition "$EDITION"
-python3 -B ops/probes.py "$MODEL" --card "$CARD" --edition "$EDITION" --require-lean
-python3 -B ops/check_probes.py
+python3 -B ops/probes.py ops/fixtures/probes/SignalControl.lean
+python3 -B ops/probes.py ops/fixtures/probes/SignalControl.lean --target SignalControl.P1
 ```
 
-第一行单独报告静态诊断。第二行与题卡筛选调用同一函数。在缺少工具链时保留 `static-only` 标记。第三行要求 Lean 可用，缺少工具链时返回失败。若工具链存在但构建、导入或诊断失败，任何模式均报错。把第二级的 `output` 与题卡逐项对照，核实展开后的量词、实例、强制转换和减法类型。
+信号夹具是负对照。原生诊断会报告策略读取了缺乏事前观测来源的字段，前提把该字段与结果联合约束，对照又被压缩为固定行动。返回非零表示该目标被淘汰。单独调用原生诊断不能产生目录准入记录。
 
-## 第一级
+## 检查对象
 
-题卡格式见 [formation.json](research/templates/formation.json) 中的 `probes`。有限模型由作者对同一命题取整数切片，并在题卡中说明切片及规则输出如何映射到目标。脚本不会从 Lean 代码自动推导这层对应关系。以下各项均为 `finite` 的必填字段。
+候选只允许锁定导入、命名空间、纯定义与缩写。控制端在写入临时模型前先扫描危险命令，再用固定的 Lean 解析器验证每个声明。编译模型时不导入控制器。临时工程中的受信检查模块读取 `Lean.Environment` 和 `ConstantInfo`，从 Prop 定义体遍历 `Expr`，保留量词顺序、策略参数与依赖、引用闭包、`Lean.collectAxioms` 的实际结果、自然数减法和除法守卫。信息流判断限于能从结构中确认的读操作，不能替代对现实信息来源的调查。
 
-- `domains` 给出每个输入及规则输出的有限整数值。最多 16 个变量，每个变量最多 256 个不同值，笛卡尔积至多 100000 项。
-- `assumptions` 保存带名称的约束。用 `drop` 指定要删除的核心关系，`replace` 指定可换值的规则输出变量。将同一输入下的合法点与仅改变输出的反例配对，其余假设均需成立。
-- `claim` 描述该切片上检验的原判断。PROVE 要求所有合法点满足判断。REFUTE 选择拟作为反例的参数族，逐一检查能否违反判断。若找到不满足预定方向的点，返回 `refuted`，该标记只否决这项切片或所选反例构造。本地数值脚本无权核销父题。
-- `boundary` 是有符号整数，如 `x - 3`。保留其他约束后，网格必须覆盖负、零、正三组。报告优先给出合法且最近的点，并用 `feasible` 标明是否满足核心关系。
-- `observe` 给出需要区分的整数观察量，要求至少出现两个不同的合法结果。
+每个方向都用 40000 心跳，在固定导入下尝试 `decide`、`simp` 和 `omega`。控制端只认经内核检查的成功证明。预期方向已解决时转为引理，反向成立时淘汰。还会展开局部定义，在相同外层量词下分别尝试合取分支，防止初等需求搭载无关难题。未命中只说明这次短搜未解。
 
-表达式允许整数、变量、括号、`+`、`-`、`*`、`//`、`%`、整数比较、`not`、`and`、`or` 和条件表达式。除法和取余要求正分母，除法向下取整。自然数截断需要显式写为 `a-b if a>=b else 0`。不执行字符串代码或用户函数。优先查看 `counterexample`、`original` 和 `sensitivity`。空网格、见证退化和未找到敏感性反例的候选均不能自动晋级。
+## 完整机制重演
 
-## 第二级
+首批受信执行器是 `queue-v1` 和 `queue-refusal-v1`，用于验证有限容量队列中的两种相反策略。可复现的建模输入见 [world_fixture](check_replay.py)，完整研究数据见 [research](check_formation.py)。测试定义与线上活跃目录互相独立。不同领域需要在可信基线上增加独立参考实现和对应的 Lean 公式核对，未知实现直接拒绝。草稿不能提供可执行脚本。
 
-`target` 和 `premise` 是模型内不同的闭合 Prop 名称。前者为原始命题，后者应陈述全部前提的联合可达性或其他已设计的准入见证。前提探针尝试证明其否定。若只给了一个指定实例，否定仅击破该实例，不足以排除其他实例。PROVE 尝试否定目标，REFUTE 尝试证明原目标。可在 `inspect` 数组补充至多 12 个要展开的定义名。题卡不能传入 Lean 命令或证明脚本。
+每个公开点为 `[容量, 初始占用, 到达量列表]`。执行器在每步选择尽量接纳或全部拒绝，轨迹含初态。控制端核对模型是否实现相同轨迹，核对峰值和可行动作，并记录首次状态分歧。默认目标形如
 
-临时工程复用冻结环境和锁定的源码，必要时调用 Mathlib 缓存。CI 可设 `RUNNER_TEMP` 缓存源码和 Mathlib 依赖。每次运行只执行一次 `lake build Solution`，将 `#check`、`#print`、`pp.all` 以及两个各限 40000 heartbeats 的小探针放在同一个临时模块中。使用 `#version` 核对编译器版本。每项探针尝试展开后的 `decide`、简化及整数算术。对全称声明附加 0 和 1 的小实例。探针报告 `UNKNOWN` 表示短搜索未命中，`pass` 仅表示该草稿通过预筛。最终证明仍由正式任务完成。
+```lean
+∀ (cap seed : Nat) (xs : List Nat), legal cap seed xs →
+  good cap seed xs (trace cap seed xs false)
+```
 
-## 静态提示与负对照
+控制端用定义相等核对目标、前提、终点、准入和否定。合法点须覆盖容量以下、等于容量和超出容量的情况，至少有两个不同峰值。REFUTE 对全称命题只需一个合法反例。设置 `strategies` 为 2 时目标先量化 `∃ a : Fin 2`，否定须对每个策略分别找到合法失败点。有限测试无法证明全域正确。
 
-`CHECK_NONCOMPUTABLE` 提醒作者复核整数及列表等离散定义的计算能力。`NAT_SUBTRACTION` 与 `DIVISION_GUARD` 提醒作者核对截断和分母。分析只检查声明附近可见的类型与保护条件，无法识别所有作用域、函数别名及隐含约束，存在漏报和误报。
+可选 `margin` 对应参数化 `goodWithin`，按正负 1 和上下 5% 向上取整后重新演化，若方向失效或原有覆盖缩小就淘汰。协议容量使用相同到达流核对触顶前后的峰值变化，候选无权将自选常数标成协议参数。保留样本使用独立盐、轮次冻结摘要和公开生成器动态产生，只公开承诺与样本数。正式重算缺盐即失败。测试盐只允许显式标注的本地测试路径。
 
-[SignalControl.lean](fixtures/probes/SignalControl.lean) 仅作为测试夹具。P1 的布尔正确率预言机仍应被排除出独立研究题。损益函数改为可执行的整数折叠，用 `by decide` 和 `#eval` 覆盖幅度上界为 6、8、9 的三组数值。Lean 的 `decide` 依靠归约，`#eval` 需要可执行实现，两者应分别实测。
+形成期的轨迹核对只服务于研究筛选。证明验收仍由单个 BUILD 作业执行一次 `lake build Solution`。

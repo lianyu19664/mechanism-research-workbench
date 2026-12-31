@@ -1,6 +1,6 @@
 # 单次失败运行接收器
 
-`ops/failed_run.py` 独立于派发器和签名服务。每次只接收一个明确的运行号、题号和该次运行的基线 SHA。票号从标准输入读取，应取自独立保存的派发记录，不放入命令行。程序不读凭据、分支、源码或本地配置，不派发、不重跑、不写云端。
+`ops/failed_run.py` 独立于派发器和形成服务。每次只接收一个明确的运行号、题号和该次运行的基线 SHA。票号从标准输入读取，应取自独立保存的派发记录，不放入命令行。程序不读凭据、分支、源码或本地配置，不派发、不重跑、不写云端。
 
 ## 离线示例
 
@@ -18,7 +18,7 @@ python3 -B ops/failed_run.py 80039 --claim ST --baseline 11111111111111111111111
 {"claim":"ST","phase":"REFUTE","role":"solver","file":"Proof.lean","line":2,"column":6,"category":"TYPE_MISMATCH"}
 ```
 
-第二个样例中的 DIFF 首因是 MODEL_MISMATCH。历史运行只给协调端核对，修复为 HOLD，handoff 为 null。任何诊断都不能用作签收、核销或经济结论。
+第二个样例中的 DIFF 首因是 MODEL_MISMATCH。历史运行只给协调端核对，修复为 HOLD，handoff 为 null。任何诊断都不能用作立项、核销或经济结论。
 
 ## 输入与来源
 

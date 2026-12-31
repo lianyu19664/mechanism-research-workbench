@@ -3,7 +3,7 @@ import lean_deps
 from submission import MAX_BYTES, validate_files
 
 
-def reviewed_claim(meta):
+def formed_claim(meta):
     key = meta['claim']
     row = metadata(key)
     phase = meta['phase']
@@ -16,7 +16,7 @@ def reviewed_claim(meta):
     # The controller runs as control/wb in Actions, outside the ops package.
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    from ops.approval import verify_frozen
+    from ops.formation import verify_frozen
     verify_frozen(C, key, spec)
     return row
 
@@ -30,7 +30,7 @@ def claim():
     require(response['pre']==h(m) and m['ticket']==t and m['baseline']==os.environ['GITHUB_SHA'] and m['run']==os.environ['GITHUB_RUN_ID'],'PROOF_BINDING')
     require(m['commit']==h((t+':'+response['seed']).encode()) and m['manifest']==h(m['paths']),'SEED_OR_MANIFEST')
     require(re.fullmatch('submit/[a-z0-9][a-z0-9-]{1,62}',m['branch']) and re.fullmatch('[0-9a-f]{40}',m['head']),'REF')
-    reviewed_claim(m)
+    formed_claim(m)
     save(OUT/'lease.json',response)
     print('Worker bound task to requested run and commit')
 
@@ -41,10 +41,25 @@ def submitted_paths(files, tree, phase):
     validate_files((f[11:] for f in submitted), phase)
     return submitted
 
+def discovery_leads(raw):
+    """Suggestions become investigation leads only, never a catalog entry or grade."""
+    leads = decode(raw)
+    require(isinstance(leads, list) and len(leads) <= 4, 'DISCOVERY_CAP')
+    for lead in leads:
+        require(isinstance(lead, dict)
+                and set(lead) == {'id', 'question', 'title', 'source', 'anchor', 'attack', 'impact'}
+                and all(isinstance(v, str) and 2 <= len(v.strip()) and len(v) <= 400
+                        for v in lead.values())
+                and re.fullmatch('[A-Z][A-Z0-9_-]{2,12}', lead['id'])
+                and re.fullmatch(r'https://[a-zA-Z0-9./_#?=&:-]+', lead['source'])
+                and urllib.parse.urlsplit(lead['source']).hostname, 'DISCOVERY_TRACE')
+    return leads
+
+
 def inspect():
     response=load(OUT/'lease.json');m=response['meta']
     base=m['baseline'];head=m['head'];id=m['claim']
-    reviewed=reviewed_claim(m)
+    formed=formed_claim(m)
     files=read_tree(base)
     require(git('rev-parse','HEAD').decode().strip()==base and len(files)==len(m['paths']),'PIN_LIST')
     for a in m['paths']:
@@ -64,14 +79,11 @@ def inspect():
         raw=git('cat-file','blob',oid)
         require(not re.search(rb'gh[pousr]_|github_pat_|cfat_|-----BEGIN .*PRIVATE KEY',raw),'LEAK')
         parts[f[11:]]=raw.decode('utf-8')
-    fam=reviewed['family'];model=reviewed.get('model',fam)
-    require((C/'models'/(model+'.lean')).read_text()==parts['Model.lean'],'FROZEN_DEFINITION_CHANGED')
-    require(h((C/'models'/(model+'.lean')).read_bytes())==load(C/'spec'/(id+'.json'))['model_digest'],'MODEL_HASH')
-    suggest=decode(parts.get('proposal.json','[]'))
-    require(isinstance(suggest,list) and len(suggest)<=4,'DISCOVERY_CAP')
-    for v in suggest:
-        require(set(v)=={'id','question','title','source','anchor','attack','impact','score'} and re.fullmatch('[A-Z][A-Z0-9_-]{2,12}',v['id']) and re.fullmatch(r'https://[a-zA-Z0-9./_#?=&:-]+',v['source']),'DISCOVERY_TRACE')
-        require(all(isinstance(v[k],str) and 2<=len(v[k])<=400 for k in v if k!='score') and len(v['score'])==5 and all(type(n)==int and 0<=n<=2 for n in v['score']) and min(v['score'][:3])>=1 and sum(v['score'])>=8,'LOW_VALUE')
+    fam=formed['family'];model=formed.get('model',fam)
+    raw_model=(C/'models'/(model+'.lean')).read_bytes()
+    require(raw_model==parts['Model.lean'].encode('utf-8'),'FROZEN_DEFINITION_CHANGED')
+    require(h(raw_model)==load(C/'spec'/(id+'.json'))['model_digest'],'MODEL_HASH')
+    suggest=discovery_leads(parts.get('proposal.json','[]'))
     job=dict(id=id,family=fam,meta=m,pre=response['pre'],parts=parts,proposal=suggest)
     env=lean_deps.for_job(job)
     if env['profile'] and 'GITHUB_OUTPUT' in os.environ:

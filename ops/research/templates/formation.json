@@ -1,86 +1,35 @@
 {
-  "id": "EXAMPLE",
-  "round": 1,
-  "previous_round": null,
-  "kind": "STRUCTURAL",
-  "author": "",
-  "intent": {
-    "original": "",
-    "operational": "",
-    "formal": ""
+  "edition": {
+    "id": "DEMO",
+    "target": "P",
+    "title": "Peak service",
+    "question": "Does peak occupancy saturate?",
+    "keywords": [
+      "service"
+    ],
+    "headline": "Service bound",
+    "next": "Evaluate overflow",
+    "summary": "Finite horizon"
   },
-  "dimensions": {
-    "objects": "",
-    "rule": "",
-    "control": "",
-    "information": "",
-    "resources": "",
-    "time": "",
-    "comparison": "",
-    "endpoint": ""
-  },
-  "changes": "",
-  "scope": "",
-  "impact": {"system": "", "decision": "", "change": ""},
-  "assumption_impacts": {},
-  "edge": {"parent": null, "kind": "ROOT"},
-  "contract": {
-    "legal_actions": [],
-    "endpoint": [],
-    "quantifiers": [],
-    "units": "",
-    "polarity": "DIRECT",
-    "answer": "YES"
-  },
-  "mechanism": {
-    "source": "",
-    "anchor": "",
-    "action_source": "",
-    "lean": "",
-    "slice": {"inputs": ["x"], "rule": "Queue.reserve", "claim": "Queue.atThreshold"},
-    "relation": "reserve",
-    "output": "y",
-    "mapping": "",
-    "external_oracle": null,
-    "generic_after_replacement": null,
-    "assumes_result": null
-  },
-  "definitions": {
-    "reader": "",
-    "lookup": "",
-    "reuse": "",
-    "custom_reason": "",
-    "premises_review": "",
-    "edge_case": "",
-    "conclusion_assumed": null
-  },
-  "blind": {
-    "reader": "",
-    "translation": "",
-    "differences": "",
-    "unresolved": [],
-    "target": "",
-    "polarity": "",
-    "actions": [],
-    "endpoint": [],
-    "quantifiers": [],
-    "units": ""
-  },
-  "probes": {
-    "goal": "PROVE",
-    "target": "",
-    "premise": "",
-    "inspect": [],
-    "finite": {
-      "domains": {"x":[0,1,2,3,4], "y":[0,1,2,3,4]},
-      "assumptions": {"reserve":"y == (x - 1 if x >= 2 else x)"},
-      "drop": "reserve",
-      "replace": "y",
-      "claim": "(y >= 2 and x >= 3) or (y < 2 and x < 3)",
-      "boundary": "x - 3",
-      "observe": "y"
+  "card": {
+    "id": "DEMO",
+    "path": "COVERAGE",
+    "edge": {
+      "parent": null,
+      "kind": "ROOT"
+    },
+    "world_digest": "<world_digest>",
+    "probes": {
+      "target": "Queue.P",
+      "goal": "PROVE"
     }
   },
-  "score": [0,0,0,0,0],
-  "evidence": null
+  "obligations": {
+    "admit": {
+      "Task.admit": "Queue.admissible"
+    },
+    "final": {
+      "Task.prove": "Queue.P"
+    }
+  }
 }

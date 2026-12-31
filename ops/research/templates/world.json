@@ -1,0 +1,106 @@
+{
+  "object": "Synthetic queue allocation",
+  "domain": {
+    "name": "Queue",
+    "anchors": [
+      "RULE"
+    ],
+    "units": "slots",
+    "versions": "v1",
+    "scope": "bounded service",
+    "controls": [
+      "admit"
+    ],
+    "roles": [
+      "scheduler"
+    ],
+    "quantifiers": [
+      "all capacities, initial queues and arrival traces"
+    ],
+    "observations": [
+      "initial queue size"
+    ],
+    "legal_actions": [
+      "admit",
+      "wait"
+    ],
+    "risk": "lost requests",
+    "endpoint": [
+      "Scheduler",
+      "Slots",
+      "Peak",
+      "Horizon",
+      "Bound",
+      "Slots"
+    ],
+    "scope_conditions": [
+      "Initial queue is within the physical capacity."
+    ],
+    "external": []
+  },
+  "baseline": "no-admission",
+  "assumption_links": {
+    "S1": {
+      "lean": [
+        "Queue.legal"
+      ],
+      "note": "The initial state is legal."
+    }
+  },
+  "replay": {
+    "reference": "queue-v1",
+    "namespace": "Queue",
+    "cases": [
+      [
+        4,
+        0,
+        [
+          1,
+          1
+        ]
+      ],
+      [
+        4,
+        0,
+        [
+          1,
+          3
+        ]
+      ],
+      [
+        4,
+        0,
+        [
+          1,
+          4
+        ]
+      ],
+      [
+        5,
+        1,
+        [
+          0,
+          2,
+          3
+        ]
+      ]
+    ]
+  },
+  "sources": [
+    {
+      "id": "RULE",
+      "url": "https://example.invalid/queue/v1",
+      "version": "v1",
+      "locator": "Service",
+      "raw_sha256": "98d1ffb71a415322e97a8f483383316724b382e866daa6b09f7de4a91cf21651"
+    }
+  ],
+  "gap": "BEHAVIOR",
+  "known": [
+    {
+      "anchor": "RULE",
+      "result": "Only a one-step bound is known.",
+      "covered": []
+    }
+  ]
+}

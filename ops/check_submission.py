@@ -1,5 +1,6 @@
 """Local checks for phase separation, no Git writes, Lean execution or remote access."""
 from pathlib import Path
+import json
 import sys
 import tempfile
 import unittest
@@ -47,6 +48,20 @@ class Phases(unittest.TestCase):
                             prepare.submitted_paths({}, tree, phase)
                         with self.assertRaisesRegex(ValueError, "CANDIDATE_PATHS"):
                             grammar(phase, files)
+
+    def test_discovery_leads_carry_no_admission_decisions(self):
+        lead = dict(id="TRACE", title="Trace boundary", question="When is capacity exhausted?",
+                    source="https://example.org/rules", anchor="section two",
+                    attack="Replay simultaneous arrivals", impact="Check dispatch safety")
+        self.assertEqual(prepare.discovery_leads(json.dumps([lead])), [lead])
+        self.assertEqual(prepare.discovery_leads("[]"), [])
+        for bad in (dict(lead, grade="KEEP"), dict(lead, rating=10), dict(lead, question="  "),
+                    dict(lead, source="file:///tmp/example"), dict(lead, anchor=None),
+                    dict(lead, impact="x"*401), dict(lead, id="bad")):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "DISCOVERY_TRACE"):
+                prepare.discovery_leads(json.dumps([bad]))
+        with self.assertRaisesRegex(ValueError, "DISCOVERY_CAP"):
+            prepare.discovery_leads(json.dumps([lead]*5))
 
     def test_task_paths_are_not_inferred_from_blobs(self):
         tree = {"submission/"+k: v for k, v in BASE.items()}

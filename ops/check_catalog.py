@@ -81,7 +81,7 @@ class Bindings(Sandbox):
     def test_bindings_and_anchors(self):
         ed = self.ed
         self.assertEqual(set(ed["domain"]["anchors"]), set(self.anchors))
-        ids = cat.declarations(MODEL)
+        ids = set(cat.probes.validate_source(MODEL))
         rows = cat.assumptions(ed, ids)
         self.assertEqual([a["statement"] for a in rows],
                          ed["domain"]["scope_conditions"] + ed["domain"]["external"])
@@ -92,14 +92,15 @@ class Bindings(Sandbox):
             self.assertEqual(row["known_by"], "INIT" if row["class_id"] == "SCOPE" else "EXOGENOUS")
 
     def test_comments_and_strings_never_supply_an_identifier(self):
-        code = ('namespace Sample\n/- def fake : Prop := True -/\n'
-                'def title := "def fake2 := 1"\n-- def ghost := 2\n'
-                'section Local\ndef threshold := 4\nend Local\nend Sample\n')
-        self.assertEqual(cat.declarations(code), {"Sample.title", "Sample.threshold"})
+        code = ('import Init\nnamespace Sample\n/- def fake : Prop := True -/\n'
+                'def marker := 1\n-- def ghost := 2\ndef threshold := 4\nend Sample\n')
+        self.assertEqual(set(cat.probes.validate_source(code)), {"Sample.marker", "Sample.threshold"})
+        with self.assertRaisesRegex(ValueError, "PROBE_SURFACE"):
+            cat.probes.validate_source(code.replace('marker := 1', 'marker := "def fake2 := 1"'))
 
     def test_unbound_and_placeholder_assumptions(self):
         source = self.ed
-        ids = cat.declarations(MODEL)
+        ids = set(cat.probes.validate_source(MODEL))
         for field in ("SCOPE1", "E_0001", "TODO fill here"):
             ed = deepcopy(source)
             ed['domain']['scope_conditions'][0] = field
@@ -156,7 +157,7 @@ class Freeze(Sandbox):
         self.assertEqual(cat.load(index)["assessments"], [])
         for name in ("FRONT", "RELEVANCE"):
             path = self.p.parent / f"ops/research/{name}.md"
-            self.assertIn("等待人类立项", outputs[path].decode())
+            self.assertIn("多 Agent 自主研究目录已就绪", outputs[path].decode())
         self.assertEqual(cat.catalog(), outputs)
         with patch.object(sys, "argv", ["catalog.py", "--check"]):
             cat.main()
@@ -187,21 +188,89 @@ class Freeze(Sandbox):
             cat.catalog()
 
     def test_orphan_valuation_rejected(self):
+        cat.freeze(self.p)
         path = self.p / "value.json"
         path.write_bytes(cat.encoded([dict(claim="SAMPLE", grade="KEEP", spec_digest="0" * 64)]))
-        with self.assertRaisesRegex(ValueError, "REVIEW_THIS_EDITION"):
-            cat.catalog()
+        with self.assertRaisesRegex(ValueError, "STALE_CATALOG value.json"):
+            cat.freeze(self.p, check_only=True)
+        self.assertEqual(cat.catalog()[path], cat.encoded([]))
+        self.assertEqual(cat.freeze(self.p)["assessments"], [])
+        self.assertEqual(cat.load(path), [])
 
     def test_empty_catalog_rejects_orphan_research_records(self):
         for name, why in (("cards/SAMPLE.md", "ORPHAN_CARD"),
-                          ("cards/SAMPLE.formation.json", "FORMATION_CARD_SET"),
-                          ("approvals/SAMPLE.json", "ORPHAN_APPROVAL")):
+                          ("cards/SAMPLE.formation.json", "FORMATION_CARD_SET")):
             path = self.p.parent / "ops/research" / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("{}")
             with self.subTest(path=name), self.assertRaisesRegex(ValueError, why):
                 cat.catalog()
             path.unlink()
+
+        with patch.object(cat.formation, "validate_catalog", return_value={"ORPHAN": {}}), \
+                self.assertRaisesRegex(ValueError, "FORMATION_RECORD_SET"):
+            cat.catalog()
+
+    def test_edition_cannot_supply_machine_decisions(self):
+        self.write_candidate("a"*64)
+        path = self.p / "editions/SAMPLE.json"
+        for field in ("grade", "assessments", "spec_digest", "formation", "formation_digest"):
+            path.write_bytes(cat.encoded({**self.ed, field: "KEEP"}))
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "RESERVED_CATALOG_FIELD"):
+                cat.catalog()
+
+    def test_freeze_binds_record_before_spec_and_keep(self):
+        # Only the input to materialization is substituted here. The integration
+        # test in check_formation supplies a real round and probe transcript.
+        record = dict(schema="formation/2", claim="SAMPLE", round=1, baseline="a"*40,
+                      input_digest="b"*64, world_digest="c"*64, evidence_digest="d"*64,
+                      holdout_commitment="e"*64, round_digest="f"*64, contribution="DERIVATION")
+        self.write_candidate("0"*64)
+        card = self.p.parent / "ops/research/cards/SAMPLE.formation.json"
+        card.parent.mkdir(parents=True)
+        card.write_text("{}")
+        values = self.p / "value.json"
+        with patch.object(cat.formation, "validate_catalog", return_value={"SAMPLE": record}):
+            index = cat.freeze(self.p)
+            self.assertEqual(cat.freeze(self.p, check_only=True), index)
+            row, = index["claims"]
+            spec = self.p / "spec/SAMPLE.json"
+            self.assertEqual(row["formation"]["record"], record)
+            self.assertEqual(row["formation_digest"], cat.h(record))
+            self.assertEqual(cat.load(spec)["formation_digest"], cat.h(record))
+            self.assertIsNone(cat.load(spec)["payoff_bridge_digest"])
+            with self.assertRaisesRegex(ValueError, "SCHEMA claim"):
+                cat.check("claim", dict(cat.load(spec), payoff_bridge_digest="0"*64))
+            self.assertEqual(row["spec_digest"], cat.h(spec.read_bytes()))
+            self.assertEqual(row["formation"]["row_digest"],
+                             cat.h({k:v for k,v in row.items() if k != "formation"}))
+            value = dict(claim="SAMPLE", group="ROOT-SAMPLE", spec_digest=row["spec_digest"],
+                         question=self.ed["question"], grade="KEEP",
+                         reason="受保护的机器形成证据已通过核验（DERIVATION）。")
+            self.assertEqual(index["assessments"], [value])
+            self.assertEqual(cat.load(values), [value])
+            values.write_bytes(cat.encoded([dict(value, reason="injected")]))
+            with self.assertRaisesRegex(ValueError, "STALE_CATALOG value.json"):
+                cat.freeze(self.p, check_only=True)
+            self.assertEqual(cat.freeze(self.p), index)
+            record["evidence_digest"] = "a"*64
+            with self.assertRaisesRegex(ValueError, "STALE_CATALOG SAMPLE.json"):
+                cat.freeze(self.p, check_only=True)
+            revised = cat.freeze(self.p)["claims"][0]
+            self.assertNotEqual(revised["formation_digest"], row["formation_digest"])
+            self.assertNotEqual(revised["spec_digest"], row["spec_digest"])
+
+    def test_symlinked_output_never_overwrites_another_file(self):
+        cat.freeze(self.p)
+        path = self.p / "index.json"
+        path.unlink()
+        other = self.p.parent / "untouched.json"
+        other.write_text("fixture")
+        path.symlink_to(other)
+        for check_only in (False, True):
+            with self.subTest(check_only=check_only), self.assertRaisesRegex(ValueError, "CATALOG_SYMLINK"):
+                cat.freeze(self.p, check_only=check_only)
+            self.assertEqual(other.read_text(), "fixture")
 
     def test_complete_candidate_with_keep_but_no_card_cannot_freeze(self):
         self.write_candidate("b" * 64)
@@ -215,6 +284,7 @@ class Freeze(Sandbox):
             self.assertFalse((self.p / "spec/SAMPLE.json").exists())
 
     def test_check_mode_only_detects_staleness(self):
+        cat.freeze(self.p)
         path = self.p / "index.json"
         path.write_bytes(b"{}")
         with patch.object(sys, "argv", ["catalog.py", "--check"]), \

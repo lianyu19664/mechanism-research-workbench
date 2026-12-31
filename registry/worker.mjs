@@ -185,107 +185,165 @@ function catalogOps(e,policy,indexed,sha,prior){
     AND r.polarity='ADMITTED' AND r.active=1 AND s.baseline<>?)`,sha)
  ]
 }
-// The reviewer key comes from the Worker binding, never the submitted tree.
-async function reviewKey(e){
- try{return await crypto.subtle.importKey('spki',un64(e.WB_REVIEW_PUBLIC_KEY),'Ed25519',false,['verify'])}
- catch{ok(false,'REVIEW_KEY_REQUIRED')}
+// The trusted run attests a future Git tree. Its commit does not have to exist
+// yet, so neither the index nor the evidence needs to contain its own hash.
+const FORMATION='.github/workflows/formation.yml'
+const ROUND=/^ops\/research\/rounds\/([1-9]\d*)\.json$/
+const OUTPUT=/^(?:control\/(?:(?:index|value|sources|obligations)\.json|(?:editions|plans|bindings|routes|spec)\/[A-Z][A-Z0-9_-]*\.json|models\/[A-Z][A-Z0-9_-]*\.lean)|ops\/research\/(?:(?:FRONT|RELEVANCE)\.md|cards\/[A-Z][A-Z0-9_-]*\.formation\.json))$/
+async function formationRun(e,id,baseline,publishing){
+ const [run,{jobs}]=await Promise.all([
+  gh(e,'/actions/runs/'+id),gh(e,'/actions/runs/'+id+'/attempts/1/jobs?per_page=50')])
+ const valid=j=>j?.status==='completed'&&j.conclusion==='success'
+ const publish=jobs.find(j=>j.name==='Publish')
+ ok(String(run.id)===id&&String(run.repository.id)===RID&&String(run.actor.id)===e.OWNER_ID&&
+    run.head_branch==='main'&&run.head_sha===baseline&&run.event==='workflow_dispatch'&&
+    run.path===FORMATION&&run.run_attempt===1&&jobs.length===2&&
+    jobs.every(j=>String(j.run_id)===id&&j.head_sha===baseline)&&valid(jobs.find(j=>j.name==='Recompute'))&&
+    (publishing?run.status==='in_progress'&&publish?.status==='in_progress':valid(run)&&valid(publish)),
+    'FORMATION_RUN')
 }
-async function checkDecision(key,{approval,...a}){
- const p=approval?.payload,signature=approval?.signature
- const impact=['system','decision','change'].map(k=>p?.impact?.[k])
- ok(p?.schema==='formation/1'&&p.claim===a.id&&p.decision==='KEEP'&&
-    validateHex(a.formation_digest)&&p.formation_digest===a.formation_digest&&
-    p.spec_digest===a.spec_digest&&p.row_digest===await digest(a)&&
-    impact.every(v=>typeof v==='string'&&v.trim().length>=4&&
-      !/^(TODO|TBD|N\/A|未知|待填|待补|占位|无影响|<|unknown)/i.test(v.trim()))&&
-    new Set(impact.map(v=>v.trim())).size===3&&
-    typeof signature==='string'&&/^[A-Za-z0-9+/]{86}==$/.test(signature),'REVIEW_REQUIRED')
- ok(await crypto.subtle.verify('Ed25519',key,un64(signature),enc.encode(canonical(p))),'REVIEW_SIGNATURE')
- return p
+async function gitTree(e,oid){
+ ok(validateHex(oid,40),'TREE_OID')
+ const tree=await gh(e,'/git/trees/'+oid+'?recursive=1')
+ ok(!tree.truncated&&tree.sha===oid&&Array.isArray(tree.tree),'TREE_MISMATCH')
+ const blobs=tree.tree.filter(f=>f.type!=='tree')
+ ok(blobs.every(f=>f.type==='blob'&&['100644','100755'].includes(f.mode)&&validateHex(f.sha,40)),'TREE_FORMAT')
+ return Object.fromEntries(blobs.map(f=>[f.path,f]))
 }
-// Verify signed input hashes against GitHub blobs, not only the caller's manifest.
-async function verifyApprovals(e,claims,indexed){
- if(!claims.length)return
- const key=await reviewKey(e),checked=new Map()
- async function read(path,pin=indexed[path]?.digest){
-  const blob=indexed[path]
-  ok(validateHex(pin)&&blob?.digest===pin,'REVIEW_FILE_PIN')
-  if(!checked.has(blob.oid)){
-   const raw=un64((await gh(e,'/git/blobs/'+blob.oid)).content)
-   checked.set(blob.oid,{raw,digest:await hash(raw)})
+async function publishFormation(req,e,c,x){
+ const jwt=await oidc(req,e,c,'formation','formation')
+ ok(c.gate.mode==='ACTIVE'&&jwt.environment==='formation'&&typeof jwt.jti==='string'&&typeof jwt.run_id==='string'&&
+    (!jwt.job_workflow_ref||jwt.job_workflow_ref===jwt.workflow_ref),'FORMATION_IDENTITY',403)
+ ok(Object.keys(x).sort().join() === 'baseline,index,manifest,tree'&&x.baseline===c.current_sha&&
+    validateHex(x.tree,40)&&validateHex(x.index)&&validateHex(x.manifest),'FORMATION_REQUEST')
+ const main=await gh(e,'/commits/main')
+ ok(main.sha===c.current_sha&&main.commit.tree.sha===c.tree_oid,'BASELINE_DRIFT')
+ await formationRun(e,jwt.run_id,x.baseline,true)
+ const tree=await gitTree(e,c.tree_oid)
+ ok(tree[FORMATION],'FORMATION_WORKFLOW')
+ const proof={...x,run:jwt.run_id,actor:jwt.actor_id,workflow:jwt.workflow_ref,
+              environment:jwt.environment,workflow_oid:tree[FORMATION].sha}
+ // Persist only verified public bindings, never the JWT or test salt.
+ await e.DB.batch([
+  guard(e,'(SELECT current_sha FROM control WHERE id=1)=?',x.baseline),
+  guard(e,"NOT EXISTS(SELECT 1 FROM oidc_uses WHERE purpose='formation' AND json_extract(subject,'$.run')=?)",jwt.run_id),
+  sql(e,"INSERT INTO oidc_uses(jti,subject,purpose) VALUES(?,?,'formation')",jwt.jti,J(proof))])
+ return json({registered:true,tree:x.tree,run:jwt.run_id})
+}
+async function publication(e,c){
+ const proof=await one(e,`SELECT jti,subject FROM oidc_uses WHERE purpose='formation'
+  AND json_extract(subject,'$.tree')=? AND json_extract(subject,'$.baseline')=?
+  AND json_extract(subject,'$.manifest')=? AND json_extract(subject,'$.index')=?
+  ORDER BY rowid DESC LIMIT 1`,c.tree_oid,c.predecessor,c.manifest,await hash(c.policy))
+ if(!proof)return null
+ const p=JSON.parse(proof.subject)
+ if(!proof.jti||p.workflow!==REPO+'/'+FORMATION+'@refs/heads/main'||p.environment!=='formation'||
+    p.actor!==e.OWNER_ID||!validateHex(p.workflow_oid,40)||!/^\d+$/.test(p.run))return null
+ return {...proof,...p}
+}
+const published=(e,p)=>guard(e,
+ "EXISTS(SELECT 1 FROM oidc_uses WHERE jti=? AND purpose='formation' AND subject=?)",p.jti,p.subject)
+const formedPins=policy=>new Map(policy.claims.map(a=>[a.id,
+ {spec_digest:a.spec_digest,formation_digest:a.formation_digest}]))
+async function readBlob(e,pin){
+ ok(pin&&validateHex(pin.oid,40)&&validateHex(pin.digest),'FILE_PIN')
+ const blob=await gh(e,'/git/blobs/'+pin.oid)
+ const raw=un64(blob.content)
+ ok(blob.sha===pin.oid&&await hash(raw)===pin.digest,'BLOB_DRIFT')
+ return dec.decode(raw)
+}
+async function checkRecord(a,round,roundDigest,candidate){
+ const {formation,...row}=a,r=formation?.record
+ const hashes=['world_digest','input_digest','evidence_digest','round_digest','holdout_commitment']
+ const {evidence}=candidate,native=evidence?.native,replay=evidence?.replay,holdout=replay?.holdout
+ ok(formation&&Object.keys(formation).length===2&&r?.schema==='formation/2'&&
+    Object.keys(r).length===hashes.length+5&&hashes.every(k=>validateHex(r[k]))&&
+    r.claim===a.id&&r.round===round.round&&r.baseline===round.baseline&&
+    r.world_digest===round.world_digest&&r.round_digest===roundDigest&&
+    candidate.status==='SELECTED'&&candidate.input_digest===r.input_digest&&
+    candidate.evidence_digest===r.evidence_digest&&native?.status==='pass'&&native.heartbeats===40000&&
+    native.search?.positive===false&&native.search?.negative===false&&
+    replay?.status==='pass'&&replay.strategy_exhaustive===true&&r.evidence_digest===await digest(evidence)&&
+    holdout?.mode==='protected'&&Number.isSafeInteger(holdout.count)&&holdout.count>0&&
+    holdout.commitment===r.holdout_commitment&&candidate.contribution===r.contribution&&
+    ['COVERAGE','DERIVATION'].includes(r.contribution)&&
+    a.formation_digest===await digest(r)&&formation.row_digest===await digest(row),'FORMATION_EVIDENCE')
+}
+async function verifyFormation(e,c,indexed,policy,prev){
+ const parent=prev?await gitTree(e,prev.tree_oid):{}
+ const rounds=tree=>Object.keys(tree).filter(p=>ROUND.test(p)).sort((a,b)=>Number(a.match(ROUND)[1])-Number(b.match(ROUND)[1]))
+ const old=rounds(parent),next=rounds(indexed)
+ ok(old.every(p=>indexed[p]?.oid===parent[p].sha)&&next.every((p,i)=>p==='ops/research/rounds/'+(i+1)+'.json'),
+    'FORMATION_ROUND_CHAIN')
+ if(!policy.claims.length&&next.length===old.length)return null
+ const proof=prev&&await publication(e,c)
+ ok(proof&&proof.workflow_oid===parent[FORMATION]?.sha,'FORMATION_REQUIRED')
+ await formationRun(e,proof.run,proof.baseline,false)
+ // No candidate-controlled code, module, or workflow may change in a release.
+ for(const path of new Set([...Object.keys(indexed),...Object.keys(parent)])){
+  if(OUTPUT.test(path)||ROUND.test(path)){
+   ok(indexed[path]?.mode==='100644','FORMATION_DATA_PATH')
+   if(parent[path]&&/^(?:control\/(?:models|editions|plans|spec|routes|bindings)|ops\/research\/cards)\//.test(path))
+    ok(indexed[path].oid===parent[path].sha,'FORMATION_HISTORY')
+  }else ok(indexed[path]&&indexed[path].oid===parent[path]?.sha&&indexed[path].mode===parent[path].mode,
+          'FORMATION_CODE_DRIFT')
+ }
+ const read=async path=>JSON.parse(await readBlob(e,indexed[path]))
+ const pending=new Map(policy.claims.map(a=>[a.id,a]))
+ for(const a of JSON.parse(prev.policy).claims){
+  ok(pending.has(a.id)&&canonical(pending.get(a.id))===canonical(a),'FORMATION_HISTORY')
+  pending.delete(a.id)
+ }
+ ok(canonical(await read('control/value.json'))===canonical(policy.assessments),'FORMATION_ASSESSMENTS')
+ let previous=old.length?await digest(await read(old.at(-1))):null
+ for(const path of next.slice(old.length)){
+  const round=await read(path),pin=await digest(round)
+  const roles=['model','candidates','adversary']
+  ok(round.schema==='round/2'&&round.mode==='protected'&&round.freeze&&round.world_digest===await digest(round.freeze)&&
+     round.round===Number(path.match(ROUND)[1])&&round.previous===previous&&round.baseline===proof.baseline&&
+     ['round','previous','baseline'].every(k=>round.freeze[k]===round[k])&&
+     roles.every(role=>validateHex(round.commits?.[role],40))&&Object.keys(round.commits).length===roles.length&&
+     Array.isArray(round.selected)&&round.selected.length<=2&&Array.isArray(round.candidates)&&
+     new Set(round.candidates.map(r=>r.id)).size===round.candidates.length&&
+     round.candidates.filter(r=>r.status==='SELECTED').length===round.selected.length,'FORMATION_ROUND')
+  for(const id of round.selected){
+   const a=pending.get(id),candidate=round.candidates.find(r=>r.id===id)
+   ok(a&&candidate,'FORMATION_SELECTION')
+   await checkRecord(a,round,pin,candidate)
+   const spec=await read('control/spec/'+id+'.json')
+   ok(spec.formation_digest===a.formation_digest&&spec.payoff_bridge_digest===null&&
+      spec.model_digest===indexed['control/models/'+(a.model||a.family)+'.lean']?.digest&&
+      spec.sources_digest===a.source&&['editions','bindings','routes'].every(k=>indexed['control/'+k+'/'+id+'.json'])&&
+      indexed['ops/research/cards/'+id+'.formation.json'],'FORMATION_SPEC')
+   pending.delete(id)
   }
-  const actual=checked.get(blob.oid)
-  ok(actual.digest===pin,'REVIEW_FILE_DRIFT')
-  return actual.raw
+  previous=pin
  }
- const obligations=JSON.parse(dec.decode(await read('control/obligations.json')))
- const sources=JSON.parse(dec.decode(await read('control/sources.json')))
- const anchors=new Map(sources.map(s=>[s.id,s])),rounds=new Map()
- ok(anchors.size===sources.length&&Object.keys(obligations).length===claims.length,'REVIEW_CATALOG')
- for(const a of claims){
-  const p=await checkDecision(key,a)
-  const card='ops/research/cards/'+a.id+'.formation.json'
-  const edition='control/editions/'+a.id+'.json'
-  const required=[edition,'control/models/'+(a.model||a.family)+'.lean',
-   card,'control/toolchain/lean-packages.json',
-   'control/policy.json','lean-toolchain','control/toolchain/lakefile.toml']
-  if(a.decomposition)required.push('control/plans/'+a.id+'.json')
-  ok(required.every(path=>validateHex(p.files?.[path])),'REVIEW_INPUTS')
-  for(const [path,pin] of Object.entries(p.files))await read(path,pin)
-  const intent=JSON.parse(dec.decode(await read(card)))
-  const spec=JSON.parse(dec.decode(await read('control/spec/'+a.id+'.json',a.spec_digest)))
-  ok(intent.id===a.id&&canonical(intent.impact)===canonical(p.impact)&&
-     spec.formation_digest===p.formation_digest,'REVIEW_BINDING')
-  // A signed summary alone cannot stand in for the two replayable probe records.
-  const grid=intent.evidence?.finite,lean=intent.evidence?.lean,output=intent.mechanism?.output
-  ok(grid?.status==='pass'&&grid.feasible>=2&&grid.witness&&grid.contrast&&
-     canonical(grid.witness)!==canonical(grid.contrast)&&
-     grid.original&&grid.sensitivity&&typeof output==='string'&&Object.hasOwn(grid.original,output)&&
-     canonical(Object.keys(grid.original).sort())===canonical(Object.keys(grid.sensitivity).sort())&&
-     Object.keys(grid.original).every(k=>(k===output)===(grid.original[k]!==grid.sensitivity[k]))&&
-     grid.boundaries?.equal?.delta===0&&grid.boundaries?.below?.delta<0&&grid.boundaries?.above?.delta>0&&
-     lean?.slice==='OK'&&lean.target==='UNKNOWN'&&lean.premise==='UNKNOWN'&&
-     validateHex(lean.inputs)&&typeof lean.print==='string'&&lean.print.trim(),'REVIEW_EVIDENCE')
-  ok(Number.isSafeInteger(intent.round)&&intent.round>0,'REVIEW_ROUND')
-  const batch=rounds.get(intent.round)||[]
-  ok(batch.length<2,'REVIEW_QUOTA')
-  batch.push({digest:p.formation_digest,previous:intent.previous_round??null})
-  rounds.set(intent.round,batch)
-  await read('ops/research/approvals/'+a.id+'.json',await hash(canonical(a.approval)+'\n'))
-  const ed=JSON.parse(dec.decode(await read(edition)))
-  ok(ed.id===a.id&&obligations[a.id]&&p.obligations_digest===await digest(obligations[a.id]),'REVIEW_OBLIGATIONS')
-  const ids=ed.domain?.anchors
-  ok(Array.isArray(ids)&&ids.length&&ids.every(id=>anchors.has(id))&&
-     p.sources_digest===a.source&&a.source===await digest(ids.map(id=>anchors.get(id))),'REVIEW_SOURCES')
- }
- let previous=null
- for(let i=1;i<=rounds.size;i++){
-  const batch=rounds.get(i)
-  ok(batch?.every(x=>x.previous===previous),'REVIEW_ROUND')
-  previous=await digest(batch.map(x=>x.digest).sort())
- }
+ ok(!pending.size,'FORMATION_SELECTION')
+ return proof
 }
 async function install(e,x,prev){
  if(prev===undefined)prev=await control(e)
  ok(validateHex(x.sha,40)&&Array.isArray(x.files)&&x.files.length>27&&x.files.length<=1500,'INVALID_MANIFEST')
- if(prev&&prev.current_sha===x.sha)return json({sha:x.sha,alreadyPinned:true})
+ if(prev&&prev.current_sha===x.sha){
+  ok(prev.gate.mode==='ACTIVE','FORMATION_REQUIRED')
+  return json({sha:x.sha,alreadyPinned:true})
+ }
  ok((prev?.current_sha??null)===(x.previous??null),'PREDECESSOR')
  const head=await gh(e,'/commits/main')
  ok(head.sha===x.sha,'MAIN_DRIFT')
  if(prev)ok(head.parents.length===1&&head.parents[0].sha===prev.current_sha,'NONLINEAR_MAIN')
- const tree=await gh(e,'/git/trees/'+head.commit.tree.sha+'?recursive=1')
+ const tree=await gitTree(e,head.commit.tree.sha)
  const indexed=Object.fromEntries(x.files.map(f=>[f.path,f]))
- const blobs=tree.tree.filter(f=>f.type!=='tree')
- ok(!tree.truncated&&blobs.length===x.files.length&&Object.keys(indexed).length===blobs.length&&blobs.every(f=>f.type==='blob'&&['100644','100755'].includes(f.mode)&&indexed[f.path]?.oid===f.sha&&indexed[f.path].mode===f.mode&&validateHex(indexed[f.path].digest)),'TREE_MISMATCH')
- const ix=indexed['control/index.json'];ok(ix&&indexed['.github/workflows/verify.yml']&&indexed['control/wb']&&indexed['lean-toolchain'],'MISSING_CORE')
- const raw=un64((await gh(e,'/git/blobs/'+ix.oid)).content)
- ok(await hash(raw)===ix.digest,'INDEX_HASH')
- const policy=JSON.parse(dec.decode(raw))
+ const blobs=Object.values(tree)
+ ok(blobs.length===x.files.length&&Object.keys(indexed).length===blobs.length&&
+    blobs.every(f=>indexed[f.path]?.oid===f.sha&&indexed[f.path].mode===f.mode&&
+    validateHex(indexed[f.path].digest)),'TREE_MISMATCH')
+ const ix=indexed['control/index.json']
+ ok(ix&&indexed[FORMATION]&&indexed['.github/workflows/verify.yml']&&indexed['control/wb']&&indexed['lean-toolchain'],'MISSING_CORE')
+ const encodedPolicy=await readBlob(e,ix)
+ const policy=JSON.parse(encodedPolicy)
  ok(Array.isArray(policy?.claims)&&policy.repo===REPO&&Array.isArray(policy.jobs)&&policy.jobs.length===1&&policy.jobs[0]==='BUILD','INVALID_POLICY')
- const gate=valueGate(policy)
- ok(gate.mode==='ACTIVE','INVALID_ASSESSMENTS')
- await verifyApprovals(e,policy.claims,indexed)
- const encodedPolicy=J(policy)
  // Leave ample room for the rest of the baseline row below D1's 2 MB limit.
  ok(enc.encode(encodedPolicy).byteLength<=1900000,'POLICY_LIMIT',413)
  // SQLite's ORDER BY path sorts UTF-8 bytes. Recreate exactly the four columns
@@ -298,8 +356,13 @@ async function install(e,x,prev){
   return x.length-y.length
  })
  const manifest=await digest(files)
+ const candidate={tree_oid:head.commit.tree.sha,predecessor:x.previous??null,manifest,policy:encodedPolicy}
+ const proof=await verifyFormation(e,candidate,indexed,policy,prev)
+ const gate=valueGate(policy,proof?formedPins(policy):undefined)
+ ok(gate.mode==='ACTIVE','INVALID_ASSESSMENTS')
  const ops=[guard(e,"NOT EXISTS(SELECT 1 FROM subjects WHERE state IN "+RUNNING+")"),
- sql(e,'INSERT INTO baselines(sha,tree_oid,manifest,policy,predecessor) VALUES(?,?,?,?,?)',x.sha,tree.sha,manifest,encodedPolicy,x.previous??null)]
+ sql(e,'INSERT INTO baselines(sha,tree_oid,manifest,policy,predecessor) VALUES(?,?,?,?,?)',x.sha,candidate.tree_oid,manifest,encodedPolicy,candidate.predecessor)]
+ if(proof)ops.unshift(published(e,proof))
  if(policy.claims.length)ops.push(sql(e,"INSERT INTO pinned_paths SELECT ?,json_extract(value,'$.path'),json_extract(value,'$.oid'),json_extract(value,'$.digest'),json_extract(value,'$.mode') FROM json_each(?)",x.sha,J(files)))
  if(!prev)ops.push(sql(e,'INSERT INTO control(id,current_sha,phase) VALUES(1,?,2)',x.sha))
  else ops.push(guard(e,'(SELECT current_sha FROM control WHERE id=1)=?',x.previous),sql(e,'UPDATE control SET current_sha=?,phase=2 WHERE id=1',x.sha))
@@ -308,7 +371,14 @@ async function install(e,x,prev){
  await e.DB.batch(ops)
  return json({sha:x.sha,paths:policy.claims.length?blobs.length:0,manifest,claims:policy.claims.length})
 }
-const control=e=>one(e,'SELECT c.*,b.manifest,b.policy FROM control c JOIN baselines b ON b.sha=c.current_sha WHERE c.id=1')
+async function control(e){
+ const c=await one(e,'SELECT c.*,b.manifest,b.policy,b.predecessor,b.tree_oid FROM control c JOIN baselines b ON b.sha=c.current_sha WHERE c.id=1')
+ if(!c)return null
+ const policy=JSON.parse(c.policy)
+ c.publication=policy.claims.length?await publication(e,c):null
+ c.gate=valueGate(policy,c.publication?formedPins(policy):undefined)
+ return c
+}
 const getTask=(e,t)=>one(e,'SELECT * FROM subjects WHERE id=?',t)
 const policyFor=(c,id)=>JSON.parse(c.policy).claims.find(v=>v.id===id)
 async function checkRun(e,t,r){
@@ -348,9 +418,13 @@ async function dispatch(e,c,x){
  ok(a?.live&&v==='NORMAL','OUT_OF_SCOPE')
  ok(['ADMIT','PROVE','REFUTE','REPLAY'].includes(p)&&/^submit\/[a-z0-9][a-z0-9-]{1,62}$/.test(x.branch)&&validateHex(x.head,40),'BAD_TASK')
  const q=await one(e,'SELECT * FROM claims WHERE id=?',x.claim)
- const gate=valueGate(c.policy)
- ok(q&&(p==='REPLAY'||gate.canStart(a.id,q.spec_digest)),'VALUE_BLOCKED')
- await checkDecision(await reviewKey(e),a)
+ const gate=c.gate
+ ok(c.publication&&gate.mode==='ACTIVE','FORMATION_REQUIRED')
+ ok(q&&q.spec_digest===a.spec_digest&&q.root===a.root&&q.semantic===a.semantic&&
+    (p==='REPLAY'||gate.canStart(a.id,q.spec_digest)),'VALUE_BLOCKED')
+ const pins=await all(e,'SELECT path,oid,digest,mode FROM pinned_paths WHERE sha=? ORDER BY path',c.current_sha)
+ ok(await digest(pins)===c.manifest&&pins.find(f=>f.path===FORMATION)?.oid===c.publication.workflow_oid&&
+    pins.find(f=>f.path==='control/index.json')?.digest===c.publication.index,'BROKEN_MANIFEST')
  const prev=await one(e,"SELECT s.*,r.active FROM results r JOIN subjects s ON s.id=r.task WHERE r.id=? AND r.polarity='ADMITTED'",q.admitted)
  if(p!=='ADMIT')ok(prev?.active===1&&prev.baseline===c.current_sha,'ADMISSION_REQUIRED')
  ok(!['CONFLICT','OPEN','LINKED'].includes(q.stage)&&(!FINAL.includes(q.stage)||p==='REPLAY'),'TERMINAL')
@@ -360,6 +434,7 @@ async function dispatch(e,c,x){
  if(a.parent)ok(dependency&&dependency.polarity===a.requires,'UNRESOLVED_PARENT')
  const [main,head]=await Promise.all([gh(e,'/commits/main'),gh(e,'/commits/'+x.branch)])
  ok(main.sha===c.current_sha&&head.sha===x.head&&head.parents.length===1&&head.parents[0].sha===c.current_sha,'BASE_MISMATCH')
+ ok(main.commit.tree.sha===c.tree_oid&&main.parents.length===1&&main.parents[0].sha===c.predecessor,'FORMATION_PREDECESSOR')
  checkCandidateFiles(head.files,p)
  let lineage=await digest([q.id,c.current_sha,p,v,p==='REPLAY'?q.result_id:null])
  // Keep one pending repair in its original attempt lineage after a release.
@@ -391,6 +466,7 @@ async function dispatch(e,c,x){
  ok(Number.isSafeInteger(cost)&&cost>=2000&&cost<=40000,'TOKEN_ENVELOPE')
  const args=[ticket,q.id,q.root,q.semantic,p,v,x.branch,x.head,c.current_sha,p==='ADMIT'?null:prev?.subject_hash||null,dependency?.id||null,prevs.length+1,lineage,'B'+uuid(),commit,seed,cost,3600,'QUEUED',expires]
  const ops=[
+ published(e,c.publication),
  reserveFloor(e,q.root,q.id,p,cost),
  guard(e,'(SELECT phase FROM control WHERE id=1)=? AND (SELECT coalesce(result_id,?) FROM claims WHERE id=?)=?',c.phase,'-',q.id,q.result_id||'-'),
  sql(e,'INSERT INTO subjects(id,claim,root,semantic,phase,variant,branch,head,baseline,prior,parent_result,attempt,lineage,budget_id,seed_commit,seed,charge,cap,state,expires) VALUES('+args.map(()=>'?').join(',')+')',...args),
@@ -401,7 +477,7 @@ async function dispatch(e,c,x){
   AND s.id=? AND s.lineage=? AND s.attempt=1 AND s.finished IS NOT NULL AND s.state IN ('FAILED','EXPIRED'))`,q.id,p,repair.id,lineage))
  if(p==='REPLAY')ops.unshift(guard(e,VALUE_REPLAY_SQL,a.id,a.spec_digest,q.result_id))
  if(p!=='REPLAY'&&!prevs.length){
-  const preview=await previewDirections(e.DB,{...c,policy:valueGate(c.policy).ranking})
+  const preview=await previewDirections(e.DB,{...c,policy:c.gate.ranking})
   if(!preview.active)preview.plan.key=await digest([preview.plan,preview.fence,preview.ranked])
   if(x.direction_key!==undefined)ok(validateHex(x.direction_key),'BAD_DIRECTION_KEY')
   ops.push(...directionLeaseStatements(e.DB,preview,ticket,x.direction_key))
@@ -527,7 +603,7 @@ async function finish(e,c,t,elapsed){
    sql(e,'UPDATE budgets SET no_gain=0 WHERE root=?',t.root))
    if(b.proposal?.length){
     ok(c.phase===2&&b.proposal.length<=4,'PROPOSAL_WAVE')
-    // Suggestions remain attached to this result until independently reviewed.
+    // Suggestions are research leads only. They create no tasks or budgets.
     ops.push(event(e,t.id,'PROPOSAL',b.proposal))
    }
    if(a.digest)ops.push(sql(e,"INSERT INTO digests(id,result,kind,name,body,next_move) VALUES(?,?,?,?,?,?)",'D'+uuid(),rid,res,a.digest.name,a.summary,a.digest.next))
@@ -590,7 +666,7 @@ async function note(req,e,c,x){
     sql(e,REVOKE_DIRECTION_SQL,x.revoke),event(e,null,'DIRECTION_REVOKED',x.revoke)])
   return json({revoked:x.revoke})
  }
- const s=cleanNote(x.body),limits=interpretDirection(s,valueGate(c.policy).ranking),id=uuid()
+ const s=cleanNote(x.body),limits=interpretDirection(s,c.gate.ranking),id=uuid()
  await e.DB.batch([sql(e,RECORD_DIRECTION_SQL,id,s,J(limits),c.current_sha),
    event(e,null,'DIRECTION',{id,source:'OWNER',baseline:c.current_sha})])
  return json({id,limits},201)
@@ -825,10 +901,10 @@ async function view(e,c,full=false){
  const state={phase:meta[0]?.phase||0,baseline:meta[0]?.current_sha||null,asof:now(),
    ...rows,counts:counts[0],proofs:proofs.map(publicResult),withdrawn:withdrawn.map(publicResult)}
  ok(state.baseline===c.current_sha,'SNAPSHOT_MOVED')
- const fields='id root live goal parent relation requires formalizes lead_digest spec_digest route_digest'.split(' ')
+ const fields='id root live goal parent relation requires formalizes lead_digest spec_digest route_digest formation_digest'.split(' ')
  const catalog=JSON.parse(c.policy).claims.map(a=>Object.fromEntries(fields.map(k=>[k,a[k]])))
  state.catalog=catalog
- const gate=valueGate(c.policy)
+ const gate=c.gate
  state.assessments=gate.assessments
  state.assessment_mode=gate.mode
  state.decompositions=JSON.parse(c.policy).claims.filter(a=>a.decomposition).map(a=>({
@@ -855,7 +931,7 @@ function page(data){
 async function route(req,e){
  const url=new URL(req.url),p=url.pathname
  ok(url.origin===e.ORIGIN,'BAD_ORIGIN',403)
- if(req.method==='GET'&&p==='/health')return json({ready:!!(await one(e,'SELECT 1 AS ok FROM sqlite_master WHERE name=?','subjects')),version:5,mode:BUILD})
+ if(req.method==='GET'&&p==='/health')return json({ready:!!(await one(e,'SELECT 1 AS ok FROM sqlite_master WHERE name=?','subjects')),version:6,mode:BUILD})
  const c=await control(e)
  if(req.method==='GET'){
   if(p==='/')return page(await view(e,c))
@@ -876,6 +952,7 @@ async function route(req,e){
  if(p==='/api/preflight'){await controller(req,e);const z=await gh(e,'/git/ref/heads/main');return json({commit:z.object.sha})}
  if(p==='/api/install'){await controller(req,e);return install(e,x,c)}
  ok(c,'BASELINE_PENDING',503)
+ if(p==='/api/formation')return publishFormation(req,e,c,x)
  if(p==='/api/prepare')return prepare(req,e,c,x)
  if(p==='/api/seal')return seal(req,e,c,x)
  if(p==='/api/direction')return note(req,e,c,x)
@@ -896,7 +973,7 @@ async function route(req,e){
  if(p==='/api/archive-status')return archiveStatus(e,x)
  if(p==='/api/rank'){
   ok(c.phase===2,'WAVE_LOCK')
-  const {plan,ranked,fence,active}=await previewDirections(e.DB,{...c,policy:valueGate(c.policy).ranking})
+  const {plan,ranked,fence,active}=await previewDirections(e.DB,{...c,policy:c.gate.ranking})
   return json({baseline:plan.baseline,wave:plan.wave,active,key:active?plan.key:await digest([plan,fence,ranked]),ranked})
  }
  if(p==='/api/dispatch')return dispatch(e,c,x)

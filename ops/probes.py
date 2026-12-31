@@ -1,15 +1,13 @@
-"""Pre-freeze checks. Only trusted draft models enter the local Lean project."""
+"""Pre-freeze diagnostics. Candidate code is pure Lean data for a fixed controller."""
 from __future__ import annotations
 
 import argparse
-import ast
-import itertools
+import hmac
 import json
-import math
-import operator
 import os
 from pathlib import Path
 import re
+import resource
 import shutil
 import subprocess
 import sys
@@ -20,375 +18,746 @@ sys.path.insert(0, str(ROOT / 'control'))
 import lean_deps
 from common import h, load, require
 
-OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
-       ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod,
-       ast.Lt: operator.lt, ast.Gt: operator.gt, ast.Eq: operator.eq,
-       ast.LtE: operator.le, ast.GtE: operator.ge, ast.NotEq: operator.ne}
-NAME = r"[A-Za-z_][A-Za-z_0-9]*"
-
-
-def integer(v):
-    require(type(v) is int and v.bit_length() <= 512, 'PROBE_INTEGER')
-    return v
-
-
-def boolean(v):
-    require(type(v) is bool, 'PROBE_BOOL')
-    return v
-
-
-def expression(source, names):
-    """Small integer expressions from data. No Python eval, attributes or calls."""
-    require(isinstance(source, str) and 0 < len(source) <= 512, 'PROBE_EXPRESSION')
-    tree = ast.parse(source, mode='eval').body
-    require(sum(1 for _ in ast.walk(tree)) <= 96, 'PROBE_COMPLEXITY')
-
-    def compile_node(node):
-        if isinstance(node, ast.Name):
-            require(node.id in names, 'PROBE_UNKNOWN_NAME')
-            return operator.itemgetter(node.id)
-        if isinstance(node, ast.Constant):
-            value = integer(node.value)
-            return lambda r: value
-        if isinstance(node, ast.UnaryOp):
-            arg = compile_node(node.operand)
-            if isinstance(node.op, ast.USub):
-                return lambda r: -integer(arg(r))
-            if isinstance(node.op, ast.Not):
-                return lambda r: not boolean(arg(r))
-        if isinstance(node, ast.BoolOp):
-            args = list(map(compile_node, node.values))
-            fold = all if isinstance(node.op, ast.And) else any
-            return lambda r: fold(boolean(f(r)) for f in args)
-        if isinstance(node, ast.IfExp):
-            test, yes, no = map(compile_node, [node.test, node.body, node.orelse])
-            return lambda r: yes(r) if boolean(test(r)) else no(r)
-        if isinstance(node, ast.BinOp) and type(node.op) in OPS:
-            a, b = compile_node(node.left), compile_node(node.right)
-            op = OPS[type(node.op)]
-            def binary(r):
-                x, y = integer(a(r)), integer(b(r))
-                if isinstance(node.op, (ast.FloorDiv, ast.Mod)):
-                    require(y > 0, 'PROBE_DENOMINATOR')
-                return integer(op(x, y))
-            return binary
-        if isinstance(node, ast.Compare) and all(type(o) in OPS for o in node.ops):
-            args = list(map(compile_node, [node.left, *node.comparators]))
-            def compare(r):
-                lhs = integer(args[0](r))
-                for op, f in zip(node.ops, args[1:]):
-                    rhs = integer(f(r))
-                    if not OPS[type(op)](lhs, rhs):
-                        return False
-                    lhs = rhs
-                return True
-            return compare
-        raise ValueError('PROBE_UNSUPPORTED_EXPRESSION')
-
-    return compile_node(tree)
-
-
-def finite_probe(spec, goal='PROVE'):
-    """Enumerate a bounded slice, including mutations of the rule output."""
-    require(goal in ('PROVE', 'REFUTE'), 'PROBE_GOAL')
-    require(set(spec) == {'domains', 'assumptions', 'claim', 'drop', 'observe',
-                          'boundary', 'replace'}, 'PROBE_FIELDS')
-    domains = spec['domains']
-    require(isinstance(domains, dict) and 2 <= len(domains) <= 16 and
-            all(re.fullmatch(NAME, k) and isinstance(v, list) and 1 <= len(v) <= 256 and
-                len(set(map(integer, v))) == len(v) for k, v in domains.items()), 'PROBE_DOMAINS')
-    size = math.prod(map(len, domains.values()))
-    require(size <= 100000, 'PROBE_GRID_TOO_LARGE')
-    drop, output = spec['drop'], spec['replace']
-    rules = spec['assumptions']
-    require(isinstance(rules, dict) and 1 <= len(rules) <= 16 and drop in rules and
-            output in domains and len(domains[output]) > 1, 'PROBE_MUTATION')
-    parse = lambda s: expression(s, domains)
-    core = parse(rules[drop])
-    others = [parse(s) for k, s in rules.items() if k != drop]
-    claim, observe, boundary = map(parse, (spec['claim'], spec['observe'], spec['boundary']))
-    report = dict(total=size, feasible=0, boundaries={})
-    good, bad, best = {}, {}, {}
-    keys = [k for k in domains if k != output]
-    for row in itertools.product(*domains.values()):
-        point = dict(zip(domains, row))
-        if not all(boolean(f(point)) for f in others):
-            continue
-        delta = integer(boundary(point))
-        side = 'below' if delta < 0 else 'above' if delta > 0 else 'equal'
-        legal = boolean(core(point))
-        rank = (not legal, abs(delta))
-        if side not in best or rank < best[side]:
-            best[side] = rank
-            report['boundaries'][side] = dict(point=point, feasible=legal, delta=delta)
-        matches = boolean(claim(point)) == (goal == 'PROVE')
-        inputs = tuple(point[k] for k in keys)
-        if not legal:
-            if not matches:
-                bad.setdefault(inputs, point)
-            continue
-        report['feasible'] += 1
-        if not matches:
-            return dict(report, status='refuted', counterexample=point)
-        good.setdefault(inputs, point)
-        value = integer(observe(point))
-        if 'witness' not in report:
-            report.update(witness=point, observation=value)
-        elif value != report['observation'] and any(
-                report['witness'][k] != point[k] for k in keys):
-            report.setdefault('contrast', point)
-    if not good:
-        return dict(report, status='empty-grid')
-    if 'contrast' not in report or len(report['boundaries']) < 3:
-        return dict(report, status='degenerate')
-    for key in bad:
-        if key in good:
-            return dict(report, status='pass', original=good[key], sensitivity=bad[key])
-    return dict(report, status='no-sensitivity')
+# No text supplied in a question may introduce a command into the inspector.
+_NAME = lean_deps.MODULE
+_SURFACE = re.compile(
+    r'\b(?:sorry|sorryAx|admit|axiom|unsafe|partial|opaque|builtin_initialize|initialize|'
+    r'run_cmd|run_tac|run_elab|elab|elab_rules|macro|macro_rules|syntax|declare_syntax_cat|'
+    r'notation|infix[lr]?|prefix|postfix|scoped|local|attribute|instance|deriving|export|'
+    r'implemented_by|extern|compiler|meta|command|tactic|by|do|IO|EIO|Lean|Lake|System|'
+    r'native_decide|ofReduceBool|ofReduceNat|include|omit|option|open|variable|universe|'
+    r'WBProbe|WBController|wbPart|wbPositive|wbNegative|wbLeft|wbRight|Frozen|JudgeImports|Solution|'
+    r'theorem|lemma|example|inductive|structure|class|section|set_option|termination_by|'
+    r'decreasing_by|def|abbrev|namespace|end)\b|[#@"`$;«»\\]'
+)
 
 
 def _strip(source):
-    # Preserve offsets when removing strings and nested Lean comments.
-    buf = list(source)
-    depth, quoted, i = 0, False, 0
+    """Remove line and nested block comments without joining adjacent tokens."""
+    i = depth = 0
+    out = list(source)
     while i < len(source):
-        if not depth and not quoted and source.startswith('--', i):
-            end = source.find('\n', i)
-            if end == -1:
-                end = len(source)
-        elif not quoted and source.startswith('/-', i):
+        if depth == 0 and source.startswith('--', i):
+            j = source.find('\n', i)
+            if j == -1:
+                j = len(source)
+        elif source.startswith('/-', i):
             depth += 1
-            end = i + 2
+            j = i + 2
         elif depth and source.startswith('-/', i):
             depth -= 1
-            end = i + 2
-        elif not depth and source[i] == '"':
-            quoted = not quoted
-            end = i + 1
-        elif quoted and source[i] == '\\':
-            end = min(len(source), i + 2)
-        elif depth or quoted:
-            end = i + 1
+            j = i + 2
+        elif depth:
+            j = i + 1
         else:
             i += 1
             continue
-        while i < end:
-            if buf[i] != '\n':
-                buf[i] = ' '
-            i += 1
-    return ''.join(buf)
+        for k in range(i, j):
+            if out[k] != '\n':
+                out[k] = ' '
+        i = j
+    require(not depth, 'PROBE_COMMENT')
+    return ''.join(out)
 
 
-def static_checks(source):
-    """Syntactic hints only. Local guards may need manual checking."""
-    src = _strip(source)
-    decls = list(re.finditer(r'(?m)^[ \t]*(?:(?:private|protected|noncomputable)\s+)*'
-                             r'(?:def|abbrev|theorem|lemma)\s+([\w.\x27]+)', src))
-    warnings = []
-    for index, decl in enumerate(decls):
-        stop = decls[index+1].start() if index+1 < len(decls) else len(src)
-        chunk = src[decl.start():stop]
-        def warn(code, offset):
-            warnings.append(dict(code=code, declaration=decl[1],
-                                 line=src.count('\n', 0, decl.start()+offset)+1))
-        if 'noncomputable' in decl[0] and not re.search(r'ℝ|ℂ|\b(?:Real|Complex|Classical|Measure)\b', chunk):
-            warn('CHECK_NONCOMPUTABLE', 0)
-        if re.search(r'\bNat\b|ℕ|\.length\b|\.natAbs\b', chunk):
-            for sub in re.finditer(r'([\w.]+|\))\s*-(?!>)\s*([\w.]+|\()', chunk):
-                if sub[1] in ('else', 'then', 'return', 'in') or re.match(
-                        r'\([^()]*:\s*(?:Int|ℤ)\s*\)', chunk[sub.start(2):]):
-                    continue
-                a, b = map(re.escape, sub.groups())
-                if sub[2] != '0' and not re.search(
-                    rf'(?<![\w.])(?:{b}\s*(?:≤|<=|<)\s*{a}|{a}\s*(?:≥|>=|>)\s*{b})(?![\w.])',
-                    chunk[:sub.start()]):
-                    warn('NAT_SUBTRACTION', sub.start())
-        for div in re.finditer(r'/\s*(\([^()\n]*\)|[\w.]+|\S)', chunk):
-            denominator = div[1].strip('() ')
-            if re.fullmatch(r'[0-9]+', denominator) and int(denominator) > 0:
-                continue
-            arg = re.escape(div[1])
-            if not re.search(rf'(?<![\w.])(?:0\s*(?:<|≠|!=)\s*{arg}|{arg}\s*(?:>|≠|!=)\s*0)(?![\w.])',
-                             chunk[:div.start()]):
-                warn('DIVISION_GUARD', div.start())
-    return warnings
+def validate_source(source, env=None):
+    """Only plain definitions and abbreviations, with explicit namespace blocks.
 
-
-def slice_checks(projection, config, grid):
-    """Check the Python witnesses against the model, including the changed output.
-
-    Only identifiers and bounded integer literals enter Lean here. The pointwise
-    claim takes the original inputs followed by the replaceable output.
+    An import is resolved exclusively against the controller lock. Declaration
+    continuations must be indented. No quoting, strings, tactics or attributes.
     """
-    finite = config['finite']
-    inputs, output = projection['inputs'], finite['replace']
-    rule, claim = projection['rule'], projection['claim']
-    require(set(projection) == {'inputs', 'rule', 'claim'} and rule != claim and
-            all(isinstance(n, str) and re.fullmatch(lean_deps.MODULE, n)
-                and n in config['inspect'] for n in (rule, claim)) and
-            isinstance(inputs, list) and len(inputs) == len(set(inputs)) and
-            set(inputs) == set(finite['domains']) - {output}, 'PROBE_SLICE')
-    goal = config.get('goal', 'PROVE') == 'PROVE'
-    points = [grid[k] for k in ('witness', 'contrast', 'original')]
-    points.extend(b['point'] for b in grid['boundaries'].values() if b['feasible'])
-    checks = []
-    for changed, point in [(False, p) for p in points] + [(True, grid['sensitivity'])]:
-        args = ' '.join(f'({integer(point[k])})' for k in inputs)
-        value = f'({integer(point[output])})'
-        comparison = '≠' if changed else '='
-        neg = '¬ ' if changed == goal else ''
-        checks.append(f'example : {rule} {args} {comparison} {value} := by decide')
-        checks.append(f'example : {neg}{claim} {args} {value} := by unfold {claim}; decide')
-    return '\n'.join(dict.fromkeys(checks)) + '\n'
+    env = env if env is not None else lean_deps.environment(None)
+    require(isinstance(source, str) and 0 < len(source.encode()) <= 64000
+            and all(c == '\n' or c.isprintable() for c in source)
+            and '/-!' not in source and '/--' not in source, 'PROBE_SURFACE')
+    lean_deps.model_imports(source, env)
+    plain = _strip(source)
+    chunks, names, stack = [], [], []
+    header = re.match(r'(?:import '+_NAME+r'\n)+', plain)
+    require(header, 'UNLOCKED_IMPORT')
+    body = plain[header.end():].removeprefix('set_option autoImplicit false\n')
+    continuation = False
+    for s in body.splitlines():
+        if not s.strip():
+            continue
+        if s.startswith(' '):
+            require(continuation and not _SURFACE.search(s), 'PROBE_SURFACE')
+            chunks[-1] += '\n' + s
+            continue
+        continuation = False
+        if m := re.fullmatch(r'(namespace|end) (' + _NAME + r') *', s):
+            require(not _SURFACE.search(m[2]) and not m[2].startswith('_root_'), 'PROBE_NAMESPACE')
+            if m[1] == 'namespace':
+                stack.append(m[2])
+            else:
+                require(stack and stack.pop() == m[2], 'PROBE_NAMESPACE')
+            continue
+        m = re.match(r'(?:noncomputable +)?(?:def|abbrev) +(' + _NAME + r')\b', s)
+        require(m and not _SURFACE.search(s[m.start(1):]), 'PROBE_SURFACE')
+        names.append('.'.join([*stack, m[1]]))
+        chunks.append(s)
+        continuation = True
+    require(not stack and 0 < len(names) <= 128 and len(names) == len(set(names)),
+            'PROBE_DECLARATIONS')
+    return dict(zip(names, chunks))
 
 
-def lean_draft(config, imported):
-    """Typed names only. No tactic or command text from a candidate card."""
-    target, premise = config['target'], config['premise']
-    extra = config.get('inspect', [])
-    require(isinstance(extra, list) and len(extra) <= 12 and target != premise, 'PROBE_INSPECT')
-    names = [target, premise, *extra]
-    require(all(isinstance(n, str) and re.fullmatch(lean_deps.MODULE, n) for n in names),
-            'PROBE_IDENTIFIER')
-    goal = config.get('goal', 'PROVE')
-    require(goal in ('PROVE', 'REFUTE'), 'PROBE_GOAL')
-    text = f'import {imported}\nset_option autoImplicit false\n#version\n'
-    text += '#eval IO.println "PROBE_INSPECT_BEGIN"\n'
-    for name in names:
-        text += f'#check @{name}\nset_option pp.all true in\n#print {name}\n'
-    text += f'#check ({target} : Prop)\n#check ({premise} : Prop)\n'
-    text += '#eval IO.println "PROBE_INSPECT_END"\n'
-    for label, name, negate in [('PREMISE', premise, True), ('TARGET', target, goal == 'PROVE')]:
-        # A closed Prop for existence, a closed Prop for the unsigned target.
-        # A failed bounded tactic is inconclusive, never acceptance evidence.
-        ty = ('¬ ' if negate else '') + name
-        instances = ''
-        if negate:
-            instances = ''.join(
-                f'      | (intro h; have test := h {values}; omega)\n'
-                for values in ('0', '1', '0 1', '1 0'))
+def static_checks(source, env=None):
+    """Syntactic notices only. Arithmetic and dependency checks require the kernel."""
+    return [dict(code='CHECK_NONCOMPUTABLE', declaration=name)
+            for name, decl in validate_source(source, env).items()
+            if decl.startswith('noncomputable ')]
+
+
+# Fixed controller module. It is never imported by Frozen, so the candidate
+# gets exactly its pinned imports, and cannot change the reporting context.
+_INSPECTOR = r'''
+import Lean
+import Lean.Util.CollectAxioms
+
+open Lean Meta
+namespace WBProbe
+
+-- Expose ordinary conditional bounds to arithmetic without adding a
+-- candidate-selected tactic or relying on an oracle for an opaque ite.
+theorem leIte (p : Prop) [Decidable p] (x y z : Nat) :
+    z ≤ (if p then x else y) ↔ (p ∧ z ≤ x) ∨ (¬ p ∧ z ≤ y) :=
+  if h : p then by simp [h] else by simp [h]
+
+theorem iteLe (p : Prop) [Decidable p] (x y z : Nat) :
+    (if p then x else y) ≤ z ↔ (p ∧ x ≤ z) ∨ (¬ p ∧ y ≤ z) :=
+  if h : p then by simp [h] else by simp [h]
+
+-- Closure over the submitted module. Retain the names of all outgoing library
+-- edges; collectAxioms independently follows imported definitions and proofs.
+def direct (ci : ConstantInfo) : Array Name :=
+  ci.type.getUsedConstants ++ (ci.value?.map Expr.getUsedConstants).getD #[]
+
+partial def closure (env : Environment) (root : Name) : Array Name := Id.run do
+  let mut todo := #[root]
+  let mut seen := #[]
+  while !todo.isEmpty do
+    let n := todo.back!
+    todo := todo.pop
+    if seen.contains n then continue
+    seen := seen.push n
+    if env.getModuleIdxFor? root == env.getModuleIdxFor? n then
+      if let some ci := env.find? n then todo := todo ++ direct ci
+  return seen.erase root
+
+def names (xs : Array Name) : Json :=
+  toJson ((xs.map (fun n => n.toString)).toList.eraseDups.mergeSort)
+
+def numeral? (e : Expr) : Option Nat :=
+  if e.isAppOfArity ``OfNat.ofNat 3 then e.getAppArgs[1]!.rawNatLit?
+  else e.rawNatLit?
+
+def orderGuard (a b g : Expr) (div : Bool) : Bool :=
+  let xs := g.getAppArgs
+  if xs.size < 2 then false else
+  let l := xs[xs.size - 2]!
+  let r := xs.back!
+  if div then
+    (g.isAppOf ``LT.lt && numeral? l == some 0 && r == b) ||
+    (g.isAppOf ``GT.gt && numeral? r == some 0 && l == b) ||
+    (g.isAppOf ``Ne && ((l == b && numeral? r == some 0) || (r == b && numeral? l == some 0)))
+  else
+    ((g.isAppOf ``LE.le || g.isAppOf ``LT.lt) && l == b && r == a) ||
+    ((g.isAppOf ``GE.ge || g.isAppOf ``GT.gt) && r == b && l == a)
+
+partial def facts (e : Expr) : List Expr :=
+  if e.isAppOfArity ``And 2 then facts e.getAppArgs[0]! ++ facts e.getAppArgs[1]! else [e]
+
+-- Retain guards only within their scope. Fresh fvars keep shadowed binders distinct.
+partial def arithmetic (e : Expr) (guards : List Expr := []) : MetaM (Array Json) := do
+  let e := e.consumeMData
+  match e with
+  | .lam n d b _ | .forallE n d b _ =>
+    let before ← arithmetic d guards
+    withLocalDeclD n d fun f => do
+      return before ++ (← arithmetic (b.instantiate1 f) (facts d ++ guards))
+  | .letE _ _ v b _ => arithmetic (b.instantiate1 v) guards
+  | .app .. =>
+    let xs := e.getAppArgs
+    let sub := e.isAppOf ``Nat.sub || (e.isAppOfArity ``HSub.hSub 6 && xs[0]!.isConstOf ``Nat)
+    let div := e.isAppOf ``Nat.div || e.isAppOf ``Int.ediv || e.isAppOf ``HDiv.hDiv
+    let mut acc := #[]
+    if (sub || div) && xs.size >= 2 then
+      let a := xs[xs.size-2]!
+      let b := xs.back!
+      let safe := (numeral? b).any (fun n => if div then n > 0 else n == 0) ||
+                  guards.any (fun g => orderGuard a b g div)
+      acc := acc.push <| Json.mkObj [
+        ("op", toJson (if div then "DIVISION_GUARD" else "NAT_SUBTRACTION")), ("guarded", toJson safe)]
+    for i in [:xs.size] do
+      let gs := if e.isAppOfArity ``ite 5 && i == 3 then facts xs[1]! ++ guards else guards
+      acc := acc ++ (← arithmetic xs[i]! gs)
+    return acc
+  | .proj _ _ b => arithmetic b guards
+  | _ => return #[]
+
+def field? (e : Expr) : Option (Nat × Expr) :=
+  if e.isAppOfArity ``Prod.fst 3 then some (0, e.appArg!)
+  else if e.isAppOfArity ``Prod.snd 3 then some (1, e.appArg!)
+  else match e with
+    | .proj _ i b => some (i, b)
+    | _ => none
+
+-- Gather positional input paths, including a single indirection through local
+-- functions such as derived measurements. This does not classify natural language.
+partial def projections (env : Environment) (root : Name) (e : Expr) (k : Nat)
+    (fuel : Nat := 1) : List Nat := Id.run do
+  let mut result := []
+  if let some (i, b) := field? e then
+    if b == mkBVar k then result := [i]
+  if fuel > 0 then
+    if let some n := e.getAppFn.constName? then
+      if env.getModuleIdxFor? n == env.getModuleIdxFor? root then
+        if let some body := (env.find? n).bind (·.value?) then
+          result := result ++ projections env root (body.beta e.getAppArgs) k (fuel-1)
+  match e with
+  | .lam _ _ b _ | .forallE _ _ b _ => return result ++ projections env root b (k+1) fuel
+  | .app .. =>
+    for a in e.getAppArgs do result := result ++ projections env root a k fuel
+    return result
+  | _ => return result
+
+partial def paths (env : Environment) (root : Name) (e : Expr) : List Json := Id.run do
+  let mut acc := []
+  match e with
+  | .lam _ _ b _ =>
+    let fields := (projections env root b 0).eraseDups
+    if fields.length > 1 then acc := [Json.mkObj [("joint", toJson fields)]]
+    return acc ++ paths env root b
+  | .app .. =>
+    if e.getAppFn.isBVar then
+      for arg in e.getAppArgs do
+        if let some (i, _) := field? arg then
+          acc := Json.mkObj [("read", toJson i)] :: acc
+    for a in e.getAppArgs do acc := acc ++ paths env root a
+    return acc
+  | _ => return []
+
+partial def arguments (prev : List (String × Expr)) (e : Expr) (strategy : Expr) : List Json := Id.run do
+  let mut acc := []
+  match e with
+  | .app .. =>
+    let args := e.getAppArgs
+    for i in [:args.size] do
+      let a := args[i]!
+      if e.getAppFn == strategy then
+        let deps := prev.filterMap (fun (n, v) => if a.containsFVar v.fvarId! then some n else none)
+        acc := Json.mkObj [("reads", toJson deps)] :: acc
+      if let some n := e.getAppFn.constName? then
+        let fixed := a.isLambda && !a.bindingBody!.hasLooseBVar 0
+        if a == strategy || fixed then
+          acc := Json.mkObj [("function", toJson n.toString), ("slot", toJson i),
+                    ("fixed", toJson fixed)] :: acc
+      acc := acc ++ arguments prev a strategy
+    return acc
+  | _ => return []
+
+partial def spine (e : Expr) (prev : List (String × Expr) := []) (policies : List Expr := [])
+    : MetaM (List Json) := do
+  let e := e.consumeMData
+  if e.isAppOfArity ``Iff 2 || e.isAppOfArity ``And 2 || e.isAppOfArity ``Or 2 then
+    return (← spine e.getAppArgs[0]! prev policies) ++ (← spine e.getAppArgs[1]! prev policies)
+  let ex := e.isAppOfArity ``Exists 2 && e.appArg!.isLambda
+  if e.isForall || ex then
+    let f := if ex then e.appArg! else e
+    let d := f.bindingDomain!
+    let p ← isProp d
+    let policy := ex && ((← whnf d).isForall || d.isAppOf ``Fin)
+    let k := if ex then "exists" else if p then "premise" else "forall"
+    let depends := prev.filterMap (fun (n, v) => if d.containsFVar v.fvarId! then some n else none)
+    let n := f.bindingName!
+    let row := Json.mkObj [("name", toJson n.toString), ("kind", toJson k),
+      ("strategy", toJson policy), ("type", toJson (← ppExpr d).pretty),
+      ("sequence", toJson ((← whnf d).isAppOf ``List)), ("depends", toJson depends),
+      ("enclosing", toJson (prev.map Prod.fst)),
+      ("refs", names d.getUsedConstants)]
+    withLocalDeclD n d fun v => do
+      let more ← spine (f.bindingBody!.instantiate1 v) ((n.toString, v) :: prev)
+                       (if policy then v :: policies else policies)
+      return row :: more
+  return policies.flatMap (arguments prev e)
+
+partial def split? (env : Environment) (root : Name) (e : Expr) (fuel : Nat := 8)
+    : Option (Expr × Expr) := do
+  let e := e.consumeMData
+  if e.isAppOfArity ``And 2 then return (e.getAppArgs[0]!, e.getAppArgs[1]!)
+  if let .forallE n d b bi := e then
+    let (l, r) ← split? env root b fuel
+    return (.forallE n d l bi, .forallE n d r bi)
+  if fuel == 0 then none else
+    let n ← e.getAppFn.constName?
+    guard (env.getModuleIdxFor? root == env.getModuleIdxFor? n)
+    let v ← (env.find? n).bind (·.value?)
+    split? env root (v.beta e.getAppArgs) (fuel-1)
+
+def report (n : Name) : MetaM Json := do
+  let env ← getEnv
+  let ci ← getConstInfo n
+  let some v := ci.value? | throwError "missing definition body"
+  let xs ← spine v
+  let ax ← Lean.collectAxioms n
+  return Json.mkObj [("name", toJson n.toString), ("direct", names (direct ci)),
+    ("refs", names (closure env n)), ("axioms", names ax), ("prop", toJson ci.type.isProp),
+    ("spine", toJson xs), ("arithmetic", toJson (← arithmetic v)),
+    ("paths", toJson (paths env n v)), ("split", toJson (split? env n v).isSome)]
+
+elab "wbPart% " n:ident i:num : term => do
+  let env ← getEnv
+  let ci ← getConstInfo n.getId
+  let some v := ci.value? | throwError "missing target definition"
+  let some (a, b) := split? env n.getId v | return mkConst ``False
+  return if i.getNat == 0 then a else b
+
+end WBProbe
+
+-- Check each complete command with Lean's own parser before Frozen.lean exists.
+run_cmd do
+  unless Lean.versionString == "4.37.0" do throwError "version mismatch"
+  let env ← getEnv
+  for i in [:__COUNT__] do
+    let chunk ← IO.FS.readFile s!"decl-{i}.txt"
+    match Parser.runParserCategory env `command chunk with
+    | .ok stx =>
+      unless stx.isOfKind ``Parser.Command.declaration do throwError "non-declaration"
+    | .error _ => throwError "invalid or trailing command"
+'''
+
+
+def _draft(names, target, statements, replay_checks, packages):
+    # All free text here is controller-owned. Statements are simple proposition
+    # references or bridges; replay_checks comes exclusively from replay().
+    text = ('import JudgeImports\n' if packages else 'import Frozen\n') + 'import WBController\n'
+    text += 'set_option autoImplicit false\nopen Lean Meta\n'
+    for stmt in statements:
+        require(isinstance(stmt, str) and
+                re.fullmatch(r'(?:¬ )?'+_NAME+r'(?: (?:→|↔) '+_NAME+r')?', stmt),
+                'PROBE_STATEMENT')
+        text += f'example : Prop := {stmt}\n'
+    text += replay_checks + '\n'
+    goals = {'Positive': target, 'Negative': '¬ '+target,
+             'Left': 'wbPart% '+target+' 0', 'Right': 'wbPart% '+target+' 1'}
+    for label, proposition in goals.items():
+        # The kernel checks a witness inside some, even when a later probe
+        # succeeds in the opposite direction. An unsuccessful tactic gives none.
         text += f'''
 set_option maxHeartbeats 40000 in
-example : True := by
+def wb{label} : Option (PLift ({proposition})) := by
   first
-  | have found : {ty} := by
-      first
-      | (unfold {name}; decide)
-      | simp [{name}] <;> omega
-{instances}    trace "PROBE_{label}_HIT"
-    exact True.intro
-  | trace "PROBE_{label}_UNKNOWN"
-    exact True.intro
+  | have p : {proposition} := by decide
+    exact some ⟨p⟩
+  | have p : {proposition} := by simp [GE.ge, WBProbe.leIte, WBProbe.iteLe, {", ".join(names)}] <;> omega
+    exact some ⟨p⟩
+  | have p : {proposition} := by omega
+    exact some ⟨p⟩
+  | exact none
+'''
+    text += f'''
+run_cmd do
+  Lean.Elab.Command.liftTermElabM do
+    for n in #[{", ".join("`" + n for n in names)}] do
+      let result ← WBProbe.report n
+      IO.println ("WB_DECL " ++ result.compress)
+    for (n, key) in #[{", ".join('("' + n + '", `wb' + n + ')' for n in goals)}] do
+      let ci ← getConstInfo key
+      let some v := ci.value? | throwError "missing budget result"
+      let term ← whnf v
+      unless term.isAppOf ``Option.some || term.isAppOf ``Option.none do
+        throwError "unknown budget result"
+      IO.println s!"WB_SEARCH {{n}} {{term.isAppOf ``Option.some}}"
 '''
     return text
 
 
-def _lean(model, draft, env):
-    with tempfile.TemporaryDirectory(prefix='formation-') as tmp:
+def _limits():
+    resource.setrlimit(resource.RLIMIT_CPU, (240, 250))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (512 << 20, 512 << 20))
+
+
+def _lean(model, declarations, draft, env):
+    tools = [shutil.which(t) for t in ('lake', 'lean')]
+    require(all(tools), 'NO_LEAN')
+    with tempfile.TemporaryDirectory(prefix='wb-form-') as tmp:
         work = Path(tmp)
         cache = Path(os.environ.get('RUNNER_TEMP', tmp)) / 'lean-deps'
         files = lean_deps.project_files(env)
-        files.update({'Frozen.lean': model, 'Solution.lean': draft})
+        files['lakefile.toml'] += '\n[[lean_lib]]\nname = "WBController"\n'
+        imports = ''.join(f'import {m}\n' for m in env['imports'])
+        files['WBController.lean'] = imports + _INSPECTOR.replace('__COUNT__', str(len(declarations)))
+        for i, s in enumerate(declarations.values()):
+            (work / f'decl-{i}.txt').write_text(s)
         for filename, content in files.items():
             (work / filename).write_text(content)
         lean_deps.materialize(env, cache/'sources', work)
-        process_env = {'LANG': 'C.UTF-8', 'PATH': os.environ['PATH'], 'HOME': tmp,
-                       'MATHLIB_CACHE_DIR': str(cache/'mathlib')}
-        elan = Path(os.environ.get('ELAN_HOME', Path.home()/'.elan'))
-        if elan.is_dir():
-            process_env['ELAN_HOME'] = str(elan)
-        if 'mathlib' in env['packages']:
-            modules = [m for m in env['imports'] if m.startswith('Mathlib.')]
-            if modules:
-                subprocess.run(['lake', 'exe', 'cache', 'get', '--repo=leanprover-community/mathlib4',
-                                *modules], cwd=work, env=process_env, capture_output=True, timeout=300)
-        proc = subprocess.run(['lake', 'build', 'Solution'], cwd=work, env=process_env,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240, text=True)
-        out = proc.stdout
+        paths = dict.fromkeys([*(str(Path(t).parent) for t in tools), '/usr/bin', '/bin'])
+        process_env = dict(LANG='C.UTF-8', PATH=os.pathsep.join(paths), HOME=tmp, TMPDIR=tmp,
+                           LEAN_NUM_THREADS='2', MATHLIB_CACHE_DIR=str(cache / 'mathlib'))
+
+        def execute(*cmd):
+            with tempfile.TemporaryFile(dir=tmp) as log:
+                process = subprocess.run(cmd, cwd=work, env=process_env, timeout=300, stdin=subprocess.DEVNULL,
+                                         stdout=log, stderr=subprocess.STDOUT, preexec_fn=_limits)
+                log.seek(0)
+                output = log.read(8 << 20).decode(errors='replace')
+            # Never forward generated obligations or a counterexample from the holdout.
+            loc = re.search(r'error: (?:WBController|Solution|Frozen)\.lean:\d+:\d+', output)
+            if process.returncode or re.search(r'declaration uses .?sorry\b', output):
+                message = f'PROBE_BUILD {" ".join(cmd)} {process.returncode} {loc[0] if loc else ""}'
+                if (os.environ.get('WB_TEST_LEAN_DIAGNOSTICS') == '1' and
+                        not os.environ.get('WB_HOLDOUT_SALT') and loc):
+                    # Explicitly enabled only for the fixed, public test fixtures.
+                    message += '\n' + output[loc.start():loc.start()+3000]
+                raise ValueError(message)
+            return output
+
+        modules = [m for m in env['imports'] if m.startswith('Mathlib.')]
+        if modules:
+            execute('lake', 'exe', 'cache', 'get', '--repo=leanprover-community/mathlib4', *modules)
+        execute('lake', 'build', 'WBController')
+        (work / 'Frozen.lean').write_text(model)
+        (work / 'Solution.lean').write_text(draft)
+        return execute('lake', 'build', 'Solution')
+
+
+def _structure(decls, target):
+    risks = set()
+    row = decls[target]
+    related = {target, *row['refs']} & decls.keys()
+    premises, sequences = set(), set()
+    for name, decl in decls.items():
+        spine = decl.pop('spine')
+        decl['binders'] = [item for item in spine if 'kind' in item]
+        decl['arguments'] = [item for item in spine if 'kind' not in item]
+        if name not in related:
+            continue
+        if any(a['op'] == 'DIVISION_GUARD' and not a['guarded'] for a in decl['arithmetic']):
+            risks.add('UNGUARDED_DIVISION')
+    for binder in row['binders']:
+        if binder['kind'] == 'premise':
+            premises.update(binder['refs'])
+        if binder['strategy'] and sequences.intersection(binder['enclosing']):
+            risks.add('FUTURE_STRATEGY')
+        if binder['sequence']:
+            sequences.add(binder['name'])
+    if any(b['strategy'] for b in row['binders']):
+        arguments = row['arguments']
+        active, fixed = ({(a['function'], a['slot']) for a in arguments if a.get('fixed') is flag}
+                         for flag in (False, True))
+        readers = {fn for fn, _ in active} & decls.keys()
+        reads = {p['read'] for fn in readers for p in decls[fn]['paths'] if 'read' in p}
+        if any(sequences.intersection(a.get('reads', [])) for a in arguments):
+            risks.update(('FUTURE_INPUT', 'NO_PRIOR_OBSERVATION'))
+        if reads:
+            risks.add('NO_PRIOR_OBSERVATION')
+        # A premise jointly restricts what the policy reads and another field.
+        # Do not infer that such a signal can be produced before observing the outcome.
+        for p in premises & decls.keys():
+            if any(reads.intersection(f.get('joint', [])) for f in decls[p]['paths']):
+                risks.add('EXOGENOUS_ORACLE')
+        if active & fixed:
+            risks.add('COMPRESSED_BASELINE')
+    return sorted(risks)
+
+
+def native(model, target, *, goal='PROVE', env=None, inspect=(), statements=(), replay_checks=''):
+    """Controller entry point. CLI data can never supply replay_checks."""
+    env = env if env is not None else lean_deps.environment(None)
+    chunks = validate_source(model, env)
+    require(goal in ('PROVE', 'REFUTE') and target in chunks and set(inspect) <= chunks.keys(),
+            'PROBE_TARGET')
+    draft = _draft(sorted(chunks), target, statements, replay_checks, env['packages'])
+    out = _lean(model, chunks, draft, env)
+    rows = [json.loads(r) for r in re.findall(r'WB_DECL (\{[^\n]+\})', out)]
+    decls = {r['name']: r for r in rows}
+    answers = re.findall(r'WB_SEARCH (\w+) (true|false)', out)
+    search = {k.lower(): v == 'true' for k, v in answers}
+    require(len(rows) == len(chunks) and decls.keys() == chunks.keys() and decls[target]['prop']
+            and len(answers) == 4 and set(search) == {'positive', 'negative', 'left', 'right'}
+            and not (search['positive'] and search['negative']), 'PROBE_REPORT')
+    risks = _structure(decls, target)
+    expected, opposite = ('positive', 'negative') if goal == 'PROVE' else ('negative', 'positive')
+    if search[opposite]:
+        status = 'refuted'
+    elif risks:
+        status = 'unobservable' if set(risks) - {'UNGUARDED_DIVISION'} else 'unsafe-arithmetic'
+    elif decls[target]['split'] and (search['left'] or search['right']):
+        status = 'conjunction'
+    elif search[expected]:
+        status = 'solved'
+    else:
         status = 'pass'
-        version = re.escape(env['toolchain'].split(':v')[1])
-        if (proc.returncode or not re.search(rf'(?m)\bLean {version}$', out)
-                or re.search(r'declaration uses .?sorry\b', out)):
-            status = 'error'
-        elif 'PROBE_PREMISE_HIT' in out:
-            status = 'inconsistent'
-        elif 'PROBE_TARGET_HIT' in out:
-            status = 'refuted'
-        elif not all(f'PROBE_{name}_UNKNOWN' in out for name in ('PREMISE','TARGET')):
-            status = 'error'
-        return dict(status=status, output=out)
+    return dict(status=status, declarations=decls, risks=risks, search=search, heartbeats=40000,
+                toolchain=env['toolchain'], inputs=h([model, env, target, goal, draft]))
+
+# Trusted executors live in this controller. A research file can select a known
+# model and supply bounded data, never code, an evaluator or a replacement rule.
 
 
-def receipt(model, draft, env, grid, lean):
-    """Stable transcript without build durations, temporary paths or cache messages."""
-    text = lean['output']
-    require(lean['status'] == 'pass' and
-            all(text.count(f'PROBE_{key}') == 1 for key in
-                ('INSPECT_BEGIN', 'INSPECT_END', 'PREMISE_UNKNOWN', 'TARGET_UNKNOWN', 'SLICE_OK'))
-            and 'PROBE_PREMISE_HIT' not in text and 'PROBE_TARGET_HIT' not in text,
-            'PROBE_MISSING_TRACE')
-    block = text.split('PROBE_INSPECT_BEGIN', 1)[1].partition('PROBE_INSPECT_END')[0]
-    block = re.sub(r'(?m)^info: .*?Solution\.lean:\d+:\d+:\s*', '', block).strip()
-    require(block and all(n in block for n in re.findall(r'(?m)^#print (\S+)', draft)),
-            'PROBE_MISSING_EXPANSION')
-    return {'finite': grid, 'lean': {'toolchain': env['toolchain'], 'inputs': h([model, draft, env]),
-            'print': block, 'premise': 'UNKNOWN', 'target': 'UNKNOWN', 'slice': 'OK'}}
+def finite_probe(rows, goal='PROVE', *, strategies=1):
+    """Rows are (strategy, exogenous input, joint legality, unsigned outcome).
+
+    Test ∃ policy, ∀ input, legal → good. One policy gives plain ∀. In
+    particular, negation allows a different bad input for each *fixed* policy.
+    This is bounded evidence only, never a proof of a universal claim.
+    """
+    require(goal in ('PROVE', 'REFUTE') and type(strategies) is int and
+            1 <= strategies <= 256, 'PROBE_QUANTIFIERS')
+    matrix = [dict() for _ in range(strategies)]
+    feasible, bad = set(), {}
+    for policy, case, legal, holds in rows:
+        require(type(policy) is int and 0 <= policy < strategies and
+                type(legal) is bool and type(holds) is bool, 'PROBE_ROW')
+        key = h(case)
+        require(key not in matrix[policy], 'PROBE_DUPLICATE')
+        matrix[policy][key] = legal
+        if legal:
+            feasible.add(key)
+            if not holds:
+                bad.setdefault(policy, case)
+    exhaustive = all(m.keys() == matrix[0].keys() and any(m.values()) for m in matrix)
+    if not feasible:
+        status = 'empty-grid'
+    elif not exhaustive:
+        status = 'incomplete-strategies'
+    elif goal == 'REFUTE':
+        status = 'pass' if len(bad) == strategies else 'no-refutation'
+    else:
+        status = 'pass' if len(bad) < strategies else 'refuted'
+    return dict(status=status, feasible=sorted(feasible), strategy_exhaustive=exhaustive,
+                counterexamples=[dict(policy=p, case=case) for p, case in sorted(bad.items())])
 
 
-def run(model_source, config, *, env=None, require_lean=False, statements=(), projection=None):
-    """Run stage one before any Lean build. Return status and inspectable evidence."""
-    report = dict(status='error', warnings=static_checks(model_source))
-    try:
-        require({'target', 'premise', 'finite'} <= set(config) <=
-                {'target', 'premise', 'finite', 'goal', 'inspect'}, 'PROBE_CONFIG')
-        env = env if env is not None else lean_deps.environment(None)
-        lean_deps.model_imports(model_source, env)
-        require(not re.search(r'\b(?:sorry|sorryAx|admit|axiom)\b', _strip(model_source)), 'PROBE_HOLE')
-        draft = lean_draft(config, 'JudgeImports' if env['packages'] else 'Frozen')
-        grid = finite_probe(config['finite'], config.get('goal', 'PROVE'))
-        report.update(finite=grid, status=grid['status'])
-        if grid['status'] != 'pass':
-            return report
-        if projection is not None:
-            draft += slice_checks(projection, config, grid)
-            draft += '#eval IO.println "PROBE_SLICE_OK"\n'
-        if not shutil.which('lake') or not shutil.which('lean'):
-            report.update(status='error' if require_lean else 'static-only', reason='NO_LEAN')
-            return report
-        for statement in statements:
-            require(isinstance(statement, str) and statement.strip() and
-                    not re.search(r'[\r\n#]|--|/-|\b(?:sorry|sorryAx|admit|axiom|import|theorem)\b', statement),
-                    'PROBE_DECLARATION')
-            draft += f'#check ({statement} : Prop)\n'
-        lean = _lean(model_source, draft, env)
-        report.update(lean=lean, status=lean['status'])
-        if projection is not None and lean['status'] == 'pass':
-            report['evidence'] = receipt(model_source, draft, env, grid, lean)
-    except (TypeError, ValueError, KeyError, SyntaxError, OSError, subprocess.SubprocessError) as e:
-        report.update(status='error', error=str(e))
-    return report
+def _queue_case(point):
+    require(isinstance(point, list) and len(point) == 3 and isinstance(point[2], list)
+            and len(point[2]) <= 12 and all(type(n) is int and 0 <= n <= 4096
+            for n in [point[0], point[1], *point[2]]), 'PROBE_CASE')
+    return point
+
+
+def reference(world, point, alternative=False):
+    """An independent bounded queue executor. Both policies are legal actions."""
+    require(world['reference'] in ('queue-v1', 'queue-refusal-v1') and type(alternative) is bool,
+            'PROBE_REFERENCE')
+    cap, seed, arrivals = _queue_case(point)
+    refuse = alternative != (world['reference'] == 'queue-refusal-v1')
+    path = [seed]
+    for demand in arrivals:
+        admitted = 0 if refuse else min(cap - path[-1], demand)
+        path.append(path[-1] + admitted)
+    return path
+
+
+def gap_point(cfg, case, actions):
+    """The no-admission baseline sees initial occupancy, not future demand."""
+    original, other = reference(cfg, case), reference(cfg, case, True)
+    cap, seed, arrivals = case
+    require(0 < cap and seed <= cap and len(arrivals) >= 2, 'GAP_ILLEGAL_CASE')
+    accepted, idle = sorted((original, other), key=max, reverse=True)
+    served = max(accepted) == seed + sum(arrivals)
+    return dict(point=h(case), baseline=idle[-1], outcome=served,
+                actions=[actions[0 if served else 1]], original=original, alternative=other)
+
+
+_LOCAL_SALT = 'local-test-only:public-queue-holdout'
+
+
+def _holdout(world, protected, scope=''):
+    # No candidate field selects a seed. Separate domains for draws and the
+    # commitment so the public digest cannot serve as a sample generator.
+    ci = any(os.environ.get(k, '').lower() in ('true', '1') for k in ('CI', 'GITHUB_ACTIONS'))
+    salt = os.environ.get('WB_HOLDOUT_SALT')
+    if protected or ci:
+        require(protected is True and salt and len(salt.strip()) >= 32 and salt != _LOCAL_SALT
+                and all(salt != os.environ.get(k) for k in
+                        ('GITHUB_TOKEN', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN', 'CLOUDFLARE_API_TOKEN')),
+                'HOLDOUT_SECRET')
+    secret = (salt or _LOCAL_SALT).encode()
+    binding = h([scope, world])
+
+    def derive(domain):
+        return hmac.digest(secret, f'workbench/holdout/1/{binding}/{domain}'.encode(), 'sha256')
+
+    cases = []
+    for i in range(64):
+        b = derive(f'draw/{i}')
+        cap = 4 + b[0]
+        seed = b[1] % (cap - 2)
+        if len(cases) < 3:
+            # Cover below, at and above the discrete capacity boundary.
+            total = cap - seed + len(cases) - 1
+            a = b[2] % (total + 1)
+            c = b[3] % (total - a + 1)
+            arrivals = [a, c, total - a - c]
+        else:
+            # Also vary horizon and distance from the boundary independently.
+            arrivals = [x % (cap + 1) for x in b[3:5 + b[2] % 7]]
+        case = [cap, seed, arrivals]
+        if case not in cases and case not in world['cases']:
+            cases.append(case)
+        if len(cases) == 8:
+            break
+    require(len(cases) == 8, 'HOLDOUT_SIZE')
+    return cases, dict(mode='protected' if protected else 'local-test', count=len(cases),
+                       commitment=derive('commit/' + h(cases)).hex())
+
+
+def replay(world, config, *, protected=False, scope=''):
+    """Return reference evidence and *required* kernel checks for native().
+
+    The latter are private ephemeral input. Only publish evidence after native
+    succeeds. Bind actual declarations to the tested formula by definitional
+    equality, including the precise legal condition and strategy order.
+    """
+    require(set(world) == {'reference', 'namespace', 'cases'} and
+            re.fullmatch(lean_deps.MODULE, world['namespace']), 'PROBE_WORLD')
+    ns, cases = world['namespace'], world['cases']
+    require(isinstance(cases, list) and 2 <= len(cases) <= 32 and
+            len(set(map(h, cases))) == len(cases), 'PROBE_GRID')
+    require({'goal', 'target'} <= set(config) <= {'goal', 'target', 'margin', 'strategies'}
+            and re.fullmatch(lean_deps.MODULE, config['target']) and
+            config['target'].startswith(ns + '.'), 'PROBE_CONFIG')
+    n, margin = config.get('strategies', 1), config.get('margin')
+    require(type(n) is int and n in (1, 2) and ('margin' not in config or
+            type(margin) is int and 1 <= margin <= 1024), 'PROBE_PARAMETER')
+    goal, target = config['goal'], config['target']
+    hidden, commitment = _holdout(world, protected, scope)
+    bind = '(cap seed : Nat) (xs : List Nat)'
+    args = 'cap seed xs'
+    policy = 'false' if n == 1 else '(a.val == 1)'
+    quantifier = '' if n == 1 else '∃ a : Fin 2, '
+    name = 'good' if margin is None else 'goodWithin'
+    prop = name if margin is None else f'{name} {margin}'
+    metric = ('ys.foldl max 0 = min cap (seed + xs.sum)' if margin is None else
+              'min cap (seed + xs.sum) ≤ ys.foldl max 0 + m')
+    metric_args = 'cap seed' if margin is None else 'm cap seed'
+    checks = [
+        f'example : {ns}.{name} = (fun ({metric_args} : Nat) (xs ys : List Nat) => {metric}) := rfl',
+        f'example : {ns}.legal = (fun {bind} => 0 < cap ∧ seed ≤ cap ∧ xs ≠ []) := rfl',
+        f'example : {ns}.admissible = (∃ {bind}, {ns}.legal {args}) := rfl',
+        f'example : {target} = ({quantifier}∀ {bind}, {ns}.legal {args} → '
+        f'{ns}.{prop} {args} ({ns}.trace {args} {policy})) := rfl',
+        f'example : {ns}.failure = (¬ {target}) := rfl'
+    ]
+
+    def run(point, m, *, removed=False):
+        cap, seed, xs = _queue_case(point)
+        require(0 < cap and (removed or seed <= cap) and len(xs) >= 2, 'PROBE_LEGAL')
+        inputs = f'{cap} {seed} {xs}'
+        checks.append(f'example : {"¬ " if removed else ""}{ns}.legal {inputs} := '
+                      f'by unfold {ns}.legal; decide')
+        paths, outcomes = [], []
+        for alt in (False, True):
+            path = reference(world, point, alt)
+            if not removed:
+                require(all(s <= t <= min(cap, s+x) for s, x, t in zip(path, xs, path[1:])),
+                        'PROBE_ILLEGAL_ACTION')
+            trace = f'{ns}.trace {inputs} {str(alt).lower()}'
+            checks.append(f'example : {trace} = {path} := by decide')
+            bound = min(cap, seed + sum(xs))
+            ok = max(path) == bound if m is None else bound <= max(path) + m
+            constant = '' if m is None else f' {m}'
+            checks.append(f'example : {"" if ok else "¬ "}{ns}.{name}{constant} {inputs} ({trace}) := '
+                          f'by unfold {ns}.{name}; decide')
+            paths.append(path)
+            outcomes.append(ok)
+        first = next((i for i, pair in enumerate(zip(*paths)) if pair[0] != pair[1]), None)
+        return dict(case=point, original=paths[0], alternative=paths[1], first=first, holds=outcomes)
+
+    def evaluate(m):
+        data = [run(p, m) for p in cases + hidden]
+        public = data[:len(cases)]
+        rows = [(a, r['case'], True, r['holds'][a]) for r in data for a in range(n)]
+        grid = finite_probe(rows[:len(cases)*n], goal, strategies=n)
+        all_rows = finite_probe(rows, goal, strategies=n)
+        if grid['status'] == 'pass' and all_rows['status'] != 'pass':
+            grid['status'] = 'holdout-failed'
+        excluded = {e['policy'] for e in all_rows['counterexamples']} if goal == 'PROVE' else set()
+        coverage = sorted(h(r['case']) for r in public if r['first'] is not None and
+                          r['holds'][0] != r['holds'][1] and any(
+                              a not in excluded and r['holds'][a] == (goal == 'PROVE')
+                              for a in range(n)))
+        return dict(grid, coverage=coverage, intervention=public)
+
+    result = evaluate(margin)
+    cap, seed, xs = cases[0]
+    checks.append(f'example : {ns}.admissible := by exact ⟨{cap}, {seed}, {xs}, '
+                  f'by unfold {ns}.legal; decide⟩')
+    extremes = [s + sum(x) - c for c, s, x in cases]
+    distinct = {max(r['original']): h(r['case']) for r in result['intervention']}
+    result.update(witnesses=list(distinct.values())[:2], strategy_count=n)
+    if result['status'] == 'pass':
+        if not (min(extremes) < 0 < max(extremes) and 0 in extremes and len(distinct) >= 2):
+            result['status'] = 'degenerate'
+        elif not result['coverage']:
+            result['status'] = 'no-intervention'
+
+    # The mechanism itself clips at capacity. Compare both sides under
+    # identical arrivals, retaining this documented kink. Candidates cannot
+    # name an author-selected constant as a protocol boundary.
+    phase = [run([k, 0, [1, 3]], margin) for k in (3, 4, 5)]
+    peaks = [max(r['original'] + r['alternative']) for r in phase]
+    require(peaks == [3, 4, 4], 'PROBE_CAPACITY_BOUNDARY')
+    tests = []
+    if margin is not None:
+        relative = (margin + 19) // 20  # 5% rounded up to a minimal unit
+        for delta in sorted({-1, 1, -relative, relative}):
+            varied = evaluate(margin + delta)
+            stable = (varied['status'] == 'pass' and
+                      set(varied['coverage']).issuperset(result['coverage']))
+            tests.append(dict(delta=delta, stable=stable))
+            if result['status'] == 'pass' and not stable:
+                result['status'] = 'fragile-constant'
+
+    ablation = None
+    if n == 1 and margin is None and goal == 'PROVE':
+        witness = run([2, 3, [1, 1]], margin, removed=True)
+        require(not witness['holds'][0], 'PROBE_ABLATION')
+        checks.append('example : 0 < (2 : Nat) ∧ [1, 1] ≠ ([] : List Nat) := by decide')
+        derived = f'∀ {bind}, {ns}.good {args} ({ns}.trace {args} false) → seed ≤ cap'
+        checks.append(f'''example : {derived} := by
+  intro cap seed xs h
+  have lower (zs : List Nat) (q : Nat) : q ≤ zs.foldl max q := by
+    induction zs generalizing q with
+    | nil => exact Nat.le_refl _
+    | cons v tail ih =>
+      change q ≤ tail.foldl max (max q v)
+      exact Nat.le_trans (Nat.le_max_left q v) (ih (max q v))
+  have starts : ∃ tail : List Nat, {ns}.trace cap seed xs false = seed :: tail := by
+    cases xs <;> exact ⟨_, rfl⟩
+  obtain ⟨tail, start⟩ := starts
+  rw [start] at h
+  unfold {ns}.good at h
+  change tail.foldl max (max 0 seed) = min cap (seed + xs.sum) at h
+  have bound := lower tail (max 0 seed)
+  rw [h] at bound
+  exact Nat.le_trans (Nat.le_max_right 0 seed) (Nat.le_trans bound (Nat.min_le_left _ _))''')
+        ablation = dict(premise='seed ≤ cap', derived=derived,
+                        case=witness['case'], trace=witness['original'])
+    result.update(holdout=commitment, risks=[], ablation=ablation,
+                  perturbations=dict(author=tests, capacity_peaks=peaks))
+    return result, '\n'.join(dict.fromkeys(checks)) + '\n'
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('model', type=Path, help='trusted Lean draft')
-    parser.add_argument('--card', type=Path, help='formation card, omit for static checks only')
-    parser.add_argument('--edition', type=Path, help='select the locked environment from a draft edition')
-    parser.add_argument('--require-lean', action='store_true')
+    parser.add_argument('model', type=Path)
+    parser.add_argument('--target', help='fully qualified closed Prop to inspect')
+    parser.add_argument('--goal', choices=['PROVE', 'REFUTE'], default='PROVE')
+    parser.add_argument('--edition', type=Path, help='dependency selection from the controller lock')
     args = parser.parse_args()
-    source = args.model.read_text()
-    if not args.card:
-        if args.require_lean:
-            parser.error('--require-lean requires --card')
-        print(json.dumps(static_checks(source), ensure_ascii=False, indent=2))
-        return 0
     edition = load(args.edition) if args.edition else {}
     env = lean_deps.environment(edition.get('lean_profile'), edition.get('lean_imports'))
-    card = load(args.card)
-    report = run(source, card['probes'], env=env, require_lean=args.require_lean,
-                 projection=card.get('mechanism', {}).get('slice'))
+    source = args.model.read_text()
+    if not args.target:
+        print(json.dumps(dict(status='syntax-only', warnings=static_checks(source, env))))
+        return 0
+    report = native(source, args.target, env=env, goal=args.goal)
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    return int(report['status'] not in ('pass', 'static-only'))
+    return int(report['status'] != 'pass')
 
 
 if __name__ == '__main__':

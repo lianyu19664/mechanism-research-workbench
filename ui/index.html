@@ -226,8 +226,8 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
 .idle>aside.stack,.idle #ledgerPanel,.idle .graphTools,.idle #modes,.idle .mapBar,.idle #map{display:none}
 .idle #tabs{flex-wrap:wrap;justify-content:flex-start}
 #emptyCatalog{padding:clamp(22px,4vw,56px) 18px;text-align:center;background:radial-gradient(ellipse at 50% 0%,#133137,transparent 72%)}
-#emptyCatalog h3{font-size:clamp(20px,2vw,26px);color:var(--cyan)}
-#emptyCatalog p{max-width:35em;margin:8px auto 14px}
+#emptyCatalog h3{font-size:clamp(20px,2vw,26px);color:var(--cyan);text-wrap:balance}
+#emptyCatalog p{max-width:35em;margin:8px auto 14px;text-wrap:balance}
 #emptyCatalog a{display:inline-block;padding:7px 12px;border:1px solid #355268;border-radius:7px;background:#152332}
 #emptyCatalog small{display:block;margin-top:14px}
 </style></head>
@@ -242,9 +242,9 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
   </nav>
  </div>
  <div id="emptyCatalog" role="status" hidden>
-  <h3>目录已就绪，等待人类立项</h3>
-  <p>当前没有活跃命题。新课题通过两级预筛并由研究者签收后，将在这里显示。</p>
-  <a id="formationGuide" target="_blank" rel="noopener">查看立项与签收流程 ↗</a>
+  <h3>多 Agent 自主研究目录已就绪</h3>
+  <p>当前没有活跃命题。三个 Agent 分别负责研究建模、提出命题和敌对核验。系统在受保护环境中重算证据，自动收录通过筛选的命题。</p>
+  <a id="formationGuide" target="_blank" rel="noopener">查看命题形成与准入流程 ↗</a>
   <small id="emptyBaseline" class="mono"></small>
  </div>
  <div class="graphTools">
@@ -983,19 +983,21 @@ function archiveBar(){
  msg.textContent=state+' · 运行 '+shown('runs')+' · 简报 '+shown('digests')+' · 验收 '+shown('controls')
  el('certifiedTotals').textContent='历史核销 '+fmt(c.certified)+' · 当前有效 '+fmt(c.proofs)+'（准入 '+fmt(c.admitted)+'、证明 '+fmt(c.proved)+'、证伪 '+fmt(c.refuted)+'、重放 '+fmt(c.replayed)+'） · 撤回 '+fmt(c.withdrawn)
 }
-const assessmentLabels={KEEP:'有独立决策价值',MERGE:'合并为引理',REDESIGN:'需补机制',DROP:'停止扩展'}
+const assessmentLabels={KEEP:'通过机器筛选',MERGE:'合并为引理',REDESIGN:'需补机制',DROP:'停止扩展'}
 function indexAssessments(){
  const assessments=model.assessments=new Map()
+ const catalog=new Map(data.catalog.map(c=>[c.id,c]))
  const fields=['grade','group','reason','question']
  for(const row of Array.isArray(data.assessments)?data.assessments:[]){
-  const n=model.byId.get(row?.claim)
-  if(!n||!/^([a-f0-9]{64})$/.test(n.spec_digest)||row.spec_digest!==n.spec_digest)continue
+  const n=model.byId.get(row?.claim),claim=catalog.get(row?.claim)
+  if(!n||!claim?.live||claim.root!==n.root||claim.spec_digest!==n.spec_digest||
+    !/^[a-f0-9]{64}$/.test(claim.formation_digest)||!/^[a-f0-9]{64}$/.test(n.spec_digest)||row.spec_digest!==n.spec_digest)continue
   // Identical repeats are harmless. A conflicting assessment cannot select a result.
   const prior=assessments.get(n.id)
   const valid=Object.hasOwn(assessmentLabels,row.grade)&&typeof row.reason==='string'&&row.reason.trim()&&
    fields.every(k=>row[k]==null||typeof row[k]==='string')&&
    (prior===undefined||prior&&fields.every(k=>prior[k]===row[k]))
-  assessments.set(n.id,valid?row:null)
+  assessments.set(n.id,valid?{...row,formation:claim.formation_digest}:null)
  }
  const proofs=new Map(),gone=new Set((data.withdrawn||[]).map(r=>r.id))
  for(const r of data.proofs)proofs.set(r.id,proofs.has(r.id)?null:r)
@@ -1042,10 +1044,11 @@ function assessment(n,r){
  const q=model.assessments.get(n.id)
  if(!q||r&&(r.active!==1||r.claim!==n.id||r.spec_digest!==n.spec_digest))return ''
  return '<section id="assessment" data-grade="'+q.grade+'" aria-labelledby="assessmentTitle">'+
-  '<h4 id="assessmentTitle">决策价值评估</h4><strong>'+assessmentLabels[q.grade]+'</strong>'+
+  '<h4 id="assessmentTitle">命题形成依据</h4><strong>'+assessmentLabels[q.grade]+'</strong>'+
   (q.group?'<small class="group">'+esc(q.group)+'</small>':'')+
   '<p class="reason">'+esc(q.reason)+'</p>'+(q.question?'<p class="question">'+esc(q.question)+'</p>':'')+
-  '<small>评估用于研究取舍，不改变核销状态。</small></section>'
+  '<details><summary>形成证据摘要</summary><code>'+esc(q.formation)+'</code></details>'+
+  '<small>机器筛选决定选题。证明和反例需另行核销。</small></section>'
 }
 function strategicCards(snapshot){
  const index=(rows,key='id')=>{

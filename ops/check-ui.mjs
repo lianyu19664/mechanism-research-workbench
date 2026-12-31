@@ -520,7 +520,7 @@ async function inspectAssessments(d){
  const one=(s,e=document)=>e.querySelector(s),all=(s,e=document)=>Array.from(e.querySelectorAll(s))
  const text=e=>e?.textContent??''
  const check=(ok,where)=>{if(!ok)throw new Error('Assessment mismatch '+where)}
- const names={KEEP:'有独立决策价值',MERGE:'合并为引理',REDESIGN:'需补机制',DROP:'停止扩展'}
+ const names={KEEP:'通过机器筛选',MERGE:'合并为引理',REDESIGN:'需补机制',DROP:'停止扩展'}
  const rows=Array.isArray(d.assessments)?d.assessments:[],panel=one('#decisionPanel')
  if(!panel&&!rows.length)return {assessed:0,shortlist:0,detailChecks:0}
  check(panel,'panel')
@@ -536,7 +536,11 @@ async function inspectAssessments(d){
   const q=exact[0]
   const ok=q&&/^[a-f0-9]{64}$/.test(n.spec_digest)&&Object.hasOwn(names,q.grade)&&typeof q.reason==='string'&&q.reason.trim()&&
    exact.every(a=>['grade','question','reason','group'].every(k=>a[k]===q[k]&&(a[k]==null||typeof a[k]==='string')))
-  if(ok)valid.set(n.id,q)
+  if(ok){
+   const pins=d.catalog.filter(c=>c.live&&c.id===n.id&&c.root===n.root&&c.spec_digest===q.spec_digest)
+   check(pins.length===1&&/^[a-f0-9]{64}$/.test(pins[0].formation_digest),'formation binding '+n.id)
+   valid.set(n.id,{...q,formation:pins[0].formation_digest})
+  }
   const key=ok?q.grade:candidates.length?'stale':'missing'
   if(!samples.has(key))samples.set(key,n)
   if(!ok||q.grade!=='KEEP'||!['PROVED','REFUTED'].includes(n.stage))continue
@@ -567,8 +571,13 @@ async function inspectAssessments(d){
   }
   const q=valid.get(n.id),boxes=all('#node #assessment'),e=boxes[0]
   check(location.hash===hash&&boxes.length===Number(!!q),'detail count '+n.id)
-  if(q)check(e.dataset.grade===q.grade&&text(one('strong',e))===names[q.grade]&&text(one('.reason',e))===q.reason&&
-   text(one('.question',e))===(q.question??'')&&text(one('.group',e))===(q.group??'')&&e.scrollWidth<=e.clientWidth+1,'detail '+n.id)
+  if(q){
+   const details=one('details',e)
+   check(text(one('#assessmentTitle',e))==='命题形成依据'&&text(one('details code',e))===q.formation,'formation digest '+n.id)
+   details.open=true
+   check(e.dataset.grade===q.grade&&text(one('strong',e))===names[q.grade]&&text(one('.reason',e))===q.reason&&
+    text(one('.question',e))===(q.question??'')&&text(one('.group',e))===(q.group??'')&&e.scrollWidth<=e.clientWidth+1,'detail '+n.id)
+  }
   if(['PROVED','REFUTED'].includes(n.stage))check(text(one('#nodebadge'))===(n.stage==='PROVED'?'已证明':'已证伪'),'formal status '+n.id)
  }
  return {assessed:valid.size,shortlist:cards.length,detailChecks:samples.size}
@@ -580,8 +589,10 @@ function inspectWidth(expected,baseline){
  const idle=document.querySelector('#emptyCatalog'),shown=e=>!!e?.getClientRects().length
  if(!expected){
   const link=document.querySelector('#formationGuide'),tabs=document.querySelector('#tabs')
-  if(!shown(idle)||!idle.textContent.includes('等待人类立项')||!idle.textContent.includes('没有活跃命题')||
-    !idle.textContent.includes(baseline.slice(0,10))||!shown(link)||!link.href.endsWith('/blob/'+baseline+'/ops/FORMATION.md')||
+  if(!shown(idle)||idle.querySelector('h3')?.textContent!=='多 Agent 自主研究目录已就绪'||
+    !['没有活跃命题','研究建模','提出命题','敌对核验','受保护环境中重算证据'].every(k=>idle.textContent.includes(k))||
+    !idle.textContent.includes(baseline.slice(0,10))||!shown(link)||!link.relList.contains('noopener')||
+    link.href!=='https://github.com/lianyu19664/mechanism-research-workbench/blob/'+baseline+'/ops/FORMATION.md'||
     !document.querySelector('#live').textContent.includes('已就绪')||idle.scrollWidth>idle.clientWidth+1||tabs.scrollWidth>tabs.clientWidth+1||
     [map,document.querySelector('#findClaim'),document.querySelector('#detailPanel')].some(shown))
    throw new Error('Empty catalog readiness or layout mismatch')

@@ -1,121 +1,41 @@
-"""Screen a batch before catalog generation. Run directly to print the one-minute cards."""
+"""Build a research round in a separate workspace. Only the controller emits a catalog."""
 import argparse
-import ast
 import json
 import os
 import re
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
 
-CONTROL = Path(__file__).resolve().parents[1] / "control"
+ROOT = Path(__file__).resolve().parents[1]
+CONTROL = ROOT / 'control'
 sys.path.insert(0, str(CONTROL))
+from common import canon, decode, h, load, registry, remote, require, save
 import lean_deps
-from common import h, load, require
 if __package__:
-    from . import approval, probes
+    from . import probes
 else:
-    import approval, probes
+    import probes
 
-DIMENSIONS = ("objects", "rule", "control", "information", "resources", "time", "comparison", "endpoint")
-PER_ROOT = 2
-PER_ROUND = 2
-ORACLE = re.compile(
-    r"胜率|错误率|错判率|误判率|正确率|预测准确率|信号命中率|外生预言机|"
-    r"\b(?:win|hit|error|success|misclassification)[ _-]?rate\b|\bpredict(?:ion|ive) accuracy\b", re.I)
-IDENTIFIER = r"[A-Za-z_][\w']*(?:\.[A-Za-z_][\w']*)*"
-
-
-def prose(record, *keys):
-    for k in keys:
-        s = record.get(k)
-        require(isinstance(s, str) and len(s.strip()) >= 4 and
-                not re.match(r"(?i)^(?:TODO|TBD|unknown|待填|待补|未填写|占位|<)", s.strip()),
-                "FORMATION_TEXT_" + k)
+ID = r'[A-Z][A-Z0-9_-]{1,47}'
+SHA = r'[0-9a-f]{40}'
+HASH = r'[0-9a-f]{64}'
+PER_ROOT = PER_ROUND = 2
+ROLES = ('model', 'candidates', 'adversary')
+RESEARCH = Path('ops/research')
 
 
-def triage(card, edition, model):
-    """A disclaimer, an impressive score or extra witnesses cannot override these vetoes."""
-    kind = card["kind"]
-    if kind == "EMPIRICAL":
-        return "EMPIRICAL"
-    if kind == "TOY":
-        return "DROP"
-    require(kind == "STRUCTURAL", "FORMATION_KIND")
-    rule = card["mechanism"]
-    premise_text = " ".join([edition["question"], card["intent"]["operational"],
-                             *edition["domain"]["external"], *edition["domain"]["scope_conditions"]])
-    # Also catch the Boolean oracle prototype even if its author renamed the rule.
-    p1 = re.search(r"\.filter\s*\(fun\b[^)]*!=\s*decide\s*\(\s*0\s*<", model)
-    if (rule.get("external_oracle") is not False or rule.get("generic_after_replacement") is not False
-            or rule.get("source") not in {"PAYOFF", "CONSTRAINT"} or ORACLE.search(premise_text) or p1):
-        return "MERGE"
-    if rule.get("assumes_result") is not False:
-        return "DROP"
-    return "STRUCTURAL"
+def prose(obj, *keys):
+    for key in keys:
+        text = obj.get(key)
+        require(isinstance(text, str) and 4 <= len(text.strip()) <= 2000
+                and not re.match(r'(?i)^(TODO|TBD|unknown|待填|待补|未填写|占位|<)', text.strip()),
+                'FORMATION_TEXT_' + key)
 
 
 def target(ed):
-    return ed["domain"]["name"] + "." + ed["target"]
-
-
-def check_dependency(text, rule, cfg, domain):
-    """A cheap check for disconnected declarations. Elaboration remains a separate step."""
-    matches = list(re.finditer(
-        rf"(?m)^\s*(?:(?:private|protected|noncomputable)\s+)*"
-        rf"(?:def|abbrev|structure|inductive|theorem|lemma)\s+({IDENTIFIER})", text))
-    local = lambda name: name.split(".")[-1]
-    chunks = {}
-    for i, match in enumerate(matches):
-        end = matches[i+1].start() if i+1 < len(matches) else len(text)
-        chunks[match[1]] = text[match.end():end]
-    projection = rule.get("slice")
-    require(isinstance(projection, dict) and set(projection) == {"rule", "claim", "inputs"},
-            "FORMATION_SLICE")
-    for name in (cfg["target"], cfg["premise"], rule["lean"], projection["rule"], projection["claim"]):
-        require(re.fullmatch(IDENTIFIER, name) and (name in chunks or
-                (name.startswith(domain["name"] + ".") and local(name) in chunks)),
-                "FORMATION_DECLARATION")
-    edges = {local(k): {local(n) for n in re.findall(IDENTIFIER, body)} for k, body in chunks.items()}
-    def reachable(name):
-        stack, seen = [local(name)], set()
-        while stack:
-            node = stack.pop()
-            if node not in seen:
-                seen.add(node)
-                stack.extend(edges.get(node, set()) - seen)
-        return seen
-
-    target_refs = reachable(cfg["target"])
-    require(local(rule["lean"]) in target_refs, "FORMATION_DISCONNECTED_RULE")
-    require(local(projection["claim"]) in target_refs and
-            local(rule["lean"]) in reachable(projection["rule"]), "FORMATION_DISCONNECTED_SLICE")
-
-
-def check_impacts(card, ed):
-    """One checked impact per external assumption or unmapped scope item."""
-    impacts = card.get("assumption_impacts")
-    links = ed["assumption_links"]
-    expected = {}
-    for group, prefix in (("external", "E"), ("scope_conditions", "S")):
-        for i, statement in enumerate(ed["domain"][group], 1):
-            key = f"{prefix}{i}"
-            require(key in links, "FORMATION_ASSUMPTION_BINDING")
-            if prefix == "E" or not links[key]["lean"]:
-                expected[key] = statement
-    require(isinstance(impacts, dict) and set(impacts) == set(expected), "FORMATION_IMPACTS")
-    seen = set()
-    for key, statement in expected.items():
-        item = impacts[key]
-        require(isinstance(item, dict) and
-                set(item) == {"statement", "affected", "if_false", "check", "evidence_point"}
-                and item["statement"] == statement, "FORMATION_IMPACT_STATEMENT " + key)
-        fields = ("affected", "if_false", "check")
-        prose(item, *fields)
-        content = tuple(item[n].strip() for n in fields)
-        require(len(set(content) | {statement.strip()}) == 4 and content not in seen,
-                "FORMATION_IMPACT_PLACEHOLDER " + key)
-        seen.add(content)
+    return ed['domain']['name'] + '.' + ed['target']
 
 
 def check_edge(card, ed, editions, obligations, plan):
@@ -148,252 +68,518 @@ def check_edge(card, ed, editions, obligations, plan):
             forms[edge["kind"]], "FORMATION_BRIDGE")
 
 
-def check_alignment(card, ed, model, obligations, env):
-    intent, dimensions = card["intent"], card["dimensions"]
-    prose(intent, "original", "operational", "formal")
-    require(len(set(intent[k] for k in ("original", "operational", "formal"))) == 3
-            and intent["formal"] == ed["question"], "FORMATION_INTENT")
-    prose(dimensions, *DIMENSIONS)
-    require(type(card["round"]) is int and card["round"] > 0, "FORMATION_ROUND")
-    prose(card, "scope", "changes", "author")
-    approval.impact(card)
-    check_impacts(card, ed)
-    domain, goal = ed["domain"], ed["goal"]
-    require(goal in ("PROVE", "REFUTE"), "FORMATION_GOAL")
-    g, other = ("Task.prove", "Task.refute") if goal == "PROVE" else ("Task.refute", "Task.prove")
-    expected = target(ed) if goal == "PROVE" else "¬ " + target(ed)
-    require(obligations["final"].get(g) == expected and other not in obligations["final"]
-            and not {g, other}.intersection(obligations["admit"]), "FORMATION_TARGET")
-    rule = card["mechanism"]
-    prose(rule, "mapping", "action_source")
-    require(rule["anchor"] in domain["anchors"], "FORMATION_SOURCE")
-    contract, blind = card["contract"], card["blind"]
-    actions = contract["legal_actions"]
-    require(isinstance(actions, list) and len(actions) >= 2 and all(
-        isinstance(s, str) and s.strip() for s in actions) and len(set(actions)) == len(actions)
-            and sorted(actions) == sorted(domain.get("legal_actions", [])),
-        "FORMATION_LEGAL_ACTIONS")
-    require(contract["endpoint"] == domain["endpoint"] and contract["quantifiers"] == domain["quantifiers"]
-            and contract["units"] == domain["units"], "FORMATION_SCOPE_DRIFT")
-    polarity = contract["polarity"]
-    require(polarity in ("DIRECT", "NEGATED") and
-            contract["answer"] == ("YES" if (goal == "PROVE") == (polarity == "DIRECT") else "NO"),
-            "FORMATION_POLARITY")
-    require(blind["target"] == target(ed) and blind["unresolved"] == []
-            and all(blind[k] == contract[k] for k in ("polarity", "endpoint", "quantifiers", "units"))
-            and sorted(blind["actions"]) == sorted(actions), "FORMATION_BLIND_DRIFT")
-    prose(blind, "translation", "differences", "reader")
-    audit = card["definitions"]
-    prose(audit, "reader", "lookup", "custom_reason", "premises_review", "edge_case")
-    require(card["author"] != blind["reader"] and card["author"] != audit["reader"],
-            "FORMATION_INDEPENDENT_CONTEXT")
-    require(audit["conclusion_assumed"] is False, "FORMATION_ASSUMED_RESULT")
-    require("Mathlib" in audit["lookup"] and audit["reuse"] in ("CORE", "MATHLIB", "BATTERIES")
-            and (audit["reuse"] == "CORE" or any(
-                m.startswith(audit["reuse"].title() + ".") for m in env["imports"])),
-            "FORMATION_LIBRARY")
-    cfg = card["probes"]
-    require(cfg["target"] == target(ed) and cfg.get("goal", "PROVE") == goal
-            and rule["lean"] in cfg.get("inspect", [])
-            and cfg["premise"] == ed.get("entry", domain["name"] + ".admissible")
-            and cfg["premise"] != cfg["target"], "FORMATION_PROBE_TARGET")
-    check_dependency(model, rule, cfg, domain)
-    finite = cfg["finite"]
-    require(rule["lean"] not in (cfg["target"], cfg["premise"]) and
-            finite["drop"] == rule["relation"] and finite["replace"] == rule["output"] and
-            finite["replace"] in finite["domains"], "FORMATION_REPLACEMENT")
-    relation = finite["assumptions"][finite["drop"]]
-    require(ast.dump(ast.parse(relation, mode="eval")) != ast.dump(ast.parse(finite["claim"], mode="eval")),
-            "FORMATION_CIRCULAR_PROBE")
-    score = card["score"]
-    require(isinstance(score, list) and len(score) == 5 and
-            all(type(n) is int and 0 <= n <= 2 for n in score), "FORMATION_SCORE")
-
-
-def screen(control, cards, editions, *, require_lean=False, show_lean=False):
-    require(set(cards) == set(editions), "FORMATION_CARD_SET")
-    if not cards:
-        return []
-    sources = {s["id"]: s for s in load(control / "sources.json")}
-    obligations = load(control / "obligations.json")
-    rows, roots, intentions = [], {}, {}
-    for key, card in sorted(cards.items()):
-        require(key in editions and key == card["id"] == editions[key]["id"], "FORMATION_ORPHAN")
-        ed = editions[key]
-        family = ed.get("family", key.split("-")[0])
-        model = (control / "models" / (ed.get("model", family) + ".lean")).read_text()
-        plain = probes._strip(model)
-        row = {"id": key, "status": triage(card, ed, plain)}
-        rows.append(row)
-        if row["status"] != "STRUCTURAL":
-            continue
-        env = lean_deps.environment(ed.get("lean_profile"), ed.get("lean_imports"))
-        lean_deps.model_imports(model, env)
-        ob = obligations[key]
-        plan_path = control / "plans" / (key + ".json")
-        plan = load(plan_path) if plan_path.is_file() else None
-        check_edge(card, ed, editions, ob, plan)
-        check_alignment(card, ed, plain, ob, env)
-        ancestor = ed
-        while ancestor.get("parent"):
-            ancestor = editions[ancestor["parent"]]
-        root = ancestor.get("root", "ROOT-" + ancestor.get("family", ancestor["id"].split("-")[0]))
-        original = " ".join(card["intent"]["original"].split())
-        require(roots.setdefault(root, original) == original and
-                intentions.setdefault(original, root) == root, "FORMATION_IDEA_DRIFT")
-        result = probes.run(model, card["probes"], env=env, require_lean=require_lean,
-                            projection=card["mechanism"]["slice"],
-                            statements=[*ob["admit"].values(), *ob["final"].values()])
-        if show_lean and "lean" in result:
-            print(key, result["lean"]["output"], file=sys.stderr)
-        row.update(probe=result["status"], warnings=result.get("warnings", []))
-        if result["status"] != "pass":
-            row["status"] = "MERGE" if result["status"] == "no-sensitivity" else "REDESIGN"
-            row["reason"] = result.get("reason", result.get("error", result["status"]))
-            continue
-        receipt = result.get("evidence")
-        require(receipt and receipt["finite"] == result["finite"] and
-                result["lean"]["status"] == "pass", "FORMATION_PROBE_ARTIFACT")
-        row["artifact"] = receipt
-        if h(card.get("evidence")) != h(receipt):
-            row.update(status="REDESIGN", reason="FORMATION_PROBE_ARTIFACT")
-            continue
-        evidence = receipt["finite"]
-        checked = {h(evidence[k]) for k in ("witness", "contrast", "original")}
-        for name, item in card["assumption_impacts"].items():
-            require(h(item["evidence_point"]) in checked, "FORMATION_IMPACT_POINT " + name)
-        require(evidence["witness"] != evidence["contrast"] and
-                {k for k, v in evidence["original"].items() if v != evidence["sensitivity"][k]}
-                == {card["mechanism"]["output"]}, "FORMATION_EVIDENCE")
-        score = card["score"]
-        digest = h([ed, model, ob, plan, env, [sources[a] for a in ed["domain"]["anchors"]], card])
-        row.update(score=score, root=root, round=card["round"], digest=digest,
-                   evidence={k: evidence[k] for k in ("witness", "contrast", "original", "sensitivity")},
-                   status="RANK" if min(score[:3]) > 0 and sum(score) >= 8 else "MERGE")
-    rank(rows)
-    bind_rounds(control, rows, cards)
-    return rows
+def dominates(a, b):
+    """Set inclusion, with strict improvement on at least one measured axis."""
+    if a['gap'] != b['gap']:
+        return False
+    pairs = [(set(a[k]), set(b[k])) for k in ('premises', 'risks')]
+    pairs.extend((set(b[k]), set(a[k])) for k in ('coverage', 'contributions'))
+    return all(x <= y for x, y in pairs) and any(x < y for x, y in pairs)
 
 
 def rank(rows):
-    order = lambda r: (-sum(r["score"]), *(-r["score"][i] for i in (0, 2, 1)), r["id"])
-    groups = defaultdict(list)
-    rounds = defaultdict(list)
-    for r in rows:
-        if r["status"] == "RANK":
-            groups[r["root"], r["round"]].append(r)
-    for batch in groups.values():
-        for i, row in enumerate(sorted(batch, key=order), 1):
-            row.update(rank=i, status="MERGE")
-            if i <= PER_ROOT:
-                rounds[row["round"]].append(row)
-    for batch in rounds.values():
-        for i, row in enumerate(sorted(batch, key=order), 1):
-            row.update(global_rank=i, status="REVIEW" if i <= PER_ROUND else "MERGE")
+    """Only comparable, successful research candidates compete. Ties are reproducible."""
+    eligible = [r for r in rows if r['status'] == 'ELIGIBLE']
+    roots = defaultdict(int)
+    selected, seen = [], set()
+    for row in sorted(eligible, key=lambda r: r['id']):
+        if any(dominates(other, row) for other in eligible):
+            row['status'] = 'DOMINATED'
+        elif row['semantic'] in seen:
+            row['status'] = 'DUPLICATE'
+        elif roots[row['root']] >= PER_ROOT or len(selected) >= PER_ROUND:
+            row['status'] = 'QUOTA'
+        else:
+            seen.add(row['semantic'])
+            roots[row['root']] += 1
+            selected.append(row['id'])
+            row['status'] = 'SELECTED'
+    return selected
 
 
-def bind_rounds(control, rows, cards):
-    """Rounds are shared by all roots. Only verified human signatures close a round."""
-    batches = defaultdict(list)
-    for row in rows:
-        if row["status"] == "REVIEW":
-            batches[row["round"]].append(row)
+def history(control):
+    folder = control.parent / RESEARCH / 'rounds'
+    require(not folder.is_symlink(), 'ROUND_PATH')
+    files = list(folder.glob('*'))
+    require({p.name for p in files} == {f'{n+1}.json' for n in range(len(files))}
+            and all(p.is_file() and not p.is_symlink() for p in files), 'ROUND_SEQUENCE')
     previous = None
-    for sequence, (number, group) in enumerate(sorted(batches.items()), 1):
-        prefix = []
-        require(number == sequence and (number == 1 or previous), "FORMATION_NO_PREVIOUS_ROUND")
-        for row in sorted(group, key=lambda r: r["global_rank"]):
-            card = cards[row["id"]]
-            require(card.get("previous_round") == previous, "FORMATION_ROUND_CHANGED")
-            prefix.append([row["id"], row["root"], row["rank"], row["digest"]])
-            row["digest"] = h([number, previous, prefix])
-            if (control.parent / "ops/research/approvals" / (row["id"] + ".json")).is_file():
-                row["approval"] = approval.verify(control, card, row)
-        previous = None
-        if all(r.get("approval") for r in group):
-            previous = h(sorted(r["digest"] for r in group))
-            for row in group:
-                row["round_digest"] = previous
+    for n in range(1, len(files) + 1):
+        batch = load(folder / f'{n}.json')
+        first = batch['freeze']
+        require(batch['schema'] == 'round/2' and batch['round'] == first['round'] == n
+                and batch['previous'] == first['previous'] == previous
+                and re.fullmatch(SHA, batch['baseline']) and batch['baseline'] == first['baseline']
+                and h(first) == batch['world_digest'] and batch['mode'] == 'protected'
+                and first['gap'] == gap_search(first['world'])
+                and set(batch['commits']) == set(ROLES)
+                and all(re.fullmatch(SHA, v) for v in batch['commits'].values()), 'ROUND_BINDING')
+        candidates = batch['candidates']
+        require(len({r['id'] for r in candidates}) == len(candidates), 'ROUND_DUPLICATE')
+        rows = [dict(r, status='ELIGIBLE') if r['status'] in
+                ('SELECTED', 'DOMINATED', 'QUOTA', 'DUPLICATE') else dict(r) for r in candidates]
+        require(rank(rows) == batch['selected'] and rows == candidates, 'ROUND_SELECTION')
+        yield batch
+        previous = h(batch)
 
 
-def minute_card(row, card):
-    require(row["status"] == "REVIEW", "FORMATION_QUOTA")
-    point = lambda k: json.dumps(row["evidence"][k], ensure_ascii=False, sort_keys=True)
-    return "\n".join([
-        f'## {row["id"]} · 第 {row["round"]} 轮全局第 {row["global_rank"]} 名 · '
-        f'{row["root"]} 第 {row["rank"]} 名',
-        "原意　" + card["intent"]["original"],
-        "目标　" + card["intent"]["formal"] + "　求解成功时原问答案 " + card["contract"]["answer"],
-        "盲译　" + card["blind"]["translation"],
-        "差异　" + card["blind"]["differences"] + "　" + card["changes"],
-        "范围　" + card["scope"],
-        "见证　" + point("witness") + " / " + point("contrast"),
-        "替换　" + point("original") + " → " + point("sensitivity"),
-        "系统　" + card["impact"]["system"],
-        "判断　" + card["impact"]["decision"],
-        "改变　" + card["impact"]["change"],
-        *(f'{k}　{item["statement"]}　{item["affected"]}　{item["if_false"]}　{item["check"]}　'
-          f'{json.dumps(item["evidence_point"], sort_keys=True)}'
-          for k, item in card["assumption_impacts"].items()),
-        f'预筛　{row["probe"]}　静态提示 {len(row["warnings"])} 项',
-        "待签收版本　" + row["digest"]])
+def research_digest(ed, model, ob, sources, card, plan):
+    env = lean_deps.environment(ed.get('lean_profile'), ed.get('lean_imports'))
+    return h([ed, h(model.encode()), ob, sources, card, plan, h(env)])
 
 
-def read_cards(control):
-    return {p.name.removesuffix(".formation.json"): load(p)
-            for p in (control.parent / "ops/research/cards").glob("*.formation.json")}
+def machine_record(batch, row):
+    evidence = row['evidence']
+    native, replay = evidence['native'], evidence['replay']
+    holdout = replay['holdout']
+    path = row['contribution']
+    require(h(evidence) == row['evidence_digest'], 'FORMATION_EVIDENCE')
+    first = batch['freeze']
+    inputs = [r['case'] for r in replay['intervention']]
+    config = first['world']['replay']
+    cutoff = len(config['cases'])
+    require(inputs[:cutoff] == config['cases'] and 1 <= len(inputs) - cutoff <= 2
+            and batch['adversary_digest'] == h(dict(batch=batch['commits']['candidates'], cases=inputs[cutoff:]))
+            and replay['feasible'] == sorted(map(h, inputs)) and len(set(replay['witnesses'])) == 2
+            and set(replay['witnesses']) <= set(replay['feasible']), 'FORMATION_WITNESSES')
+    for r in replay['intervention']:
+        a, b = (probes.reference(config, r['case'], alt) for alt in (False, True))
+        diff = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), None)
+        require(a == r['original'] and b == r['alternative'] and diff == r['first'], 'FORMATION_TRAJECTORY')
+    require(native['status'] == replay['status'] == 'pass' and native['heartbeats'] == 40000
+            and not native['risks'] and not replay['risks']
+            and native['search']['positive'] is False and native['search']['negative'] is False
+            and replay['strategy_exhaustive'] is True and len(replay['feasible']) >= 2
+            and replay['coverage'] and set(batch['freeze']['gap']['points']) <= set(replay['feasible'])
+            and all(p['stable'] for p in replay['perturbations']['author'])
+            and holdout['mode'] == 'protected' and holdout['count'] > 0
+            and re.fullmatch(HASH, holdout['commitment'])
+            and path in ('COVERAGE', 'DERIVATION') and path in row['contributions']
+            and (bool(row['coverage']) if path == 'COVERAGE' else bool(replay['ablation']['derived'])),
+            'FORMATION_EVIDENCE')
+    return dict(schema='formation/2', claim=row['id'], round=batch['round'], baseline=batch['baseline'],
+                world_digest=batch['world_digest'], input_digest=row['input_digest'],
+                evidence_digest=h(evidence), round_digest=h(batch), holdout_commitment=holdout['commitment'],
+                contribution=path)
 
 
 def validate_catalog(control, editions):
-    by_id = {e["id"]: e for e in editions}
-    cards = read_cards(control)
-    require(set(by_id) == set(cards), "FORMATION_CARD_SET")
-    approvals = {}
-    receipts = control.parent / "ops/research/approvals"
-    require({p.stem for p in receipts.glob("*.json")} <= set(by_id), "FORMATION_ORPHAN_APPROVAL")
-    values = {r["claim"]: r["grade"] for r in load(control / "value.json")}
-    for r in screen(control, cards, by_id, require_lean=True):
-        key = r["id"]
-        require(values.get(key) == "KEEP" and r["status"] == "REVIEW",
-                f'FORMATION_BLOCKED {key} {r["status"]} {r.get("reason", "")}')
-        require(r.get("approval"), "FORMATION_REVIEW " + key)
-        approvals[key] = r["approval"]
-    return approvals
+    """Rebind frozen artifacts without acquiring a secret or rerunning proof acceptance."""
+    root = control.parent / RESEARCH
+    cards = {p.name.removesuffix('.formation.json'): p for p in (root / 'cards').glob('*.formation.json')}
+    by_id = {e['id']: e for e in editions}
+    require(set(cards) == set(by_id), 'FORMATION_CARD_SET')
+    records = {}
+    sources = {s['id']: s for s in load(control / 'sources.json')}
+    obligations = load(control / 'obligations.json')
+    for batch in history(control):
+        for row in batch['candidates']:
+            if row['status'] != 'SELECTED':
+                continue
+            key = row['id']
+            require(key in cards and key not in records and re.fullmatch(ID, key), 'FORMATION_RECORD_SET')
+            ed, card = by_id[key], load(cards[key])
+            model_name = ed.get('model', ed.get('family', key.split('-')[0]))
+            require(re.fullmatch(ID + '|[A-Z]', model_name), 'MODEL_NAME')
+            model = (control / 'models' / (model_name + '.lean')).read_bytes().decode()
+            plan = control / 'plans' / (key + '.json')
+            refs = [sources[a] for a in ed['domain']['anchors']]
+            require(card['id'] == key and card['world_digest'] == batch['world_digest']
+                    and ed['domain'] == batch['freeze']['world']['domain'] and row['root'] == ed['root']
+                    and row['contribution'] == card['path'] and card['probes']['target'] == target(ed)
+                    and card['probes']['goal'] == ed['goal']
+                    and h(refs) == batch['freeze']['sources_digest']
+                    and research_digest(ed, model, obligations[key], refs, card,
+                                        load(plan) if plan.is_file() else None) == row['input_digest'],
+                    'FORMATION_INPUT_DRIFT')
+            records[key] = machine_record(batch, row)
+    require(set(records) == set(cards), 'FORMATION_RECORD_SET')
+    return records
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--require-lean", action="store_true")
-    parser.add_argument("--show-lean", action="store_true", help="display the Lean diagnostics from this run")
-    parser.add_argument("--emit-evidence", action="store_true",
-                        help="emit replayable probe artifacts keyed by candidate ID")
-    args = parser.parse_args()
-    cards = read_cards(CONTROL)
-    editions = {p.stem: load(p) for p in (CONTROL / "editions").glob("*.json")}
-    ci = os.environ.get("CI", "").lower() in ("1", "true")
-    rows = screen(CONTROL, cards, editions, require_lean=args.require_lean or ci or args.emit_evidence,
-                  show_lean=args.show_lean)
-    if args.emit_evidence:
-        result = {r["id"]: r["artifact"] for r in rows if "artifact" in r}
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        for row in rows:
-            if row["id"] not in result:
-                print(row["id"], row["status"], row.get("reason", ""), file=sys.stderr)
-        raise SystemExit(int(len(result) != len(cards)))
-    if not rows:
-        print("没有新增题卡，未执行预筛构建。")
+def verify_frozen(control, key, spec):
+    editions = [load(p) for p in sorted((control / 'editions').glob('*.json'))]
+    records = validate_catalog(control, editions)
+    require(key in records and h(records[key]) == spec.get('formation_digest'), 'FORMATION_DIGEST')
+
+
+def gap_search(world):
+    """Derive witnesses from the frozen executor, never from candidate outcomes."""
+    cfg, kind = world['replay'], world['gap']
+    require(kind in ('INDISTINGUISHABLE', 'THEORY', 'BEHAVIOR'), 'GAP_KIND')
+    cases = cfg['cases']
+    require(2 <= len(cases) <= 30 and len(set(map(h, cases))) == len(cases), 'GAP_CASES')
+    covered = set()
+    for item in world['known']:
+        require(set(item) == {'anchor', 'result', 'covered'} and
+                item['anchor'] in world['domain']['anchors'] and
+                set(item['covered']) <= set(map(h, cases)), 'KNOWLEDGE_ANCHOR')
+        prose(item, 'result')
+        covered.update(item['covered'])
+    groups, records = defaultdict(list), []
+    for case in cases:
+        row = probes.gap_point(cfg, case, world['domain']['legal_actions'])
+        groups[row['baseline']].append(row)
+        records.append(row)
+    if kind == 'INDISTINGUISHABLE':
+        points = [r for group in groups.values()
+                  if len({r['outcome'] for r in group}) > 1
+                  and not set.intersection(*(set(r['actions']) for r in group)) for r in group]
+    elif kind == 'THEORY':
+        require(world['known'], 'KNOWLEDGE_REQUIRED')
+        points = [r for r in records if r['point'] not in covered]
+    else:
+        points = [r for r in records if r['original'] != r['alternative']]
+    require(points, 'NO_INDEPENDENT_GAP')
+    return dict(kind=kind, points=sorted(r['point'] for r in points), witnesses=points,
+                covered=sorted(covered))
+
+
+def freeze_world(model, baseline, control=CONTROL):
+    """A content-addressed snapshot, created before the candidate path exists."""
+    world = decode(model['world.json'])
+    cfg, domain = world['replay'], world['domain']
+    keys = {'object', 'domain', 'assumption_links', 'baseline', 'known', 'gap', 'replay', 'sources'}
+    require(keys <= set(world) <= keys | {'lean_profile', 'lean_imports'}
+            and set(domain) == {'name', 'anchors', 'units', 'versions', 'scope', 'controls', 'roles',
+                                'quantifiers', 'observations', 'legal_actions', 'risk', 'endpoint',
+                                'scope_conditions', 'external'}
+            and world['baseline'] == 'no-admission' and domain['name'] == cfg['namespace']
+            and set(cfg) == {'cases', 'reference', 'namespace'}
+            and len(domain['endpoint']) == 6 and len(set(domain['legal_actions'])) == 2
+            and len(domain['legal_actions']) == 2 and domain['quantifiers'] and domain['units'],
+            'WORLD_SCOPE')
+    prose(world, 'object')
+    sources = world['sources']
+    ids = [s['id'] for s in sources]
+    require(ids and ids == domain['anchors'] and len(set(ids)) == len(ids)
+            and set(model) == {'world.json', 'World.lean', *(f'sources/{k}.raw' for k in ids)},
+            'WORLD_SOURCES')
+    for s in sources:
+        raw = model['sources/' + s['id'] + '.raw']
+        require(set(s) == {'id', 'url', 'version', 'locator', 'raw_sha256'}
+                and re.fullmatch(ID, s['id']) and raw and h(raw) == s['raw_sha256']
+                and re.fullmatch(r'https://[a-zA-Z0-9./_#?=&:%~-]+', s['url'])
+                and s['version'].strip() and s['locator'].strip(), 'SOURCE_PIN')
+    require(domain['versions'] == ', '.join(s['version'] for s in sources), 'SOURCE_VERSION')
+    env = lean_deps.environment(world.get('lean_profile'), world.get('lean_imports'))
+    code = model['World.lean'].decode()
+    names = probes.validate_source(code, env)
+    ns = domain['name'] + '.'
+    require({ns + n for n in ('step', 'trace', 'legal', 'good')} <= names.keys()
+            and all(k.startswith(ns) for k in names)
+            and not re.search(r'(?<![\w.])(?:[2-9]|[0-9][0-9_a-zA-Z]+)\b', probes._strip(code)),
+            'WORLD_PARAMETERIZATION')
+    rounds = list(history(control))
+    return dict(round=len(rounds) + 1, previous=h(rounds[-1]) if rounds else None, baseline=baseline,
+                world=world, sources_digest=h(sources), model_digest=h(model['World.lean']),
+                generator=h(Path(probes.__file__).read_bytes()), environment=h(env), gap=gap_search(world))
+
+
+def git(cwd, *args, data=None, index=None):
+    # Do not pass credentials, Actions command channels or the holdout salt to child processes.
+    env = dict(PATH=os.environ['PATH'], LANG='C.UTF-8', GIT_CONFIG_NOSYSTEM='1',
+               GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT='0', GIT_NO_REPLACE_OBJECTS='1')
+    if index:
+        env['GIT_INDEX_FILE'] = str(index)
+    return subprocess.run(['git', '-c', 'core.hooksPath=' + os.devnull, *args], cwd=cwd, env=env,
+                          input=data, capture_output=True, timeout=90, check=True).stdout
+
+
+def rev(repo, ref='HEAD'):
+    return git(repo, 'rev-parse', '--verify', ref).decode().strip()
+
+
+def begin(work):
+    require(not work.exists() and not work.resolve().is_relative_to(ROOT), 'SEPARATE_WORKSPACE')
+    require(git(ROOT, 'branch', '--show-current').strip() == b'main', 'TRUSTED_MAIN')
+    git(ROOT, 'clone', '--no-local', '--depth=1', '--single-branch', '--branch=main', str(ROOT), str(work))
+    git(work, 'remote', 'remove', 'origin')
+    git(work, 'switch', '-c', 'discovery')
+    (work / 'discovery/model/sources').mkdir(parents=True)
+    return dict(baseline=rev(work), round=1 + len(list(history(CONTROL))), role=ROLES[0])
+
+
+def role_files(repo, parent, tree, role):
+    """Accept additions to exactly one namespace. No checkout of a draft in CI."""
+    paths = git(repo, 'diff-tree', '--no-renames', '--raw', '--no-abbrev', '-r', '-z',
+                '--no-commit-id', parent, tree).split(b'\0')[:-1]
+    require(len(paths) <= 128 and len(paths) % 2 == 0, 'ROLE_LIMIT')
+    allowed = dict(model=rf'(?:World\.lean|world\.json|sources/{ID}\.raw|freeze\.json)',
+                   candidates=rf'{ID}\.(?:lean|json)', adversary=r'cases\.json')
+    files = {}
+    for meta, raw in zip(paths[::2], paths[1::2]):
+        src, dst, _, oid, status = meta.decode().split()
+        name = re.fullmatch(f'discovery/{role}/({allowed[role]})', raw.decode())
+        require(src == ':000000' and dst == '100644' and status == 'A' and name, 'ROLE_BOUNDARY_' + role)
+        require(0 < int(git(repo, 'cat-file', '-s', oid)) <= 262144, 'ROLE_FILE_SIZE')
+        files[name[1]] = git(repo, 'cat-file', 'blob', oid)
+    return files
+
+
+def role_commit(work, role):
+    """Local authoring helper. Protected replay independently repeats every boundary check."""
+    require(work.resolve() != ROOT and git(work, 'branch', '--show-current').strip() == b'discovery',
+            'SEPARATE_WORKSPACE')
+    baseline, parent = rev(ROOT), rev(work)
+    require(rev(work, 'HEAD~' + str(ROLES.index(role))) == baseline, 'ROLE_ORDER')
+    git(work, 'add', '-A')
+    files = role_files(work, parent, rev_tree(work), role)
+    if role == 'model':
+        require('freeze.json' not in files, 'RESERVED_FREEZE')
+        first = freeze_world(files, baseline)
+        save(work / 'discovery/model/freeze.json', first)
+        git(work, 'add', 'discovery/model/freeze.json')
+    elif role == 'candidates':
+        first = load(work / 'discovery/model/freeze.json')
+        list(candidate_files(files, first))
+    else:
+        require(set(files) == {'cases.json'} and decode(files['cases.json'])['batch'] == parent,
+                'ADVERSARY_PIN')
+    git(work, '-c', 'user.name=Formation ' + role, '-c', 'user.email=formation@localhost',
+        'commit', '--allow-empty', '-m', 'Research inputs for ' + role)
+    return dict(commit=rev(work), **({'world_digest': h(first)} if role == 'model' else {}))
+
+
+def rev_tree(work):
+    return git(work, 'write-tree').decode().strip()
+
+
+def candidate_files(files, first):
+    keys = sorted(p[:-5] for p in files if p.endswith('.json'))
+    require(set(files) == {k + ext for k in keys for ext in ('.json', '.lean')}, 'CANDIDATE_SET')
+    for key in keys:
+        data = decode(files[key + '.json'])
+        require(set(data) == {'card', 'edition', 'obligations'}, 'CANDIDATE_FIELDS')
+        card, ed = data['card'], data['edition']
+        require(set(card) == {'id', 'world_digest', 'edge', 'probes', 'path'}
+                and card['world_digest'] == h(first) and key == card['id'] == ed['id']
+                and card['path'] in ('COVERAGE', 'DERIVATION', 'EXPLORE')
+                and set(card['edge']) <= {'parent', 'kind', 'limit', 'bridge'}, 'CANDIDATE_BINDING')
+        allowed = {'id', 'target', 'title', 'question', 'keywords', 'headline', 'summary', 'next',
+                   'parent', 'requires', 'relation', 'formalizes', 'lead_digest'}
+        require(set(ed) <= allowed and re.fullmatch(ID, key), 'CANDIDATE_EDITION')
+        prose(ed, 'title', 'question', 'headline', 'summary', 'next')
+        yield data, files[key + '.lean'].decode()
+
+
+def read_draft(repo, draft, baseline):
+    require(re.fullmatch(SHA, draft) and re.fullmatch(SHA, baseline), 'DRAFT_SHA')
+    commits, parts = {}, {}
+    for role in reversed(ROLES):
+        parents = git(repo, 'show', '-s', '--format=%P', draft).decode().split()
+        require(len(parents) == 1, 'ROLE_ORDER')
+        commits[role] = draft
+        parts[role] = role_files(repo, parents[0], draft, role)
+        draft = parents[0]
+    require(draft == baseline, 'DRAFT_PREDECESSOR')
+    model = parts['model']
+    frozen = decode(model.pop('freeze.json'))
+    first = freeze_world(model, baseline)
+    require(h(frozen) == h(first), 'WORLD_DRIFT')
+    attack = decode(parts['adversary']['cases.json'])
+    require(set(attack) == {'batch', 'cases'} and attack['batch'] == commits['candidates']
+            and isinstance(attack['cases'], list) and 1 <= len(attack['cases']) <= 2
+            and len(set(map(h, attack['cases']))) == len(attack['cases']), 'ADVERSARY_PIN')
+    cfg = first['world']['replay']
+    for case in attack['cases']:
+        probes.gap_point(cfg, case, first['world']['domain']['legal_actions'])
+        require(case not in cfg['cases'], 'ADVERSARY_DUPLICATE')
+    return first, commits, model['World.lean'].decode(), list(candidate_files(parts['candidates'], first)), attack
+
+
+def prepare_candidate(first, model, data, addition, existing):
+    world, domain = first['world'], first['world']['domain']
+    card, declaration, ob = data['card'], data['edition'], data['obligations']
+    key, cfg = card['id'], card['probes']
+    require(key not in existing and cfg['goal'] in ('PROVE', 'REFUTE'), 'CANDIDATE_ID')
+    root = 'ROOT-' + h([world['object'], domain['anchors']])[:24]
+    ed = dict(declaration, family=key.split('-')[0], model=key, root=root,
+              kind='POLICY' if cfg.get('strategies', 1) > 1 else 'FORALL',
+              domain=domain, assumption_links=world['assumption_links'], priority=1, goal=cfg['goal'])
+    for k in ('lean_profile', 'lean_imports'):
+        if k in world:
+            ed[k] = world[k]
+    ns = domain['name'] + '.'
+    require(target(ed) == cfg['target'] and cfg['target'] not in (ns + 'failure', ns + 'admissible')
+            and set(ob) == {'admit', 'final'} and ob['admit'].get('Task.admit') == ns + 'admissible'
+            and ob['final'] == ({'Task.prove': target(ed)} if ed['goal'] == 'PROVE'
+                                else {'Task.refute': '¬ ' + target(ed)}), 'FORMATION_TARGET')
+    check_edge(card, ed, existing, ob, None)
+    require(set(ob['admit']) == {'Task.admit'} | ({card['edge']['bridge']} if 'bridge' in card['edge'] else set()),
+            'FORMATION_ADMIT')
+    env = lean_deps.environment(ed.get('lean_profile'), ed.get('lean_imports'))
+    require(model.endswith('\n') and addition.strip() and not re.search(r'\bimport\b', addition),
+            'CANDIDATE_APPEND')
+    source = model + addition
+    names = probes.validate_source(source, env)
+    locked = probes.validate_source(model, env)
+    require(all(names.get(k) == v for k, v in locked.items()) and names.keys() - locked.keys() ==
+            {target(ed), ns + 'failure', ns + 'admissible'}, 'CANDIDATE_DECLARATIONS')
+    return ed, source, ob, card, env
+
+
+def assess(first, prepared, attack, protected):
+    ed, source, ob, card, env = prepared
+    world, gap, cfg = first['world'], first['gap'], card['probes']
+    cases = world['replay']['cases'] + attack['cases']
+    replay, checks = probes.replay(dict(world['replay'], cases=cases), cfg, protected=protected, scope=h(first))
+    row = dict(id=ed['id'], root=ed['root'], status='REJECTED',
+               input_digest=research_digest(ed, source, ob, world['sources'], card, None))
+    if replay['status'] != 'pass':
+        return dict(row, reason=replay['status'])
+    native = probes.native(source, target(ed), goal=ed['goal'], env=env, replay_checks=checks,
+                           statements=[*ob['admit'].values(), *ob['final'].values()])
+    if native['status'] != 'pass':
+        return dict(row, status='LEMMA' if native['status'] == 'solved' else 'REJECTED',
+                    reason=native['status'])
+    ns = world['domain']['name'] + '.'
+    decl = native['declarations'][target(ed)]
+    require({ns + k for k in ('step', 'trace', 'legal')} <= set(decl['refs'])
+            and any(b['kind'] == 'premise' and ns + 'legal' in b['refs'] for b in decl['binders']),
+            'SEMANTIC_DEPENDENCY')
+    require(set(gap['points']) <= set(replay['feasible']), 'GAP_EXCLUDED')
+    gain = (set(replay['coverage']) & set(gap['points'])) - set(gap['covered'])
+    contributions = []
+    if gain:
+        contributions.append('COVERAGE')
+    if replay['ablation'] and replay['ablation']['derived']:
+        contributions.append('DERIVATION')
+    evidence = dict(native=native, replay=replay)
+    risks = {a['op'] for k, d in native['declarations'].items() if k in [target(ed), *decl['refs']]
+             for a in d['arithmetic'] if not a['guarded']}
+    row.update(evidence_digest=h(evidence), gap=h(gap), contributions=contributions,
+               coverage=sorted(gain), risks=sorted(risks),
+               premises=sorted(h(b['refs']) for b in decl['binders'] if b['kind'] == 'premise'),
+               semantic=h([first['model_digest'], ed['goal'], {k:v for k,v in cfg.items() if k != 'target'}]))
+    if card['path'] == 'EXPLORE':
+        # Deliberately no work_queue, root allocation or fallback into the formal track.
+        return dict(row, status='EXPLORE')
+    if card['path'] not in contributions:
+        return dict(row, reason='NO_CONTRIBUTION')
+    return dict(row, status='ELIGIBLE', contribution=card['path'], evidence=evidence)
+
+
+def screen(repo, draft, *, protected=False):
+    baseline = rev(ROOT)
+    first, commits, model, candidates, attack = read_draft(repo, draft, baseline)
+    existing = {f.stem: load(f) for f in (CONTROL / 'editions').glob('*.json')}
+    # Empty rounds are still protected. A missing secret must never yield a publication.
+    probes._holdout(first['world']['replay'], protected, scope=h(first))
+    prepared, rows = {}, []
+    for data, addition in candidates:
+        key = data['card']['id']
+        prepared[key] = prepare_candidate(first, model, data, addition, existing)
+        row = assess(first, prepared[key], attack, protected)
+        rows.append(row)
+    selected = rank(rows)
     for row in rows:
-        if row["status"] == "REVIEW":
-            card = cards[row["id"]]
-            if not row.get("approval"):
-                print(minute_card(row, card))
-            else:
-                print(row["id"], "已记录审阅版本", row["probe"])
-            if "round_digest" in row and row["global_rank"] == 1:
-                print("下一轮 previous_round", row["round_digest"])
+        if row['id'] not in selected:
+            row.pop('evidence', None)
+    batch = dict(schema='round/2', mode='protected' if protected else 'local-test',
+                 baseline=baseline, round=first['round'], previous=first['previous'], commits=commits,
+                 freeze=first, world_digest=h(first), adversary_digest=h(attack),
+                 candidates=rows, selected=selected)
+    return batch, {k: prepared[k] for k in selected}
+
+
+def stage(tree, batch, chosen):
+    """Second freeze. Write only selected inputs and a complete round ledger to a fresh tree."""
+    if __package__:
+        from . import catalog
+    else:
+        import catalog
+    control = tree / 'control'
+    require(batch['mode'] == 'protected' and list(chosen) == batch['selected'], 'UNPROTECTED_ROUND')
+    records = tree / RESEARCH
+    sources = {s['id']: s for s in load(control / 'sources.json')}
+    obligations = load(control / 'obligations.json')
+    for key, (ed, model, ob, card, _) in chosen.items():
+        for ref in batch['freeze']['world']['sources']:
+            require(sources.setdefault(ref['id'], ref) == ref, 'SOURCE_DRIFT')
+        require(key not in obligations and not (control / 'models' / (key + '.lean')).exists(),
+                'EDITION_EXISTS')
+        obligations[key] = ob
+        save(control / 'editions' / (key + '.json'), ed)
+        save(records / 'cards' / (key + '.formation.json'), card)
+        (control / 'models').mkdir(exist_ok=True)
+        (control / 'models' / (key + '.lean')).write_text(model)
+    if chosen:
+        save(control / 'sources.json', list(sources.values()))
+        save(control / 'obligations.json', obligations)
+    path = records / 'rounds' / f"{batch['round']}.json"
+    require(not path.exists(), 'ROUND_EXISTS')
+    save(path, batch)
+    catalog.freeze(control)
+    return catalog.freeze(control, check_only=True)
+
+
+def materialize(batch, chosen, dest):
+    """Build the exact future Git tree and a patch, without touching the trusted checkout."""
+    require(not dest.exists() and not dest.resolve().is_relative_to(ROOT), 'SEPARATE_OUTPUT')
+    tree, index = dest / 'tree', dest / 'git-index'
+    tree.mkdir(parents=True)
+    git(ROOT, 'read-tree', batch['baseline'], index=index)
+    git(ROOT, 'checkout-index', '--all', '--prefix=' + str(tree) + '/', index=index)
+    stage(tree, batch, chosen)
+    git(ROOT, '--work-tree=' + str(tree), 'add', '--all', '--force', '--', '.', index=index)
+    oid = git(ROOT, 'write-tree', index=index).decode().strip()
+    patch = git(ROOT, 'diff', '--cached', '--binary', '--no-ext-diff', batch['baseline'], index=index)
+    (dest / 'catalog.patch').write_bytes(patch)
+    files = []
+    for line in git(ROOT, 'ls-tree', '-rz', oid).split(b'\0')[:-1]:
+        meta, path = line.decode().split('\t', 1)
+        mode, kind, blob = meta.split()
+        require(mode in ('100644', '100755') and kind == 'blob', 'TREE_MODE')
+        files.append(dict(path=path, oid=blob, mode=mode, digest=h((tree / path).read_bytes())))
+    files.sort(key=lambda f: f['path'].encode())
+    proof = dict(baseline=batch['baseline'], tree=oid, manifest=h(files),
+                 index=h((tree / 'control/index.json').read_bytes()))
+    save(dest / 'publication.json', proof)
+    index.unlink()
+    return proof
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    commands = ap.add_subparsers(dest='command', required=True)
+    for cmd in ('begin', 'freeze-world', 'nominate', 'challenge', 'trial'):
+        commands.add_parser(cmd).add_argument('workspace', type=Path)
+    ci = commands.add_parser('recompute')
+    ci.add_argument('draft')
+    ci.add_argument('output', type=Path)
+    commands.add_parser('publish')
+    args = ap.parse_args()
+    if args.command == 'begin':
+        result = begin(args.workspace.resolve())
+    elif args.command == 'trial':
+        batch, _ = screen(args.workspace, rev(args.workspace))
+        result = dict(mode=batch['mode'], round=batch['round'], decisions=[
+            dict(id=r['id'], status=r['status'], reason=r.get('reason')) for r in batch['candidates']])
+    elif args.command in ('recompute', 'publish'):
+        remote()
+        require(rev(ROOT) == os.environ['GITHUB_SHA'] and
+                not git(ROOT, 'status', '--porcelain', '--untracked-files=all'), 'TRUSTED_BASELINE')
+        if args.command == 'recompute':
+            require(not os.getenv('ACTIONS_ID_TOKEN_REQUEST_TOKEN') and not os.getenv('GITHUB_TOKEN'),
+                    'CREDENTIAL_BOUNDARY')
+            batch, chosen = screen(ROOT, args.draft, protected=True)
+            result = materialize(batch, chosen, args.output.resolve())
+            with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                for k, val in result.items():
+                    print(f'{k}={val}', file=out)
         else:
-            print(row["id"], row["status"], row.get("reason", ""))
-        for warning in row.get("warnings", []):
-            print(json.dumps(warning, ensure_ascii=False))
-    raise SystemExit(int(any(r.get("probe") == "error" or
-                             r.get("reason") == "FORMATION_PROBE_ARTIFACT" for r in rows)))
+            body = {k: os.environ['FORMATION_' + k.upper()] for k in ('tree', 'index', 'manifest')}
+            require(re.fullmatch(SHA, body['tree']) and re.fullmatch(HASH, body['index'])
+                    and re.fullmatch(HASH, body['manifest']) and not os.getenv('WB_HOLDOUT_SALT'),
+                    'PUBLISH_BINDING')
+            result = registry('formation', dict(body, baseline=rev(ROOT)))
+            require(result.get('registered') and result.get('tree') == body['tree'], 'PUBLISH_FAILED')
+    else:
+        role = dict(zip(('freeze-world', 'nominate', 'challenge'), ROLES))[args.command]
+        result = role_commit(args.workspace, role)
+    print(json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

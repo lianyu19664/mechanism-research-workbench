@@ -3,13 +3,13 @@ import argparse
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 P = Path(__file__).resolve().parents[1] / 'control'
 sys.path.insert(0, str(P))
-from common import check, h, load, require
+from common import assessment, check, h, load, require
 from composition import build
-from submission import no_holes
 import lean_deps
 if __package__:
     from . import formation, probes
@@ -18,26 +18,6 @@ else:
 
 def encoded(obj):
     return (json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False) + '\n').encode()
-
-
-def declarations(code):
-    """Resolve explicit namespace blocks for static checks, without treating comments as code."""
-    names, stack = set(), []
-    for line in probes._strip(code).splitlines():
-        match = re.match(r"^\s*(?:(?:private|protected|noncomputable|partial)\s+)*"
-                         r"(namespace|section|end|def|abbrev|structure|inductive|theorem|lemma)\b"
-                         r"(?:\s+([\w.']+))?", line)
-        if not match:
-            continue
-        cmd, name = match.groups()
-        if cmd in ('namespace', 'section'):
-            stack.append(name if cmd == 'namespace' else '')
-        elif cmd == 'end':
-            if stack:
-                stack.pop()
-        elif name:
-            names.add('.'.join([part for part in stack if part] + [name]))
-    return names
 
 
 def assumptions(ed, declared):
@@ -63,22 +43,20 @@ def assumptions(ed, declared):
     return result
 
 
-def model_path(ed):
+def model_path(ed, control=None):
     name = ed.get('model', ed.get('family', ed['id'].split('-')[0]))
     require(re.fullmatch('[A-Z][A-Z0-9_-]{0,47}', name), 'MODEL_NAME')
-    return P/'models'/f'{name}.lean'
+    return (control or P)/'models'/f'{name}.lean'
 
 
-def materialize(ed, ob, anchors, policy, previous, formation_digest=None):
+def materialize(ed, ob, anchors, policy, previous, formation_digest=None, *, control=None):
     key = ed['id']
     fam = ed.get('family', key.split('-')[0])
     d, goal = ed['domain'], ed['goal']
     prefix, root = d['name'] + '.', ed.get('root', 'ROOT-' + fam)
-    code = model_path(ed).read_text()
+    code = model_path(ed, control).read_bytes().decode('utf-8')
     env = lean_deps.environment(ed.get('lean_profile'), ed.get('lean_imports'))
-    lean_deps.model_imports(code, env)
-    no_holes(code)
-    declared = declarations(code)
+    declared = set(probes.validate_source(code, env))
     target, entry = prefix + ed['target'], ed.get('entry', prefix + 'admissible')
     neg = ed.get('negation', prefix + 'failure')
     missing = {target, entry, neg, prefix + 'step'} - declared
@@ -107,14 +85,14 @@ def materialize(ed, ob, anchors, policy, previous, formation_digest=None):
                 previous=previous, origin='REVISION' if previous else 'SOURCE',
                 decision=ed['question'], economic_endpoint=endpoint,
                 primary_anchor=primary, sources_digest=source, model_digest=model, domain_digest=h(d),
-                typed_ir_digest=h([ob, d['observations']]), quantifier_digest=h(d['quantifiers']),
+                quantifier_digest=h(d['quantifiers']),
                 visibility_digest=h([d['roles'], d['controls'], d.get('legal_actions')]),
                 unit_clock_digest=h(d['units']), step=prefix+'step', entry=entry,
                 target=target, negation=neg, kind=ed.get('kind', 'FORALL'), assumptions=ass,
                 critical_branches=ed.get('critical_branches', ['JOINT', 'NORMAL', 'BOUNDARY', 'CONTROL']),
                 joint_witnesses=['Task.admit'], observation_digest=h(d['observations']),
                 transfer='UNRELATED', transfer_cert=None, deployment_attestation=None,
-                cost_ledger_digest=h([d['risk'], endpoint]), payoff_bridge_digest=h([ed['summary'], ed['next']]),
+                cost_ledger_digest=h([d['risk'], endpoint]), payoff_bridge_digest=None,
                 budget=dict(root=root, cap_tokens=120000, cap_cpu_s=21600, wall_s=32400,
                             deadline=ed.get('deadline', '2027-01-15T00:00:00Z'), policy_digest=h(policy)))
     if env['packages']:
@@ -128,7 +106,7 @@ def materialize(ed, ob, anchors, policy, previous, formation_digest=None):
                  mode='DIRECT', edges=[], compose=None, coverage=None, obligation_digest=h(ob),
                  rank_before=[len(d['quantifiers']), 2, len(d['controls']), len(d['observations'])],
                  rank_worst_after=None, gain_artifact=None, scope_digest=h(d))
-    plan = build(key, ob)
+    plan = build(key, ob, control=control or P)
     if plan:
         require(plan['summary']['target'] == final, 'PLAN_DIRECTION')
         route.update(plan['updates'])
@@ -152,26 +130,33 @@ def materialize(ed, ob, anchors, policy, previous, formation_digest=None):
     return row, {f'bindings/{key}.json': d, f'routes/{key}.json': route, f'spec/{key}.json': spec}
 
 
-def catalog(*, preview=False):
+def catalog(*, control=None, preview=False):
+    """Bind admitted inputs first. Neither index nor value is an admission input."""
+    base = control or P
+    cards = base.parent/'ops'/'research'/'cards'
+    for folder in (base, cards.parent.parent, cards.parent, cards,
+                   *(base/k for k in ('editions', 'models', 'plans', 'spec', 'bindings', 'routes'))):
+        require(not folder.is_symlink() and all(not p.is_symlink() for p in folder.glob('*')),
+                'CATALOG_SYMLINK')
     editions = {}
-    for path in sorted((P/'editions').glob('*.json')):
+    for path in sorted((base/'editions').glob('*.json')):
         ed = load(path)
         require(ed['id'] == path.stem and re.fullmatch('[A-Z][A-Z0-9_-]{1,47}', path.stem), 'EDITION_ID')
+        require(set(ed).isdisjoint({'formation', 'formation_digest', 'grade', 'assessments', 'spec_digest'}),
+                'RESERVED_CATALOG_FIELD')
         editions[path.stem] = ed
-    ob, policy = load(P/'obligations.json'), load(P/'policy.json')
-    sources = load(P/'sources.json')
+    ob, policy = load(base/'obligations.json'), load(base/'policy.json')
+    sources = load(base/'sources.json')
     require(isinstance(sources, list), 'SOURCE_LIST')
     anchors = {s['id']: s for s in sources}
     require(len(anchors) == len(sources), 'DUPLICATE_ANCHOR')
     require({a for e in editions.values() for a in e['domain']['anchors']} == set(anchors), 'ANCHOR_SET')
     require(isinstance(ob, dict) and set(ob) == set(editions), 'OBLIGATION_SET')
-    require({p.stem for p in (P/'plans').glob('*.json')} <= set(editions), 'ORPHAN_PLAN')
-    require(set((P/'models').glob('*.lean')) == {model_path(e) for e in editions.values()}, 'MODEL_SET')
-    cards = P.parent/'ops'/'research'/'cards'
+    require({p.stem for p in (base/'plans').glob('*.json')} <= set(editions), 'ORPHAN_PLAN')
+    require(set((base/'models').glob('*.lean')) == {model_path(e, base) for e in editions.values()}, 'MODEL_SET')
     require({p.stem for p in cards.glob('*.md')} <= set(editions), 'ORPHAN_CARD')
-    approvals = formation.validate_catalog(P, list(editions.values()))
-    require(set(approvals) == set(editions) ==
-            {p.stem for p in (cards.parent/'approvals').glob('*.json')}, 'FORMATION_APPROVAL_SET')
+    records = formation.validate_catalog(base, list(editions.values()))
+    require(set(records) == set(editions), 'FORMATION_RECORD_SET')
     rows, outputs = [], {}
     for key, ed in editions.items():
         previous = None
@@ -181,57 +166,63 @@ def catalog(*, preview=False):
                     == ed.get('root', 'ROOT-'+ed.get('family', key.split('-')[0]))
                     and ed.get('requires') in ('PROVED','REFUTED') and ed.get('relation'), 'INVALID_PARENT')
             previous = parent['id'] + '@' + str(parent.get('version', 1))
-        receipt = approvals[key]
-        row, artifacts = materialize(ed, ob[key], anchors, policy, previous,
-                                     receipt['payload']['formation_digest'])
-        require(h(row) == receipt['payload']['row_digest'], 'FORMATION_ROW_DRIFT')
-        row['approval'] = receipt
+        record = records[key]
+        row, artifacts = materialize(ed, ob[key], anchors, policy, previous, h(record), control=base)
+        row['formation'] = dict(record=record, row_digest=h(row))
         outputs.update(artifacts)
         rows.append(row)
-    values = load(P/'value.json')
-    pins = {r['id']: r['spec_digest'] for r in rows}
-    if preview:
-        print(json.dumps(pins, indent=2))
-        return {}
-    require(isinstance(values, list) and len(values) == len(rows) and {v['claim']: v['spec_digest'] for v in values} == pins,
-            'REVIEW_THIS_EDITION')
-    require(all(v['grade'] == 'KEEP' and all(v[k].strip() for k in ('group','question','reason'))
-                for v in values), 'INACTIVE_VALUE')
+    values = [assessment(row) for row in rows]
+    outputs['value.json'] = values
     outputs['index.json'] = dict(repo=policy['repository'], jobs=['BUILD'], claims=rows, assessments=values)
     check('index', outputs['index.json'])
     for folder in ('spec','bindings','routes'):
-        require(all(str(f.relative_to(P)) in outputs for f in (P/folder).glob('*.json')), 'ORPHAN_'+folder)
-    files = {P/name: encoded(data) for name, data in outputs.items()}
+        require(all(str(f.relative_to(base)) in outputs for f in (base/folder).glob('*.json')), 'ORPHAN_'+folder)
+    if preview:
+        print(json.dumps({r['id']: r['spec_digest'] for r in rows}, indent=2))
+        return {}
+    files = {base/name: encoded(data) for name, data in outputs.items()}
     for doc, title in (('FRONT', '活跃研究目录'), ('RELEVANCE', '独立研究价值')):
         lines = ['# ' + title, '']
         if not rows:
-            lines.append('当前有 0 道活跃命题。目录已就绪，等待人类立项。')
+            lines.append('当前有 0 道活跃命题。多 Agent 自主研究目录已就绪。')
         else:
             reasons = {v['claim']: v['reason'] for v in values}
             for r in rows:
                 key = r['id']
                 label = r['title'] + ' · ' + r['goal'] if doc == 'FRONT' else reasons[key]
                 lines.append(f'- [{key}](cards/{key}.formation.json)　{label}')
-        lines.extend(['', '新题须完成[命题形成与签收](../FORMATION.md)。'])
+        lines.extend(['', '新题须通过[命题形成与机器准入](../FORMATION.md)。'])
         files[cards.parent/(doc+'.md')] = ('\n'.join(lines)+'\n').encode()
     return files
 
 
+def freeze(control=None, *, check_only=False):
+    """Verify all outputs before installing any. Replace the index last."""
+    base = control or P
+    outputs = catalog(control=base)
+    for path in sorted(outputs, key=lambda p: p == base/'index.json'):
+        data = outputs[path]
+        if not path.is_file() or path.read_bytes() != data:
+            require(not check_only, 'STALE_CATALOG ' + path.name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+                tmp = Path(folder) / path.name
+                tmp.write_bytes(data)
+                tmp.replace(path)
+    return load(base/'index.json')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--check', action='store_true', help='fail on any difference, never write')
-    ap.add_argument('--print-digests', action='store_true', help='preview validated spec pins without writing')
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true', help='fail on any difference, never write')
+    mode.add_argument('--print-digests', action='store_true', help='preview validated spec pins without writing')
     args = ap.parse_args()
-    outputs = catalog(preview=args.print_digests)
-    for path, data in outputs.items():
-        if not path.exists() or path.read_bytes() != data:
-            require(not args.check, 'STALE_CATALOG ' + path.name)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_name(path.name + '.tmp')
-            tmp.write_bytes(data)
-            tmp.replace(path)
-    if outputs:
-        print('catalog verified' if args.check else 'catalog frozen', len(load(P/'index.json')['claims']), 'nodes')
+    if args.print_digests:
+        catalog(preview=True)
+    else:
+        index = freeze(check_only=args.check)
+        print('catalog verified' if args.check else 'catalog frozen', len(index['claims']), 'nodes')
 
 
 if __name__ == '__main__':

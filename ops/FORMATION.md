@@ -1,98 +1,66 @@
-# 新题冻结前的命题形成与预筛
+# 自主命题形成
 
-把 [题卡模板](research/templates/formation.json) 复制到 `ops/research/cards/<ID>.formation.json`。按全局轮次一次准备各父想法的所有候选。空目录首次立项时创建所需的子目录。新模型、题面、声明义务和可选组合计划分别放进 `control/models`、`control/editions`、`control/obligations.json` 和 `control/plans`。这些文件准备好即可开始筛选，暂时无需证明稿。
-
-```sh
-python3 -B ops/formation.py
-python3 -B ops/check_formation.py
-```
-
-## 在生成 Lean 前固定原意
-
-`intent` 分别保存原句、操作性解释和收窄的正式问句。正式问句应与 edition 的 `question` 完全相同。`dimensions` 按对象、规则、控制权、可用信息、资源、时间、对照和终点填写。对原问增加的假设、去掉的状态或改变的期限写进 `changes`。在 `scope` 写明外部依赖、未建模条件和无法推出的结论。`impact` 指明命题成功或失败会影响哪项选择。
-
-`kind` 可取 STRUCTURAL、EMPIRICAL 或 TOY。经验判断留给数据研究，玩具题停止独立投入。结构题需说明支付或限制的内生来源，`mechanism.source` 取 PAYOFF 或 CONSTRAINT。`anchor` 必须属于题面来源，`action_source` 给出允许行为的具体出处，在 edition 的 `domain.legal_actions` 列全动作。至少保留两个不同选择，包括允许的不操作。独立读者核对后，将题卡与盲译的动作集合、终点、量词与单位逐项对齐。
-
-`contract.polarity` 为 DIRECT 时，证明目标意味着对原问回答 YES，反驳意味着 NO。目标是原问的否定时填写 NEGATED，答案反转。`answer` 表示求解成功后对原问的预期回答。程序核对这一映射以及 `Task.prove` 或 `Task.refute` 的声明类型。
-
-根题的 `edge.kind` 为 ROOT。子题需指明 `edge.parent`，edition 中的 `relation` 必须等于题卡的 `edge.kind`。若父目标为 P、子目标为 L，NECESSARY、SUFFICIENT、EQUIVALENT 分别要求 `edge.bridge` 指向本题 `admit` 中声明类型恰为 `P → L`、`L → P`、`P ↔ L` 的义务。这里 P 和 L 使用完整 Lean 名称，两个定义均须能在冻结模型中引用。预筛核对方向，正式准入时仍须在 Lean 中证明。仅有路线关系时填 ROUTE_ONLY 并写明 `limit`，禁止据此回传父结论。组合计划继续使用已有组合检查。
-
-## 区分领域机制和通用算术
-
-`external_oracle`、`generic_after_replacement` 或 `assumes_result` 有一项为真即失去 KEEP 资格。外生胜率、预测误差上界与上一轮 P1 型标签正确率筛选，即使满分也最多作为辅助引理。程序同时检查常见语言标记、目标与指定 Lean 规则的静态引用、有限模型的删除反例。换名、间接等价、信息泄漏等仍需由独立审读识别。
-
-`mechanism.lean` 是作用于目标的具体规则标识符，同时放进 `probes.inspect`。`relation` 和 `output` 分别对应有限模型中应删的核心关系和可替换的输出变量。`mapping` 说明实际 Lean 规则、有限表达式、输入范围与计量单位之间的联系。
-
-模板的有限部分仅展示语法。保留输入 x，移除约束 y 的预留规则，仅修改 y，要求原先成立的性质失败。打破规则后仍找不到反例时最多合并为辅助结果。把候选结论原样填作规则会被拒绝。整数网格需在比较边界两侧及等号处取值，合法点的观测结果至少有两个不同值。REFUTE 的网格表达所选反例族，`claim` 仍表示未取反的目标。即使反例族中每个点都违反目标，也不能把结论推广成全域逐点失败。
-
-## 先查标准库，再作两次独立阅读
-
-查找 Mathlib、Lean 核心和 Batteries 的标准对象，在 `definitions.lookup` 中列明候选名称和核对结果。`reuse` 取 CORE、MATHLIB 或 BATTERIES，后两者需与实际依赖配置匹配。可直接复用的定义不得另行改写。用 `custom_reason` 解释必要的领域定义。
-
-将 [定义审读模板](research/templates/definitions.md) 和 [盲回译模板](research/templates/blind.md) 分别交给不含作者历史的上下文。以不同上下文代号标记作者与读者。未解决的差异阻止冻结。独立性、动作来源与现实对应依靠实际审读，程序只能比较提交的记录。
-
-需要逐项查看探针时运行下列命令，替换文件名即可。
+研究轮次和证明队列独立。三个 Agent 只写各自的输入，控制端负责冻结、比较和发布。正式目录始终可以为空。以当前可信 `main` 为起点，以下命令均在可信仓库根目录执行。变量 `w` 指向一个尚不存在的仓外临时目录。
 
 ```sh
-python3 -B ops/probes.py control/models/Model.lean \
-  --card ops/research/cards/ID.formation.json \
-  --edition control/editions/ID.json
+w="$(mktemp -d)/round"
+python3 -B ops/formation.py begin "$w"
 ```
 
-`probes.premise` 指向非空见证的闭合命题，默认对应模型的 `admissible`。`probes.target` 使用目标完整名称。存在本地 Lean 和 Lake 时，先完成有限枚举，再运行锁定环境下的单次构建。核对 `#check @name` 和 `set_option pp.all true in` 下的 `#print name`，关注量词、隐式参数、数值转换和实例。检查静态提示中的自然数截断、分母及多余的 noncomputable。同一次构建还逐项核对准入和终局声明的命题类型。短预算否定搜索未命中只说明本次未找到反例。
+工作区使用独立 Git 仓库，初始化后无远端。每个阶段只允许新增指定的普通文件。提交之间必须是单父快进关系。CI 从最终提交反向读取三个 Git 差异，逐项验证路径、模式、大小、对象和前驱，不检出草稿。任何阶段改写前一阶段、工作流、控制程序、正式目录或其他路径都会被拒绝。隔离依靠可核对的写入范围和受保护执行环境，Git 作者名不提供权限。
 
-以使用实数的草稿为例，先在 edition 顶层设置 `"lean_profile": "mathlib", "lean_imports": ["Mathlib.Basic.Real.Basic"]`，模型第一行写 `import Mathlib.Basic.Real.Basic`，题卡中的 `definitions.reuse` 写 MATHLIB。安装仓库 `lean-toolchain` 指定版本后在仓库根运行下列命令。预筛自动使用锁定依赖和 `JudgeImports`，无需在仓库根生成 Lake 项目。CI 沿用运行器的 `RUNNER_TEMP` 作为依赖缓存目录。
+## 研究建模 Agent
+
+在 `$w/discovery/model/` 写入 [world.json](research/templates/world.json)、`World.lean` 和每个来源的 `sources/<ID>.raw`。保存版本、定位、原始字节 SHA-256、已有知识及它覆盖的公开样本摘要。建模时先明确对象、可见信息、两种可行动作、竞争基线、资源、时间和终点。声明必须参数化，不能把样例数值塞进规则。可选择锁定的 [Mathlib 和 Batteries 模块](../control/toolchain/README.md)。
 
 ```sh
-python3 -B ops/formation.py --require-lean --show-lean
+python3 -B ops/formation.py freeze-world "$w"
 ```
 
-本地未安装工具链时，普通草稿命令可输出 static-only 预览。`CI=true`、`--require-lean` 和目录冻结会要求新题实际完成第二级，失败时不降级。无需为每项单独启动诊断作业。每个模型的展开和两个短探针放在同一次构建中。
+第一次冻结会生成 `freeze.json` 和 `world_digest`。其中绑定前驱基线、上一轮摘要、样本生成器、Lean 环境、世界、来源及使用独立参考执行器算出的缺口。此时不能有候选文件。三个可选缺口各有不同的核对方法。
 
-## 可复核的证据
+- `INDISTINGUISHABLE` 按基线观测分组，要求同组真实结果不同且整组可行动作交集为空。
+- `THEORY` 用有来源的已知结果所覆盖的样本并集求差，必须得到尚未覆盖的点。
+- `BEHAVIOR` 从相同初态和外生输入起步，重演两套合法机制，要求完整轨迹有分歧。
 
-在 `mechanism.slice` 给出有序输入名、可求值的 Lean 规则和逐点命题。两者都须列入 `probes.inspect`。例如 `Queue.reserve x` 返回可用容量，`Queue.atThreshold x y` 判定给定输出是否满足要求，主目标应引用这两项。第一级得到相同输入、不同输出的一对点。第二级在同一构建中核对原规则结果和替换结果、逐点命题真值、展开类型和短探针。任一环节缺失都不能参与排名。短探针记录 UNKNOWN 表示搜索未命中。
+这些都是可枚举的缺口证据。原始来源的现实含义、已知结果列表的完整程度和未建模因素仍须在研究中说明。
 
-`assumption_impacts` 按 E1、E2 等编号逐条覆盖外部假设，还须覆盖无 Lean 标识符的 S 项。示例中的 `statement` 需逐字匹配题面，`evidence_point` 必须是实际核验的合法见证、对照或原始点。逐条写明前提失效后什么决策会改变。人类核查外部资料是否真正支持该前提。
+## 命题研究 Agent
 
-```json
-{
-  "E1": {
-    "statement": "同一时刻没有新的抢占请求。",
-    "affected": "调度器在读到一个空位后能否启动单项任务。",
-    "if_false": "抢占可能先消耗一个空位，启动前必须重查余额。",
-    "check": "核对同一队列读写事件的时间戳与锁持有区间。",
-    "evidence_point": {"x": 1, "y": 1}
-  }
-}
-```
-
-先执行 `python3 -B ops/formation.py --emit-evidence`。把输出中各题号对应的对象原样写入该题卡的 `evidence`，再运行 `python3 -B ops/formation.py --require-lean --show-lean`。每次筛选都会重新运行，逐项对比有限网格与 Lean 结果。读取已签收题目时还要配置下述公钥。
-
-## 唯一的人类决策
-
-`impact.system` 写具体系统或判断对象，`impact.decision` 写现在如何决策，`impact.change` 写证明或反驳成功后将改变的行为。研究者在冻结前核对一分钟卡、真实操作边界、盲译、替换反例和外部假设。五维得分依次衡量依据、决策影响、可反驳性、推广价值和判定成本。每项 0 至 2，前三项须为正、总分至少 8。相同分数按第一、第三、第二项及题号排序。同一根最多 2 项，全局同轮也最多 2 项。
-
-首轮填 `round=1`，`previous_round=null`。移出未入选草稿后重新预筛，按全局排名顺序处理。下一轮须引用上一轮所有已签收候选组成的摘要。跳号或建立新根不能跳过上一轮。修订已签收的输入须先撤下旧签收并重新核对受影响的轮次。命题集合为空时无须签收。
-
-工作台、GitHub Actions 的仓库变量和 Worker 环境使用同一 `WB_REVIEW_PUBLIC_KEY`，值为研究者 Ed25519 公钥的 SPKI DER 标准 Base64 编码。空值会阻止新题发布。签名通过 OpenSSL 3 验证，密钥由人类研究者在工作台之外保管。以下命令在工作台上导出请求，文件是无尾换行的规范 JSON。请求包含具体外部判断、当前模型、题卡、题面、义务、来源、计划、依赖及排名对应的摘要。
+在 `$w/discovery/candidates/` 按 [formation.json](research/templates/formation.json) 新增 `<ID>.json` 和对应的 `<ID>.lean`。将第一次冻结输出的摘要写入 `card.world_digest`。Lean 片段在冻结世界后追加，只能定义联合准入、目标、目标否定。控制端规定目标方向、声明依赖和可变参数的核对方式，见[探针](PROBES.md)。候选不能写入证据、决定、优先级、预算或目录文件。父子关系的 NECESSARY、SUFFICIENT、EQUIVALENT 分别须有 P → L、L → P、P ↔ L 的正式准入义务。单纯路线使用 ROUTE_ONLY。
 
 ```sh
-python3 -B ops/approval.py "$ID" > /tmp/review.json
+python3 -B ops/formation.py nominate "$w"
 ```
 
-研究者在独立签名环境核对请求和题卡后，仅对该文件的原始字节签收一次。下例中的环境变量指向研究者的本地签名密钥文件。
+允许候选集为空。保存命令返回的提交号供下一角色绑定。
+
+## 敌对核验 Agent
+
+只新增 `$w/discovery/adversary/cases.json`。按 [cases.json](research/templates/cases.json) 将 `batch` 替换为上一步返回的提交号，并提供一至两个互不重复、与已知样本不重合的合法输入。不能改模型、目标或保留测试。
 
 ```sh
-openssl pkeyutl -sign -rawin -inkey "$REVIEW_KEY_FILE" -in review.json -out review.sig
+python3 -B ops/formation.py challenge "$w"
 ```
 
-传回二进制签名。工作台重新生成请求并核对后写入 `ops/research/approvals/<ID>.json`。错误公钥、过期签收、被改写的作用域或不同的候选均不能通过。
+将这个提交的三个输入提交作为独立草稿供 GitHub 读取。草稿无需合入主干。手动触发当前 `main` 的 [formation.yml](../.github/workflows/formation.yml)，`draft` 取最后一个提交的完整 SHA。只靠本地安装进行试看时可运行 `python3 -B ops/formation.py trial "$w"`，结果标记为 `local-test`，不能发布。
 
-```sh
-python3 -B ops/approval.py "$ID" --attach /tmp/review.sig
-```
+## 确定性准入与第二次冻结
 
-将 KEEP 评估写入 `control/value.json`，使用签收输出的 `spec_digest`。依次运行 `python3 -B ops/catalog.py --print-digests`、`python3 -B ops/catalog.py` 和 `python3 -B ops/catalog.py --check`。冻结后，Worker 安装与派发、Actions 领取与提交检查均核对签收。证明验收仍使用单次 `lake build Solution`。
+1. 验证世界、来源、缺口、历史轮次和角色边界，重算第一次冻结。
+2. 在锁定环境读取实际声明体、量词、依赖、信息时序、公理和算术风险。控制端核对正式目标与测试公式的定义相等性。
+3. 逐点验证联合前提、合法性、可区分见证和原始缺口的保留情况。
+4. 核对原机制和合法替代机制的每个状态，记录首次分歧，并重算受保护保留样本。
+5. 检查作者参数微扰、真实离散边界、目标与否定各 40000 心跳的短搜，以及合取剥离。
+6. `DERIVATION` 要求形式化推出必要条件，并在移除该前提后得到真实失败点。`COVERAGE` 要求在原始缺口上增加超过已知结果的覆盖。`EXPLORE` 仅留下有限探测记录。
+7. 只在受保护环境重算后物化结果。比较同一缺口下的候选，前提与风险集合均不扩大、覆盖与贡献集合均不缩小且至少一项严格改善者支配另一项。并列按题号排序，同一语义只留一项。每根每轮和全局每轮均最多两题。
 
-[可选 CI 预筛](../.github/workflows/formation.yml) 可在受信草稿分支手动运行。工作流只读仓库，不派发任务或签收。没有题卡时跳过工具链下载。
+`ops/research/rounds/<轮次>.json` 记录输入提交、第一次冻结、全部裁决和入选证据。每轮链接上一轮完整摘要，零入选也需要留痕。控制端仅把入选项写入新树，依次绑定研究输入与机器证据、规格、索引行和自动产生的 KEEP。没有独立收益转换证明时 `payoff_bridge_digest` 为 null。
+
+## 受保护发布
+
+`Recompute` 在 `formation-screen` 环境只读取独立 Secret `WB_HOLDOUT_SALT`。使用至少 32 个字符的高熵独立随机值，勿与任何访问凭据复用。只给控制程序提供盐，编译子进程使用新的临时 HOME 和最小环境。工作流没有授予该作业 OIDC 写权限。它输出未来 Git 树、完整路径清单和索引的摘要，以及只含 `catalog.patch`、`publication.json` 的工件。
+
+独立的 `Publish` 作业在 `formation` 环境中取得 OIDC 身份。它只消费固定形状的摘要，向 Worker 登记前驱与未来树。安装时只接受在该前驱上应用补丁生成的单父主干提交，必须与已登记树完全相同。可先运行 `git apply --index catalog.patch`，核对 `git write-tree` 与工件中的 `tree`，再用 `python3 -B ops/catalog.py --check` 检查目录。正式派发还会核对 D1 的受保护记录、Git 清单及工作流身份，详见[注册服务](../registry/activation.md)。
+
+[回归工作流](../.github/workflows/regression.yml) 的合成演练只使用一次性测试盐、本地 Git、模拟 OIDC 和内存数据库，不授予线上发布权限，不改变正式目录。

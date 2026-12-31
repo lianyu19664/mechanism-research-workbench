@@ -16,7 +16,7 @@ ACTIVE = {"QUEUED", "RUNNING", "PENDING"}
 SOLVED = {"PROVED", "REFUTED"}
 GOALS = {"PROVE": "PROVED", "REFUTE": "REFUTED"}
 CAT_FIELDS = ("root", "live", "goal", "parent", "requires", "relation",
-              "formalizes", "lead_digest", "spec_digest", "route_digest")
+              "formalizes", "lead_digest", "spec_digest", "formation_digest", "route_digest")
 
 
 def unique(rows, key):

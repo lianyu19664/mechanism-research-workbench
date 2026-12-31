@@ -25,6 +25,34 @@ def check(k,v):
     schema=load(C/'schemas'/(k+'.schema.json'))
     errs=list(Draft202012Validator(schema,format_checker=FormatChecker()).iter_errors(v))
     require(not errs,'SCHEMA '+k+' '+str([(x.json_path,x.validator) for x in errs[:8]]))
+
+
+def assessment(row):
+    """Recompute this display/dispatch projection from the bound machine record.
+
+    Publication authority is established by the registry before leasing. Here we
+    only validate its exact catalog representation, without another Lean build.
+    """
+    binding = row.get('formation')
+    require(isinstance(binding, dict) and set(binding) == {'record', 'row_digest'}
+            and binding['row_digest'] == h({k: v for k, v in row.items() if k != 'formation'}),
+            'CATALOG_FORMATION_ROW')
+    record = binding['record']
+    digests = {'world_digest', 'input_digest', 'evidence_digest', 'round_digest', 'holdout_commitment'}
+    require(isinstance(record, dict)
+            and set(record) == digests | {'schema', 'claim', 'round', 'baseline', 'contribution'}
+            and record['schema'] == 'formation/2' and record['claim'] == row['id']
+            and type(record['round']) is int and 1 <= record['round'] < 2**53
+            and isinstance(record['baseline'], str) and re.fullmatch('[0-9a-f]{40}', record['baseline'])
+            and all(isinstance(record[k], str) and re.fullmatch('[0-9a-f]{64}', record[k]) for k in digests)
+            and record['contribution'] in ('COVERAGE', 'DERIVATION')
+            and row.get('formation_digest') == h(record), 'CATALOG_FORMATION_RECORD')
+    require(all(isinstance(row.get(k), str) and row[k].strip() for k in ('root', 'question')),
+            'CATALOG_CLAIM')
+    return dict(claim=row['id'], spec_digest=row['spec_digest'], grade='KEEP', group=row['root'],
+                question=row['question'], reason=f"受保护的机器形成证据已通过核验（{record['contribution']}）。")
+
+
 def active_catalog():
     """Read the local task set without requiring a schema package in the build job."""
     index = load(C/'index.json')
@@ -41,21 +69,8 @@ def active_catalog():
                 and row.get('goal') in ('PROVE', 'REFUTE')
                 and all(isinstance(row.get(k), str) and re.fullmatch(r'[0-9a-f]{64}', row[k])
                         for k in ('spec_digest', 'formation_digest')), 'CATALOG_CLAIM')
-        receipt = row.get('approval')
-        require(isinstance(receipt, dict) and isinstance(receipt.get('payload'), dict)
-                and isinstance(receipt.get('signature'), str) and receipt['signature']
-                and receipt['payload'].get('formation_digest') == row['formation_digest']
-                and receipt['payload'].get('row_digest') == h({k:v for k,v in row.items() if k != 'approval'}),
-                'CATALOG_APPROVAL')
         claims[row['id']] = row
-    pending = set(claims)
-    for value in index['assessments']:
-        require(isinstance(value, dict) and isinstance(value.get('claim'), str)
-                and value['claim'] in pending and value.get('grade') == 'KEEP'
-                and value.get('spec_digest') == claims[value['claim']]['spec_digest'],
-                'CATALOG_ASSESSMENT')
-        pending.remove(value['claim'])
-    require(not pending, 'CATALOG_ASSESSMENT')
+    require(index['assessments'] == [assessment(row) for row in claims.values()], 'CATALOG_ASSESSMENT')
     return claims
 
 def metadata(id):

@@ -6,7 +6,28 @@
   "required": ["repo", "jobs", "claims", "assessments"],
   "$defs": {
     "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_-]{1,47}$"},
-    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "text": {"type": "string", "minLength": 1},
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema", "claim", "round", "baseline", "world_digest", "input_digest",
+        "evidence_digest", "round_digest", "holdout_commitment", "contribution"
+      ],
+      "properties": {
+        "schema": {"const": "formation/2"},
+        "claim": {"$ref": "#/$defs/id"},
+        "round": {"type": "integer", "minimum": 1, "maximum": 9007199254740991},
+        "baseline": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+        "world_digest": {"$ref": "#/$defs/digest"},
+        "input_digest": {"$ref": "#/$defs/digest"},
+        "evidence_digest": {"$ref": "#/$defs/digest"},
+        "round_digest": {"$ref": "#/$defs/digest"},
+        "holdout_commitment": {"$ref": "#/$defs/digest"},
+        "contribution": {"enum": ["COVERAGE", "DERIVATION"]}
+      }
+    }
   },
   "properties": {
     "repo": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
@@ -16,29 +37,50 @@
       "uniqueItems": true,
       "items": {
         "type": "object",
-        "required": ["id", "root", "family", "live", "goal", "spec_digest", "formation_digest", "approval"],
+        "additionalProperties": false,
+        "required": ["id", "root", "family", "live", "goal", "question", "spec_digest", "formation_digest", "formation"],
         "properties": {
           "id": {"$ref": "#/$defs/id"},
-          "root": {"type": "string", "minLength": 1},
+          "root": {"$ref": "#/$defs/text"},
           "family": {"type": "string", "pattern": "^[A-Z][A-Z0-9_-]{0,47}$"},
           "model": {"type": "string", "pattern": "^[A-Z][A-Z0-9_-]{0,47}$"},
           "live": {"const": true},
           "goal": {"enum": ["PROVE", "REFUTE"]},
+          "question": {"$ref": "#/$defs/text"},
+          "title": {"$ref": "#/$defs/text"},
+          "anchor": {"$ref": "#/$defs/text"},
+          "scope": {"$ref": "#/$defs/text"},
+          "receiptScope": {"const": "MODEL"},
+          "priority": {"type": "integer"},
+          "keywords": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+          "semantic": {"$ref": "#/$defs/digest"},
+          "premises": {"$ref": "#/$defs/digest"},
+          "core": {"$ref": "#/$defs/digest"},
+          "source": {"$ref": "#/$defs/digest"},
+          "tokens": {"type": "integer", "minimum": 1},
+          "cpu": {"type": "integer", "minimum": 1},
+          "summary": {"$ref": "#/$defs/text"},
+          "digest": {"type": "object"},
+          "parent": {"type": ["string", "null"]},
+          "relation": {"type": ["string", "null"]},
+          "requires": {"enum": ["PROVED", "REFUTED", null]},
+          "certificate": {"enum": ["Task.prove", "Task.refute"]},
+          "decomposition": {"type": "object"},
+          "route_digest": {"$ref": "#/$defs/digest"},
+          "lean_lock": {"$ref": "#/$defs/digest"},
+          "formalizes": {"type": ["string", "null"]},
+          "lead_digest": {"$ref": "#/$defs/digest"},
+          "engine": {},
+          "coverage": {},
           "spec_digest": {"$ref": "#/$defs/digest"},
           "formation_digest": {"$ref": "#/$defs/digest"},
-          "approval": {
+          "formation": {
             "type": "object",
-            "required": ["payload", "signature"],
+            "additionalProperties": false,
+            "required": ["record", "row_digest"],
             "properties": {
-              "payload": {
-                "type": "object",
-                "required": ["formation_digest", "row_digest"],
-                "properties": {
-                  "formation_digest": {"$ref": "#/$defs/digest"},
-                  "row_digest": {"$ref": "#/$defs/digest"}
-                }
-              },
-              "signature": {"type": "string", "minLength": 1}
+              "record": {"$ref": "#/$defs/record"},
+              "row_digest": {"$ref": "#/$defs/digest"}
             }
           }
         }
@@ -55,9 +97,9 @@
           "claim": {"$ref": "#/$defs/id"},
           "spec_digest": {"$ref": "#/$defs/digest"},
           "grade": {"const": "KEEP"},
-          "group": {"type": "string", "minLength": 1},
-          "question": {"type": "string", "minLength": 1},
-          "reason": {"type": "string", "minLength": 1}
+          "group": {"$ref": "#/$defs/text"},
+          "question": {"$ref": "#/$defs/text"},
+          "reason": {"$ref": "#/$defs/text"}
         }
       }
     }

@@ -15,17 +15,23 @@ const frozen={claims:['DEMO','DEMO-A','DEMO-B','DEMO-C','INACTIVE'].map((id,i)=>
   id,root:'ROOT-DEMO',family:'DEMO',live:i!==4,priority:100-i,
   spec_digest:String(i).repeat(64),semantic:String(i+1).repeat(64),
   parent:i===1?'DEMO':null,requires:i===1?'REFUTED':null,relation:i===1?'REVISION':null,
-  goal:i===1?'PROVE':'REFUTE',scope:'synthetic'
+  goal:i===1?'PROVE':'REFUTE',scope:'synthetic',question:'同一时间与计价单位下，能否收回投入？',
+  formation_digest:String(5+i).repeat(64),formation:{record:{schema:'formation/2',claim:id,contribution:'COVERAGE'}}
 }))}
 const live=frozen.claims.filter(c=>c.live)
 const claim=id=>frozen.claims.find(c=>c.id===id)
 const grade={DEMO:'DROP','DEMO-A':'KEEP','DEMO-B':'REDESIGN','DEMO-C':'MERGE'}
 const baseline='a'.repeat(40)
 const wrong='b'.repeat(64)
+// The Worker looks up these bindings independently in D1.
+const trusted=new Map(live.filter(c=>grade[c.id]==='KEEP').map(c=>[c.id,
+  {spec_digest:c.spec_digest,formation_digest:c.formation_digest}]))
+const gated=p=>valueGate(p,trusted)
 function policy(){
   const assessments=live.map(c=>({
     claim:c.id,spec_digest:c.spec_digest,grade:grade[c.id]??'KEEP',
-    reason:'仅用于检查展示字段。',question:'同一时间与计价单位下，能否收回投入？',group:c.root
+    reason:grade[c.id]==='KEEP'?'受保护的机器形成证据已通过核验（COVERAGE）。':'仅用于检查展示字段。',
+    question:c.question,group:c.root
   })).reverse()
   return {...structuredClone(frozen),assessments}
 }
@@ -44,8 +50,26 @@ test('missing assessments fail closed, including an empty catalog or a legacy ed
   }
 })
 
+test('only the independently bound specification and evidence can yield KEEP',()=>{
+  const p=policy(),kept=()=>p.assessments.find(r=>r.grade==='KEEP')
+  assert.equal(valueGate(p).mode,'INVALID')
+  const [id,binding]=trusted.entries().next().value
+  for(const k of ['spec_digest','formation_digest']){
+    assert.equal(valueGate(p,new Map([[id,{...binding,[k]:wrong}]])).mode,'INVALID')
+  }
+  for(const k of ['group','reason','question','grade']){
+    const original=kept()
+    const saved=original[k]
+    original[k]=k==='grade'?'DROP':'candidate override'
+    assert.equal(gated(p).mode,'INVALID')
+    original[k]=saved
+  }
+  p.assessments.find(r=>r.grade==='DROP').grade='KEEP'
+  assert.equal(gated(p).mode,'INVALID')
+})
+
 test('one exact public row per live edition, stable order and immutable decisions per specification',()=>{
-  const p=policy(),saved=structuredClone(p),gate=valueGate(p)
+  const p=policy(),saved=structuredClone(p),gate=gated(p)
   assert.equal(gate.mode,'ACTIVE')
   assert.deepEqual(gate.assessments,p.assessments)
   assert.deepEqual(p,saved)
@@ -94,7 +118,7 @@ test('invalid annotations block all new work, never publish an incomplete assess
   for(const change of invalid){
     const p=policy()
     change(p)
-    const gate=valueGate(p)
+    const gate=gated(p)
     assert.equal(gate.mode,'INVALID',String(change))
     assert.deepEqual(gate.assessments,[])
     assert.deepEqual(ids(gate),[])
@@ -105,7 +129,7 @@ test('invalid annotations block all new work, never publish an incomplete assess
 })
 
 test('a blocked historical parent can support a KEEP child but notes cannot re-enable the parent',()=>{
-  const p=policy(),gate=valueGate(p)
+  const p=policy(),gate=gated(p)
   const eligible=live.map(c=>({claim:c.id,phase:c.goal,parent:c.parent??null,
     relation:c.relation,parent_outcome:c.requires,root:c.root,rank:c.priority}))
   const note=interpretDirection('优先 DEMO-A',gate.ranking)
@@ -117,7 +141,7 @@ test('a blocked historical parent can support a KEEP child but notes cannot re-e
   assert.deepEqual(ranked.map(r=>r.claim).sort(),ids(gate).sort())
   const child=eligible.find(v=>v.claim==='DEMO-A')
   assert.deepEqual(rankDirections([{...child,parent_outcome:'PROVED'}],rows,2,gate.ranking),[])
-  assert.deepEqual(valueGate(p).assessments,p.assessments)
+  assert.deepEqual(gated(p).assessments,p.assessments)
 })
 
 test('direction previews and an already active interval both use the filtered projection',async t=>{
@@ -131,7 +155,7 @@ test('direction previews and an already active interval both use the filtered pr
   `)
   sql.prepare('INSERT INTO control VALUES(1,?,2,1)').run(baseline)
   const db={prepare:q=>({bind:(...args)=>({all:async()=>({results:sql.prepare(q).all(...args)})})})}
-  const gate=valueGate(policy())
+  const gate=gated(policy())
   const candidates=live.map(c=>({claim:c.id,root:c.root,phase:'ADMIT',rank:c.priority}))
   const preview=()=>rankDirectionsD1(db,{...sql.prepare('SELECT * FROM control').get(),policy:gate.ranking},candidates)
   const first=await preview()
@@ -169,7 +193,7 @@ function replayDB(t,id) {
 }
 
 test('a pinned active certificate retains replay access at every grade and routine work remains KEEP-only',t=>{
-  const gate=valueGate(policy())
+  const gate=gated(policy())
   for(const id of ['DEMO','DEMO-A','DEMO-B','DEMO-C']){
     const {db,c,replay,guard}=replayDB(t,id)
     assert.equal(gate.canStart(c.id,c.spec_digest),grade[id]==='KEEP')
@@ -216,7 +240,8 @@ test('admission, replay, conflict, stale policy and unrelated results cannot sup
 
 test('the current edition covers all live subjects',()=>{
   const x=catalog
-  const gate=valueGate(x)
+  const gate=valueGate(x,new Map(x.claims.map(c=>[c.id,
+    {spec_digest:c.spec_digest,formation_digest:c.formation_digest}])))
   assert.equal(gate.mode,'ACTIVE')
   for(const r of x.assessments)assert.equal(gate.canStart(r.claim,r.spec_digest),r.grade==='KEEP')
 })

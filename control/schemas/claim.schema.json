@@ -28,7 +28,6 @@
     "formation_digest",
     "model_digest",
     "domain_digest",
-    "typed_ir_digest",
     "quantifier_digest",
     "visibility_digest",
     "unit_clock_digest",
@@ -223,11 +222,6 @@
       "pattern": "^[0-9a-f]{64}$",
       "maxLength": 160
     },
-    "typed_ir_digest": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$",
-      "maxLength": 160
-    },
     "quantifier_digest": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$",
@@ -411,9 +405,7 @@
       "maxLength": 160
     },
     "payoff_bridge_digest": {
-      "type": "string",
-      "pattern": "^[0-9a-f]{64}$",
-      "maxLength": 160
+      "type": "null"
     },
     "budget": {
       "type": "object",
