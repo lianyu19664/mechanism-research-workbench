@@ -1,0 +1,30 @@
+name: Activate research baseline
+on:
+  workflow_dispatch:
+    inputs:
+      claim:
+        description: New claim for ADMIT, empty for installation only
+        type: string
+      branch:
+        description: Submission branch
+        type: string
+      head:
+        description: Submission SHA
+        type: string
+permissions: {}
+jobs:
+  activate:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    environment: formation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 41
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Install the bound tree and await the ADMIT receipt
+        run: python3 -B control/wb activate

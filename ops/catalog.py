@@ -121,6 +121,16 @@ def materialize(ed, ob, anchors, policy, previous, formation_digest=None, *, con
                relation=ed.get('relation'), requires=ed.get('requires'), certificate=final)
     if plan:
         row.update(decomposition=plan['summary'], route_digest=h(route))
+    if ed.get('market'):
+        parts = [dict(label='变量', statement=d['observations'][0]),
+                 dict(label='样例回放', statement=ed['example'])]
+        if plan:
+            parts += [dict(label='子问题 '+str(i), statement=b['label'])
+                      for i, b in enumerate(plan['summary']['branches'], 1)]
+        else:
+            parts += [dict(label='反例', statement='固定同一输入，比较两种规则的轨迹和终值。')]
+        parts.append(dict(label='范围', statement=d['scope']))
+        row['exploration'] = dict(run=ed['run'], source=a['url'], locator=a['locator'], steps=parts)
     if env['packages']:
         row['lean_lock'] = spec['lean_lock']
     for field in ('model', 'formalizes', 'lead_digest', 'engine', 'coverage'):

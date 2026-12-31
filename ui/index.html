@@ -230,10 +230,27 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,t
 #emptyCatalog p{max-width:35em;margin:8px auto 14px;text-wrap:balance}
 #emptyCatalog a{display:inline-block;padding:7px 12px;border:1px solid #355268;border-radius:7px;background:#152332}
 #emptyCatalog small{display:block;margin-top:14px}
+#exploration{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);margin-bottom:18px;overflow-wrap:anywhere}
+#exploration>div{padding:16px 20px}
+#exploration>div:first-child{background:linear-gradient(105deg,#133035,transparent)}
+#exploration .meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:12px}
+#exploration h2{font-size:18px;line-height:1.55;margin:10px 0 6px;text-wrap:pretty}
+#exploration p,#exploration ol{font-size:13px}
+#exploration .evidence-links{margin-bottom:0}
+#exploration ol{padding-left:18px;margin:7px 0 0;color:#c4cfdd}
+#exploration li+li{margin-top:6px}
+#exploration li::marker{color:var(--cyan)}
+#exploration strong{margin-right:10px;color:var(--fg)}
+@media(max-width:800px){
+ #exploration{grid-template-columns:minmax(0,1fr);margin-bottom:12px}
+ #exploration>div{padding:12px 14px}
+ #exploration>div+div{border-top:1px solid var(--line)}
+}
 </style></head>
 <body><header><div><div class="h"><div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14m0-7h8l6-7m-6 7 6 7" fill="none" stroke="#62d4c2" stroke-width="2"/><g fill="#a4f8e6"><circle cx="5" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/></g></svg></div><h1>机制研究台</h1><span class="mono hide">/ &nbsp; LEAN 4.37.0</span></div><div class="h"><span class="mono hide" id="sha"></span><span class="live" id="live">正在读取</span><button id="refresh">刷新</button></div></div></header>
 <main>
 <div class="summary" id="metrics"></div>
+<section id="exploration" class="panel" aria-labelledby="researchQuestion" hidden></section>
 <div class="layout" id="layout"><div class="stack">
 <section id="graphPanel" class="panel" aria-labelledby="graphTitle">
  <div class="h wrap"><h2 id="graphTitle">命题依赖图</h2>
@@ -1101,6 +1118,28 @@ function showStrategy(n){
  const list=el('leads'),html=leads.map(l=>'<article>'+pick(l.claim)+'<p>'+esc(l.question)+'</p><div>待核对 · '+esc(l.review)+'</div></article>').join('')
  if(list.lastContent!==html){list.innerHTML=html;list.lastContent=html}
 }
+function showExploration(n){
+ const box=el('exploration'),x=n&&data.exploration?.find(item=>item.id===n.id)
+ box.hidden=!x?.steps?.length
+ if(box.hidden)return
+ const base=repo+'/blob/'+data.baseline+'/'
+ const steps=x.steps.map(s=>'<li><strong>'+esc(s.label)+'</strong>'+esc(s.statement)+'</li>').join('')
+ const source=/^https:\/\//.test(x.source)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(x.source)+'">'+esc(x.locator||'规则来源')+' ↗</a>':''
+ const links=[source,linkFile(base+x.model,'Lean 模型'),linkFile(base+'ops/research/rounds/'+x.round+'.json','形成记录')]
+ if(x.run)links.push(linkFile(repo+'/actions/runs/'+x.run,'选题核验'))
+ const review=model.outcomes.get(n.admitted)
+ if(review)links.push(linkResult(review.id,'准入证据'))
+ const next=x.goal==='REFUTE'?'待反驳':'待证明'
+ const scope=staleAdmission(n)?'基线已更新，须重新准入。':
+  n.stage==='ADMITTED'?'ADMIT 已核验准入条件，命题仍'+next+'。':
+  n.stage==='READY'?'目标'+next+'，尚未通过准入。':isFinal(n)?esc(n.scope):''
+ const body='<div><div class="meta"><span class="c">当前命题 · 第 '+fmt(x.round)+' 轮</span>'+
+  '<a href="#claim='+esc(n.id)+'"><code>'+esc(n.id)+'</code></a>'+tag(n.display)+'</div>'+
+  '<h2 id="researchQuestion">'+esc(x.question||n.question)+'</h2><p>'+scope+'</p>'+
+  '<div class="evidence-links">'+links.filter(Boolean).join('')+'</div></div>'+
+  '<div><span class="sub">研究拆解</span><ol>'+steps+'</ol></div>'
+ if(box.lastContent!==body){box.innerHTML=body;box.lastContent=body}
+}
 function render(){
  if(model?.snapshot!==data)graphIndex()
  const c=data.counts,id=resultId(),explicit=id&&model.outcomes.get(id)
@@ -1134,6 +1173,7 @@ function render(){
  if(!sameNode)showItem(chosen)
  const counter=data.counterexamples.find(v=>v.claim===n?.id)
  const missing=(id&&!explicit)||(claimId()&&claimId()!==chosen)
+ showExploration(missing?null:n)
  const node=el('node'),open=sameNode&&el('hashes')?.open
  const offset=sameNode?node.scrollTop:0
  node.dataset.selected=chosen+'|'+(res?.id||'')
@@ -1234,7 +1274,7 @@ async function refresh(full=!!data.archive?.full){
  const seq=++refreshSequence
  el('archiveToggle').disabled=true
  try{
-  let next=await api(full?'state?archive=1':'state')
+  let next=await api(full?'state?archive=1':'state?archive=0')
   if(seq!==refreshSequence)return
   if(full&&!next.archive?.full)throw new Error('ARCHIVE_UNAVAILABLE')
   if(!full&&next.archive&&resultId()&&!next.proofs.some(r=>r.id===resultId())){

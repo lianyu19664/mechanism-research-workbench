@@ -1,10 +1,9 @@
 # Lean 声明与机制证伪
 
-[形成入口](FORMATION.md) 使用 `ops/probes.py`。下列命令分别执行纯语法检查和原生诊断。第二条需要仓库锁定的 Lean 4.37.0。GitHub Actions [回归工作流](../.github/workflows/regression.yml) 会安装并校验工具链，直接运行全部实测。
+[形成入口](FORMATION.md) 使用 `ops/probes.py`。本地只运行下列纯语法检查。GitHub Actions [回归工作流](../.github/workflows/regression.yml) 安装并校验锁定的 Lean 4.37.0，在云端完成原生诊断。
 
 ```sh
 python3 -B ops/probes.py ops/fixtures/probes/SignalControl.lean
-python3 -B ops/probes.py ops/fixtures/probes/SignalControl.lean --target SignalControl.P1
 ```
 
 信号夹具是负对照。原生诊断会报告策略读取了缺乏事前观测来源的字段，前提把该字段与结果联合约束，对照又被压缩为固定行动。返回非零表示该目标被淘汰。单独调用原生诊断不能产生目录准入记录。
@@ -15,7 +14,20 @@ python3 -B ops/probes.py ops/fixtures/probes/SignalControl.lean --target SignalC
 
 每个方向都用 40000 心跳，在固定导入下尝试 `decide`、`simp` 和 `omega`。控制端只认经内核检查的成功证明。预期方向已解决时转为引理，反向成立时淘汰。还会展开局部定义，在相同外层量词下分别尝试合取分支，防止初等需求搭载无关难题。未命中只说明这次短搜未解。
 
-## 完整机制重演
+## 交易规则与反事实
+
+下列模型以自然数表示离散单位，检查非空有限序列。每个前缀都用独立 Python 参考结果和 Lean 轨迹核对。公开样本、敌对输入和八个保留样本只用作筛选。控制器生成纯 Lean 陈述，检查候选与生成结果逐字一致。
+
+| 规则 | 观测及对照 | 拆分 |
+| --- | --- | --- |
+| [期权手续费](https://www.okx.com/help/options-vip-trading-volume-calculation-adjustment) | 每笔收取 `min(c,r·x)`，与整批才封顶比较 | 分别按名义上限和比例费对账 |
+| [IOC / FOK](https://github.com/binance/binance-spot-api-docs/blob/24cf4e4b901a75304646911b7996d8919610c6d0/enums.md#L126-L129) | 逐档部分成交与全成或撤销 | 可用深度与订单量比较 |
+| [牛市看涨价差](https://www.optionseducation.org/strategies/all-strategies/bull-call-spread-debit-call-spread) | 到期毛支付与单独买入看涨期权 | 是否越过较高执行价 |
+| [做市激励](https://docs.polymarket.com/programs/maker-rebates) | 按价格的双边权重与线性权重 | 均价与概率中点比较 |
+
+以手续费为例，设逐笔实收为 F，未用名义额度之和为 U，超出名义上限的比例费之和为 E。命题拆成 `F + U = c · n` 与 `F + E = r · Σx`。组合检查推导 `F + min(U,E) = min(c · n,r · Σx)`。两式在任意序列上成立仍属待证义务。只在模型中合并计费，公告中的两个独立情景也只用于构造数值例子。
+
+## 有限容量队列夹具
 
 首批受信执行器是 `queue-v1` 和 `queue-refusal-v1`，用于验证有限容量队列中的两种相反策略。可复现的建模输入见 [world_fixture](check_replay.py)，完整研究数据见 [research](check_formation.py)。测试定义与线上活跃目录互相独立。不同领域需要在可信基线上增加独立参考实现和对应的 Lean 公式核对，未知实现直接拒绝。草稿不能提供可执行脚本。
 

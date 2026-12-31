@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONTROL = ROOT / 'control'
 sys.path.insert(0, str(CONTROL))
-from common import canon, decode, h, load, registry, remote, require, save
+from common import canon, decode, h, load, registry, remote, require, save, stamp
 import lean_deps
 if __package__:
     from . import probes
@@ -21,7 +21,7 @@ else:
 ID = r'[A-Z][A-Z0-9_-]{1,47}'
 SHA = r'[0-9a-f]{40}'
 HASH = r'[0-9a-f]{64}'
-PER_ROOT = PER_ROUND = 2
+PER_ROUND = 2
 ROLES = ('model', 'candidates', 'adversary')
 RESEARCH = Path('ops/research')
 
@@ -80,18 +80,16 @@ def dominates(a, b):
 def rank(rows):
     """Only comparable, successful research candidates compete. Ties are reproducible."""
     eligible = [r for r in rows if r['status'] == 'ELIGIBLE']
-    roots = defaultdict(int)
     selected, seen = [], set()
     for row in sorted(eligible, key=lambda r: r['id']):
         if any(dominates(other, row) for other in eligible):
             row['status'] = 'DOMINATED'
         elif row['semantic'] in seen:
             row['status'] = 'DUPLICATE'
-        elif roots[row['root']] >= PER_ROOT or len(selected) >= PER_ROUND:
+        elif len(selected) >= PER_ROUND:
             row['status'] = 'QUOTA'
         else:
             seen.add(row['semantic'])
-            roots[row['root']] += 1
             selected.append(row['id'])
             row['status'] = 'SELECTED'
     return selected
@@ -244,7 +242,9 @@ def freeze_world(model, baseline, control=CONTROL):
             and set(domain) == {'name', 'anchors', 'units', 'versions', 'scope', 'controls', 'roles',
                                 'quantifiers', 'observations', 'legal_actions', 'risk', 'endpoint',
                                 'scope_conditions', 'external'}
-            and world['baseline'] == 'no-admission' and domain['name'] == cfg['namespace']
+            and domain['name'] == cfg['namespace']
+            and world['baseline'] == (domain['legal_actions'][1] if cfg['reference'] in probes.MARKETS
+                                      else 'no-admission')
             and set(cfg) == {'cases', 'reference', 'namespace'}
             and len(domain['endpoint']) == 6 and len(set(domain['legal_actions'])) == 2
             and len(domain['legal_actions']) == 2 and domain['quantifiers'] and domain['units'],
@@ -264,6 +264,10 @@ def freeze_world(model, baseline, control=CONTROL):
     require(domain['versions'] == ', '.join(s['version'] for s in sources), 'SOURCE_VERSION')
     env = lean_deps.environment(world.get('lean_profile'), world.get('lean_imports'))
     code = model['World.lean'].decode()
+    if cfg['reference'] in probes.MARKETS:
+        require(code == probes.market_model(cfg['reference'], domain['name'])
+                and all(p in cfg['cases'] for p in probes.boundaries(cfg['reference'], *cfg['cases'][0][:2])),
+                'MARKET_WORLD')
     names = probes.validate_source(code, env)
     ns = domain['name'] + '.'
     require({ns + n for n in ('step', 'trace', 'legal', 'good')} <= names.keys()
@@ -288,6 +292,185 @@ def git(cwd, *args, data=None, index=None):
 
 def rev(repo, ref='HEAD'):
     return git(repo, 'rev-parse', '--verify', ref).decode().strip()
+
+
+
+# Source records contain facts, units and observations. The four implementations
+# and every proof direction are determined here, outside the draft.
+QUESTIONS = {
+    'fee-cap': ('合并封顶比逐笔计费多收的金额，是否恰好等于未用额度总和与超限金额总和中的较小值？',
+                '逐笔实收总额加上未用额度总和，等于笔数乘每笔名义费上限。',
+                '逐笔实收总额加上超限金额总和，等于按权利金比例计算的总额。'),
+    'immediate-fill': ('IOC 实际成交量是否总为订单量与可用深度的较小值？',
+                       '深度不足时逐档累计部分成交。', '深度达到订单量后核对满额成交与剩余撤销。'),
+    'call-spread': ('价差的封顶毛支付加上高执行价看涨支付，是否恒等于低执行价看涨支付？',
+                    '全部到期价不高于较高执行价时核对两腿。', '存在越过上行封顶点的样本时核对空头抵扣。'),
+    'maker-weight': ('线性权重与做市权重之差，是否等于份数乘成交价格刻度平方和？',
+                     '平均价格不高于中点时核算价格平方项。', '平均价格超过中点时核算价格平方项。'),
+}
+
+
+def root_id(title, anchors):
+    return 'ROOT-' + h([title, anchors])[:24]
+
+
+def pool(direction='', source=None, control=CONTROL, unavailable=()):
+    """Find a measured break before assigning work. A spent frontier may be empty."""
+    sources = load(source or ROOT / RESEARCH / 'markets.json')
+    used = {a['id'] for a in load(control / 'index.json')['claims']}
+    frozen = {(ed['market'], ed['target']) for p in (control/'editions').glob('*.json')
+              if (ed := load(p)).get('market')}
+    pending = []
+    for item in sources if isinstance(sources, list) else [sources]:
+        ref, code = item['reference'], item['id']
+        require(ref in probes.MARKETS and re.fullmatch('[A-Z][A-Z0-9_]{1,25}', code), 'MARKET_SOURCE')
+        matches = [k for k in [code, ref, *item['keywords']] if k.casefold() in direction.casefold()]
+        if (direction and not matches) or root_id(item['title'], [code]) in unavailable:
+            continue
+        # A difference invisible on the first fill motivates a prefix study.
+        # Compare normalized gaps, since money and quantities have different units.
+        same_start, change, signs = 0, 0, set()
+        world, _, _ = market_world(item)
+        for point in world['replay']['cases']:
+            a, b = (probes.market_path(ref, point, alt) for alt in (False, True))
+            signs.update(x < y for x, y in zip(a, b) if x != y)
+            if a[-1] != b[-1]:
+                same_start += a[1] == b[1]
+                change = max(change, abs(a[-1]-b[-1]) / max(a[-1], b[-1]))
+        if not change:
+            continue
+        published = item.get('published_fees')
+        if published:
+            a = probes.market_path(ref, item['examples'][0], False)
+            require([y-x for x, y in zip(a, a[1:])] == published, 'SOURCE_EXAMPLE_MISMATCH')
+        hypotheses = ['balance', 'equivalence']
+        if len(signs) == 1:
+            hypotheses.append('lower' if True in signs else 'upper')
+        for name in hypotheses:
+            key = code + '-' + name.upper()
+            if key not in used and (ref, name) not in frozen:
+                pending.append(dict(claim=key, source=item, target=name, gap=change,
+                                    common_first=same_start, matches=len(matches)))
+    return sorted(pending, key=lambda v: (-v['matches'], v['target'] != 'balance',
+                                         v['target'] == 'equivalence',
+                                         not v['source'].get('published_fees'),
+                                         -v['common_first'], -v['gap'], v['claim']))
+
+
+def market_world(item):
+    ref, key = item['reference'], item['id']
+    ns = ref.title().replace('-', '')
+    cases = item['examples'].copy()
+    for point in probes.boundaries(ref, *cases[0][:2]):
+        if point not in cases:
+            cases.append(point)
+    raw = item['excerpt'].encode()
+    source = {k: item[k] for k in ('id', 'url', 'version', 'locator')}
+    source.update(raw_sha256=h(raw))
+    domain = dict(name=ns, anchors=[key], units=item['units'], versions=item['version'],
+                  scope=item['scope'], controls=item['actions'], roles=[item['endpoint'][0]],
+                  quantifiers=['所有合法参数与非空有限序列'], observations=[item['inputs']],
+                  legal_actions=item['actions'], risk='忽略逐笔边界导致累计值偏差',
+                  endpoint=item['endpoint'], scope_conditions=[item['scope']], external=[item['inputs']])
+    links = dict(S1=dict(lean=[ns+'.legal', ns+'.step'], note='经济解释仅限所列交易条件。'),
+                 E1=dict(lean=[ns+'.trace'], note='两套规则逐步接收同一组外生输入。'))
+    world = dict(object=item['title'], domain=domain, baseline=item['actions'][1],
+                 known=[dict(anchor=key, result='规则原文给出单笔口径，跨笔恒等式另行核验。', covered=[])],
+                 gap='BEHAVIOR', replay=dict(reference=ref, namespace=ns, cases=cases),
+                 assumption_links=links, sources=[source])
+    return world, raw, probes.market_model(ref, ns)
+
+
+def market_plan(ed):
+    """Only the controller constructs proofs of recombination, never the topic source."""
+    if not ed.get('market') or ed['goal'] != 'PROVE':
+        return None
+    ns, ref = ed['domain']['name'], ed['market']
+    labels = QUESTIONS[ref][1:]
+    if ref == 'fee-cap' and ed['target'] == 'balance':
+        body = f"""  intro cap rate xs h
+  have a := Task.left cap rate xs h
+  have b := Task.right cap rate xs h
+  unfold {ns}.good
+  omega"""
+    else:
+        if ed['target'] in ('lower', 'upper'):
+            cut = {'fee-cap': '总比例费不超过名义费总上限', 'immediate-fill': '深度不足',
+                   'call-spread': '全部到期价不超过上执行价', 'maker-weight': '均价不超过中点'}[ref]
+            labels = [f'在“{cut}”成立时验证不等式。', f'在“{cut}”不成立时验证不等式。']
+        body = """  intro cap rate xs h
+  have a := Task.left cap rate xs h
+  have b := Task.right cap rate xs h
+  exact Classical.byCases a b"""
+    return dict(claim=ed['id'], target='Task.prove', body=body,
+                basis=[ed['basis']],
+                branches=[dict(label=label, lemmas=['Task.'+k])
+                          for k, label in zip(('left', 'right'), labels)])
+
+
+def market_candidate(topic, first):
+    item, name = topic['source'], topic['target']
+    ref, key = item['reference'], topic['claim']
+    ns = first['world']['domain']['name']
+    law = name != 'equivalence'
+    goal = 'PROVE' if law else 'REFUTE'
+    a, b = item['actions']
+    label, question = {
+        'balance': ('计量恒等式', QUESTIONS[ref][0]),
+        'lower': ('终值不增', f'对所有合法输入，{a}的终值是否始终不超过{b}的终值？'),
+        'upper': ('终值不减', f'对所有合法输入，{a}的终值是否始终不低于{b}的终值？'),
+        'equivalence': ('等价性反例', '两套规则在所有合法输入上是否产生相同终值？')
+    }[name]
+    card = dict(id=key, world_digest=h(first), path='COVERAGE', edge=dict(kind='ROOT', parent=None),
+                probes=dict(target=ns+'.'+name, goal=goal))
+    ed = dict(id=key, title=item['title'] + ' · ' + label,
+              target=name, question=question, keywords=item['keywords'], headline=item['title'],
+              summary=question, next='引入异质成交规模，重新检查计量条件。' if law else '定位最早出现差异的输入。')
+    final = {'Task.prove': ns+'.'+name, 'Task.left': ns+'.left', 'Task.right': ns+'.right'} if law else {
+        'Task.refute': '¬ '+ns+'.equivalence'}
+    ob = dict(admit={'Task.admit': ns+'.admissible'}, final=final)
+    return dict(card=card, edition=ed, obligations=ob), probes.market_claim(ref, ns, name)
+
+
+def autodraft(work, direction='', source=None, unavailable=()):
+    topics = pool(direction, source, unavailable=unavailable)
+    if not topics:
+        return None
+    topic = topics[0]
+    info = begin(work)
+    model = work / 'discovery/model'
+    world, raw, lean = market_world(topic['source'])
+    save(model/'world.json', world)
+    (model/'World.lean').write_text(lean)
+    (model/'sources'/(world['domain']['anchors'][0]+'.raw')).write_bytes(raw)
+    role_commit(work, 'model')
+    data, addition = market_candidate(topic, load(model/'freeze.json'))
+    path = work / 'discovery/candidates' / topic['claim']
+    save(path.with_suffix('.json'), data)
+    path.with_suffix('.lean').write_text(addition)
+    batch = role_commit(work, 'candidates')
+    # The adversary gets frozen inputs, not the reference verdict or holdout.
+    grid = world['replay']['cases']
+    c, r, xs = grid[0]
+    stress = [[c, r, xs[::-1]], [c, r, xs+xs[:1]], [c, r, [0, *xs]], [c, r, [xs[-1], xs[-1]]]]
+    cases = [p for i, p in enumerate(stress) if len(p[2]) <= 12 and p not in grid + stress[:i]]
+    save(work/'discovery/adversary/cases.json', dict(batch=batch['commit'], cases=cases[:2]))
+    draft = role_commit(work, 'adversary')['commit']
+    read_draft(work, draft, info['baseline'])
+    return dict(baseline=info['baseline'], round=info['round'], draft=draft, claim=topic['claim'])
+
+
+def admission(claim, folder, control=CONTROL):
+    """A real, concrete feasibility proof. No conjecture is assumed or solved here."""
+    ed = load(control/'editions'/(claim+'.json'))
+    ns = ed['domain']['name']
+    row = next(c for c in load(control/'index.json')['claims'] if c['id'] == claim)
+    batch = load(control.parent/RESEARCH/'rounds'/f"{row['formation']['record']['round']}.json")
+    c, r, xs = batch['freeze']['world']['replay']['cases'][0]
+    (folder/'Model.lean').write_bytes((control/'models'/(ed['model']+'.lean')).read_bytes())
+    (folder/'Admission.lean').write_text(f"""theorem Task.admit : {ns}.admissible := by
+  exact ⟨{c}, {r}, {xs}, by unfold {ns}.legal; decide⟩
+""")
 
 
 def begin(work):
@@ -393,7 +576,7 @@ def prepare_candidate(first, model, data, addition, existing):
     card, declaration, ob = data['card'], data['edition'], data['obligations']
     key, cfg = card['id'], card['probes']
     require(key not in existing and cfg['goal'] in ('PROVE', 'REFUTE'), 'CANDIDATE_ID')
-    root = 'ROOT-' + h([world['object'], domain['anchors']])[:24]
+    root = root_id(world['object'], domain['anchors'])
     ed = dict(declaration, family=key.split('-')[0], model=key, root=root,
               kind='POLICY' if cfg.get('strategies', 1) > 1 else 'FORALL',
               domain=domain, assumption_links=world['assumption_links'], priority=1, goal=cfg['goal'])
@@ -401,17 +584,34 @@ def prepare_candidate(first, model, data, addition, existing):
         if k in world:
             ed[k] = world[k]
     ns = domain['name'] + '.'
+    ref = world['replay']['reference']
+    final = {'Task.prove': target(ed)} if ed['goal'] == 'PROVE' else {'Task.refute': '¬ ' + target(ed)}
+    if ref in probes.MARKETS:
+        law = ed['goal'] == 'PROVE'
+        require(ed['target'] in (('balance', 'lower', 'upper') if law else ('equivalence',))
+                and addition == probes.market_claim(ref, domain['name'], ed['target']), 'MARKET_FORMULA')
+        if law:
+            final.update({'Task.left': ns+'left', 'Task.right': ns+'right'})
+        source = world['sources'][0]
+        point = world['replay']['cases'][0]
+        values = [probes.market_path(ref, point, alt)[-1] for alt in (False, True)]
+        a, b = domain['legal_actions']
+        unit = domain['units']
+        ed.update(market=ref, anchor_kind='RULE', run=os.getenv('GITHUB_RUN_ID'),
+                  example=f'{a}为 {values[0]} {unit}，{b}为 {values[1]} {unit}，相差 {abs(values[0]-values[1])} {unit}。',
+                  basis=dict(title=source['version'], url=source['url'], usage=source['locator']))
     require(target(ed) == cfg['target'] and cfg['target'] not in (ns + 'failure', ns + 'admissible')
             and set(ob) == {'admit', 'final'} and ob['admit'].get('Task.admit') == ns + 'admissible'
-            and ob['final'] == ({'Task.prove': target(ed)} if ed['goal'] == 'PROVE'
-                                else {'Task.refute': '¬ ' + target(ed)}), 'FORMATION_TARGET')
-    check_edge(card, ed, existing, ob, None)
+            and ob['final'] == final, 'FORMATION_TARGET')
+    check_edge(card, ed, existing, ob, market_plan(ed))
     require(set(ob['admit']) == {'Task.admit'} | ({card['edge']['bridge']} if 'bridge' in card['edge'] else set()),
             'FORMATION_ADMIT')
     env = lean_deps.environment(ed.get('lean_profile'), ed.get('lean_imports'))
     require(model.endswith('\n') and addition.strip() and not re.search(r'\bimport\b', addition),
             'CANDIDATE_APPEND')
     source = model + addition
+    if ref in probes.MARKETS:
+        return ed, source, ob, card, env
     names = probes.validate_source(source, env)
     locked = probes.validate_source(model, env)
     require(all(names.get(k) == v for k, v in locked.items()) and names.keys() - locked.keys() ==
@@ -425,7 +625,7 @@ def assess(first, prepared, attack, protected):
     cases = world['replay']['cases'] + attack['cases']
     replay, checks = probes.replay(dict(world['replay'], cases=cases), cfg, protected=protected, scope=h(first))
     row = dict(id=ed['id'], root=ed['root'], status='REJECTED',
-               input_digest=research_digest(ed, source, ob, world['sources'], card, None))
+               input_digest=research_digest(ed, source, ob, world['sources'], card, market_plan(ed)))
     if replay['status'] != 'pass':
         return dict(row, reason=replay['status'])
     native = probes.native(source, target(ed), goal=ed['goal'], env=env, replay_checks=checks,
@@ -451,7 +651,8 @@ def assess(first, prepared, attack, protected):
     row.update(evidence_digest=h(evidence), gap=h(gap), contributions=contributions,
                coverage=sorted(gain), risks=sorted(risks),
                premises=sorted(h(b['refs']) for b in decl['binders'] if b['kind'] == 'premise'),
-               semantic=h([first['model_digest'], ed['goal'], {k:v for k,v in cfg.items() if k != 'target'}]))
+               semantic=h([first['model_digest'], ed.get('market') and ed['target'], ed['goal'],
+                           {k:v for k,v in cfg.items() if k != 'target'}]))
     if card['path'] == 'EXPLORE':
         # Deliberately no work_queue, root allocation or fallback into the formal track.
         return dict(row, status='EXPLORE')
@@ -465,11 +666,14 @@ def screen(repo, draft, *, protected=False):
     first, commits, model, candidates, attack = read_draft(repo, draft, baseline)
     existing = {f.stem: load(f) for f in (CONTROL / 'editions').glob('*.json')}
     # Empty rounds are still protected. A missing secret must never yield a publication.
-    probes._holdout(first['world']['replay'], protected, scope=h(first))
+    if not candidates:
+        probes._holdout(first['world']['replay'], protected, scope=h(first))
     prepared, rows = {}, []
+    deadline = stamp(int(git(repo, 'show', '-s', '--format=%ct', draft)) + 15 * 86400)
     for data, addition in candidates:
         key = data['card']['id']
         prepared[key] = prepare_candidate(first, model, data, addition, existing)
+        prepared[key][0]['deadline'] = deadline
         row = assess(first, prepared[key], attack, protected)
         rows.append(row)
     selected = rank(rows)
@@ -501,6 +705,8 @@ def stage(tree, batch, chosen):
                 'EDITION_EXISTS')
         obligations[key] = ob
         save(control / 'editions' / (key + '.json'), ed)
+        if plan := market_plan(ed):
+            save(control / 'plans' / (key + '.json'), plan)
         save(records / 'cards' / (key + '.formation.json'), card)
         (control / 'models').mkdir(exist_ok=True)
         (control / 'models' / (key + '.lean')).write_text(model)
@@ -510,8 +716,7 @@ def stage(tree, batch, chosen):
     path = records / 'rounds' / f"{batch['round']}.json"
     require(not path.exists(), 'ROUND_EXISTS')
     save(path, batch)
-    catalog.freeze(control)
-    return catalog.freeze(control, check_only=True)
+    return catalog.freeze(control)
 
 
 def materialize(batch, chosen, dest):
@@ -545,12 +750,23 @@ def main():
     commands = ap.add_subparsers(dest='command', required=True)
     for cmd in ('begin', 'freeze-world', 'nominate', 'challenge', 'trial'):
         commands.add_parser(cmd).add_argument('workspace', type=Path)
+    for cmd in ('pool', 'draft'):
+        a = commands.add_parser(cmd)
+        if cmd == 'draft':
+            a.add_argument('workspace', type=Path)
+        a.add_argument('--direction', default='')
+        a.add_argument('--source', type=Path)
     ci = commands.add_parser('recompute')
     ci.add_argument('draft')
     ci.add_argument('output', type=Path)
     commands.add_parser('publish')
     args = ap.parse_args()
-    if args.command == 'begin':
+    if args.command == 'pool':
+        result = [dict(claim=t['claim'], title=t['source']['title'], gap=t['gap'],
+                       common_first=t['common_first']) for t in pool(args.direction, args.source)]
+    elif args.command == 'draft':
+        result = autodraft(args.workspace.resolve(), args.direction, args.source)
+    elif args.command == 'begin':
         result = begin(args.workspace.resolve())
     elif args.command == 'trial':
         batch, _ = screen(args.workspace, rev(args.workspace))

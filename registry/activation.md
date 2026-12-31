@@ -1,5 +1,9 @@
 # 目录发布与任务推进
 
+使用 [activate.yml](../.github/workflows/activate.yml) 从仓库所有者派发的 `main` 取得 `id-token: write`。Worker 对 `/api/activate` 验证签名、受众、工作流、环境、提交、所有者和首次运行身份。无参数时只安装当前主干。带 `claim`、`branch` 和 `head` 时还会派发对应的 ADMIT，等待 BUILD 回执。安装与 OIDC 使用记录在同一 D1 批次落账。工作流不需要 Cloudflare Token 或 Worker 控制密钥。
+
+空目录允许单父代码更新。已有命题后，形成发布只能增加经过登记的数据，控制代码和先前题面固定。每次换基线都须核对旧准入是否仍为当前版本，重新准入后才能在新版本求解。完整核对读 `/api/state`，页面预览读 `/api/state?archive=0`。完整状态还须同时满足 `errors` 与 `missing` 为空。
+
 [命题形成](../ops/FORMATION.md) 完成后运行 `python3 -B ops/catalog.py --check`。正式目录只接受 live 且为 KEEP 的条目。主分支、前驱、文件清单、题面摘要和在途租约由 Worker 核对。已有 D1 节点的题面、依赖身份和预算在普通发布中不可改写。常规修订使用新编号。
 
 独立新题使用新的根。父子题共享根并登记 `parent`、`requires` 和 `relation`，派发依赖与逻辑蕴涵分开核对。任务生成的提议只存为附属事件，不建立节点、预算或队列。正式立项须经独立形成轮次，完成受保护机器核验。

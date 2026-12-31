@@ -24,7 +24,7 @@ FULL = dict(BASE, **{"Proof.lean": "theorem Task.prove : True := by\n  exact Tas
 def grammar(phase, files):
     job = {"id": "DEMO", "meta": {"phase": phase}, "parts": files}
     with patch.object(kernel, "load", return_value=GOALS):
-        return kernel.grammar(job)
+        return kernel.grammar(job)[0]
 
 
 class Phases(unittest.TestCase):
@@ -78,6 +78,8 @@ class Phases(unittest.TestCase):
         for part in ("Proof.lean", "Admission.lean"):
             for token in ("import Mathlib", "import Batteries.Data.Nat.Lemmas", "admit", "sorry",
                           "exact _root_.sorryAx True false", "set_option autoImplicit true",
+                          "native_decide", "decide +native", "Lean.ofReduceBool", "Lean.ofReduceNat",
+                          "run_meta skip", "#print axioms Task.admit",
                           "axiom x : True", "run_tac skip", "def x := 1", "example : True := by trivial"):
                 with self.subTest(part=part, token=token):
                     source = FULL[part] + "  " + token + "\n"
@@ -89,6 +91,83 @@ class Phases(unittest.TestCase):
     def test_admission_cannot_smuggle_final_header(self):
         with self.assertRaisesRegex(ValueError, "TARGET_HEADER_Admission.lean"):
             grammar("ADMIT", {**BASE, "Admission.lean": BASE["Admission.lean"] + FULL["Proof.lean"]})
+
+    def test_controller_audits_only_the_current_phase(self):
+        for phase, parts, expected in [("ADMIT", BASE, ["Task.admit"]),
+                                       ("PROVE", FULL, ["Task.admit", "Task.prove"])]:
+            job = dict(id="DEMO", meta=dict(phase=phase), parts=parts)
+            with patch.object(kernel, "load", return_value=GOALS):
+                files, targets = kernel.project(job, kernel.lean_deps.environment(None))
+            self.assertEqual(targets, expected)
+            self.assertEqual([s for s in files["Solution.lean"].splitlines() if s.startswith("#")],
+                             ["#print axioms " + name for name in expected])
+
+    def test_full_axiom_reports_required_for_every_target(self):
+        targets = ["Task.admit", "Task.prove"]
+        first = "info: Solution.lean:8:0: 'Task.admit' does not depend on any axioms\n"
+        second = "info: Solution.lean:9:0: 'Task.prove' depends on axioms: [propext,\n Classical.choice, Quot.sound]\n"
+        kernel.check_axioms(first + second, targets)
+        for log in (first, first * 2, first + second * 2, first + second[:-2]):
+            with self.assertRaisesRegex(ValueError, "AXIOM_REPORT"):
+                kernel.check_axioms(log, targets)
+        for ax in ("sorryAx", "Lean.ofReduceBool", "customAssumption"):
+            with self.assertRaisesRegex(ValueError, "FORBIDDEN_AXIOM"):
+                kernel.check_axioms(first + second.replace("Quot.sound", ax), targets)
+
+
+class Composition(unittest.TestCase):
+    left = "theorem Task.left : 0 ≤ (1 : Nat) := by\n  decide\n"
+    right = "theorem Task.right : (1 : Nat) ≤ 2 := by\n  decide\n"
+    conclusion = "theorem Task.prove : 0 ≤ (2 : Nat) := by\n"
+
+    def project(self, proof, phase="PROVE", direct=False):
+        negative = phase in ("REFUTE", "REPLAY")
+        target = "Task.refute" if negative else "Task.prove"
+        ty = "¬ ((2 : Nat) < 0)" if negative else "0 ≤ (2 : Nat)"
+        final = {"Task.left": "0 ≤ (1 : Nat)", target: ty, "Task.right": "(1 : Nat) ≤ 2"}
+        goals = {"DEMO": dict(GOALS["DEMO"], final=final)}
+        term = "Nat.le_trans Task.left Task.right"
+        plan = dict(claim="DEMO", target=target, basis="transitivity",
+                    branches=[dict(label=n, lemmas=["Task." + n]) for n in ("left", "right")],
+                    body="  exact " + (f"Nat.not_lt_of_ge ({term})" if negative else term))
+        parts = BASE if proof is None else {**BASE, "Proof.lean": proof}
+        job = dict(id="DEMO", meta=dict(phase=phase), parts=parts)
+        with patch.object(kernel, "load", return_value=goals), \
+                patch("composition.plan", return_value=None if direct else plan):
+            files, targets = kernel.project(job, kernel.lean_deps.environment(None))
+        solution = files["Solution.lean"]
+        self.assertEqual([s for s in solution.splitlines() if s.startswith("#")],
+                         ["#print axioms " + name for name in targets])
+        return solution, targets
+
+    def test_leaves_supply_the_original_conclusion_after_assembly(self):
+        source, targets = self.project(self.left + self.right)
+        self.assertEqual(targets, ["Task.compose", "Task.admit", "Task.left", "Task.right",
+                                   "Task.assembled", "Task.prove"])
+        self.assertIn("exact Task.compose Task.left Task.right\n\n" + self.conclusion +
+                      "  exact Task.assembled\n", source)
+        old, targets = self.project(self.left + self.conclusion + "  decide\n" + self.right)
+        self.assertEqual(targets.count("Task.prove"), 1)
+        self.assertEqual(old.count(self.conclusion), 1)
+        self.assertIn("theorem Task.assembled", old)
+
+    def test_only_the_composed_conclusion_is_optional(self):
+        for bad in (self.left, self.left * 2, self.left + self.conclusion + "  decide\n",
+                    self.left + self.right.replace("≤ 2", "≤ 3")):
+            with self.assertRaisesRegex(ValueError, "TARGET_HEADER_Proof"):
+                self.project(bad)
+        with self.assertRaisesRegex(ValueError, "TARGET_HEADER_Proof"):
+            self.project(self.left + self.right, direct=True)
+        source, targets = self.project(None, "ADMIT")
+        self.assertEqual(targets, ["Task.compose", "Task.admit"])
+        self.assertNotIn("Task.assembled", source)
+        self.assertNotIn("Task.prove", source)
+
+    def test_replay_consumes_assembled_refutation(self):
+        source, targets = self.project(self.left + self.right, "REPLAY")
+        self.assertEqual(targets[-3:], ["Task.assembled", "Task.refute", "Task.replay"])
+        self.assertIn("theorem Task.refute : ¬ ((2 : Nat) < 0) := by\n  exact Task.assembled", source)
+        self.assertIn("theorem Task.replay : ¬ ((2 : Nat) < 0) := by\n  exact Task.refute", source)
 
 
 if __name__ == "__main__":

@@ -62,8 +62,9 @@ class Surface(unittest.TestCase):
 
     def test_compiler_does_not_inherit_credentials_or_expose_inputs(self):
         def reject(args, cwd, env, stdout, **kwargs):
-            self.assertEqual(args, ('lake', 'build', 'WBController'))
-            self.assertFalse((cwd/'Frozen.lean').exists())
+            self.assertEqual(args, ('lake', 'build', 'Solution'))
+            self.assertIn('name = "Frozen"\nneeds = ["WBController"]', (cwd/'lakefile.toml').read_text())
+            self.assertNotIn('import WBController', (cwd/'Frozen.lean').read_text())
             self.assertEqual(env['HOME'], str(cwd))
             self.assertFalse({'WB_HOLDOUT_SALT', 'GITHUB_TOKEN', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN'} & env.keys())
             stdout.write(b'error: WBController.lean:1:2: private sample must not appear')

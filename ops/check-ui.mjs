@@ -393,6 +393,14 @@ async function inspectDOM(d,detailIds){
   return row?.lastElementChild
  }
  const claimCheck=n=>{
+  const investigation=d.exploration?.find(x=>x.id===n.id)
+  if(investigation){
+   const box=one('#exploration'),links=all('a',box).map(href)
+   check(!box.hidden&&text(one('#researchQuestion'))===investigation.question&&
+    investigation.steps.every(s=>text(box).includes(s.statement))&&links.includes(investigation.source)&&
+    links.some(s=>s.endsWith('/actions/runs/'+investigation.run))&&
+    links.some(s=>s.endsWith('/blob/'+d.baseline+'/'+investigation.model)),'exploration '+n.id)
+  }
   check(text(one('#node>a>code'))===n.id&&text(one('#node h3'))===n.title&&text(one('#node>p'))===n.question,'claim '+n.id)
   check(text(one('#nodebadge'))===(enhanced&&isLead(n)?'线索待独立准入':label(stage(n))),'badge '+n.id)
   check(text(rowText('机制依据'))===String(n.anchor??'')&&text(rowText('适用范围'))===String(n.scope??''),'claim scope '+n.id)
