@@ -373,7 +373,7 @@ async function inspectDOM(d,detailIds){
   check(text(rowText('机制依据'))===String(n.anchor??'')&&text(rowText('适用范围'))===String(n.scope??''),'claim scope '+n.id)
   const c=d.catalog.find(c=>c.live&&c.id===n.id&&c.spec_digest===n.spec_digest)
   const draft=one('#node .draftScope')
-  if(c&&n.stage==='READY'&&!n.admitted&&!n.result_id){
+  if(c&&(n.stage==='READY'||(n.stage==='OPEN'&&n.reason==='BUDGET_CLOSED'))&&!n.admitted&&!n.result_id){
    const links=draft?all('a',draft).map(href):[]
    check(text(draft).includes('尚未准入')&&['spec/'+n.id+'.json','bindings/'+n.id+'.json','obligations.json']
      .every(path=>links.some(url=>url.endsWith('/blob/'+d.baseline+'/control/'+path))),'draft inputs '+n.id)
@@ -390,7 +390,7 @@ async function inspectDOM(d,detailIds){
    check(!box,'out-of-scope decomposition '+n.id)
    return
   }
-  const stage=r?.polarity||'READY',expected={READY:'待核销',ADMITTED:'已准入',PROVED:'已证明',REFUTED:'已证伪'}
+  const stage=r?.polarity||n.stage,expected={OPEN:'未决 · 预算已关闭',READY:'待核销',ADMITTED:'已准入',PROVED:'已证明',REFUTED:'已证伪'}
   check(box?.dataset.stage===stage&&text(one('.verdict',box)).startsWith(expected[stage]),'route status '+n.id)
   if(stage==='ADMITTED')check(text(one('.verdict',box)).includes('未核销目标结论'),'admission scope '+n.id)
   if(historical)check(text(box).includes('历史拆分')&&text(box).includes(base)&&
@@ -642,10 +642,14 @@ async function accept(allEvidence=false,preview=false){
     ids.size===claims.length&&d.queue.length===claims.length&&quality.assessed===claims.length&&
     !d.strategy.cards.length&&!d.digests.length&&!d.runs.length&&claims.every(c=>
       d.nodes.some(n=>n.id===c.id&&n.root===c.root&&n.spec_digest===c.spec_digest&&
-        n.stage==='READY'&&!n.result_id&&!n.admitted)&&
-      d.queue.some(q=>q.claim===c.id&&q.phase==='ADMIT'&&['QUEUED','DEPENDENCY'].includes(q.state))&&
+        !n.result_id&&!n.admitted&&d.queue.some(q=>q.claim===c.id&&q.phase==='ADMIT'&&
+          ((n.stage==='READY'&&['QUEUED','DEPENDENCY'].includes(q.state))||
+           (n.stage==='OPEN'&&n.reason==='BUDGET_CLOSED'&&q.state==='OPEN'&&
+            d.budgets.some(b=>b.root===c.root&&!b.token_hold&&!b.cpu_hold&&
+              (b.blocked||b.no_gain>=2||b.token_limit-b.tokens_spent<6000||
+               b.cpu_limit-b.cpu_spent<7200||(b.hard_end!=null&&b.hard_end<d.asof+9600)))))))&&
       d.assessments.some(q=>q.claim===c.id&&q.spec_digest===c.spec_digest&&q.grade==='KEEP'))
-   if(ready)return {...summary,status:'PASS',coverage:'READY_CATALOG_ONLY'}
+   if(ready)return {...summary,status:'PASS',coverage:'UNADMITTED_CATALOG_ONLY',budgetClosed:d.nodes.filter(n=>n.reason==='BUDGET_CLOSED').length}
    return {...summary,status:'NOT_READY',reason:'The archive has no evidence records yet'}
   }
   if(transitions.length)return {...summary,status:'CHANGED',transitions}

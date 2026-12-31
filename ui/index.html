@@ -310,6 +310,7 @@ const single=r=>r.mode==='lake-build'
 const verified=r=>!r.issues?.length&&(single(r)?r.build===0&&r.no_sorry===1:r.roles===7&&r.mismatch===0)
 const binding=r=>single(r)?r.environment:r.core_hash
 const sameCheck=(a,r)=>single(a)===single(r)&&binding(a)&&binding(a)===binding(r)
+const unadmitted=n=>!n.admitted&&!n.result_id&&(n.stage==='READY'||(n.stage==='OPEN'&&n.reason==='BUDGET_CLOSED'))
 const isFinal=n=>['PROVED','REFUTED'].includes(n.stage)
 const narrow=matchMedia('(max-width:950px)')
 const tones={c:'#67dccb',g:'#f4bd7a',b:'#99befa',r:'#ed9099'}
@@ -908,7 +909,7 @@ function decomposition(n,r){
   if(!bound(r)||!bound(a)||a.polarity!=='ADMITTED'||a.phase!=='ADMIT'||!historical&&n.admission_current!==1)return ''
   if(r.id!==a.id&&(r.id!==n.result_id||r.polarity!==n.stage||r.phase!==c.goal||
      r.polarity!==(c.goal==='PROVE'?'PROVED':'REFUTED')||!r.prior||r.prior!==a.subject_hash||!sameCheck(a,r)))return ''
- }else if(n.stage!=='READY'||n.result_id||n.admitted)return ''
+ }else if(!unadmitted(n))return ''
  if(!Array.isArray(d.branches)||!d.branches.length||!d.branches.every(b=>text(b?.id)&&text(b.label)&&
     b.back==='ROUTE_ONLY'&&Array.isArray(b.lemmas)&&b.lemmas.length&&b.lemmas.every(k=>text(k)&&/^Task\.[A-Za-z_][A-Za-z0-9_']*$/.test(k)))||
     new Set(d.branches.map(b=>b.id)).size!==d.branches.length||!Array.isArray(d.basis))return ''
@@ -917,8 +918,8 @@ function decomposition(n,r){
   try{const u=new URL(b.url);if(u.protocol!=='https:'||u.username||u.password)return ''}catch{return ''}
   return '<li><a target="_blank" rel="noopener noreferrer" href="'+esc(b.url)+'">'+esc(b.title)+'</a><p>'+esc(b.usage)+'</p></li>'
  }).join('')
- const stage=r?.polarity||'READY'
- const wording={READY:'待核销 · 以下为计划采用的引理和合成步骤。',ADMITTED:'已准入 · 本次仅确认分解与合成关系闭合，未核销目标结论。',
+ const stage=r?.polarity||n.stage
+ const wording={OPEN:'未决 · 预算已关闭。以下为原定拆分，尚未通过准入。',READY:'待核销 · 以下为计划采用的引理和合成步骤。',ADMITTED:'已准入 · 本次仅确认分解与合成关系闭合，未核销目标结论。',
   PROVED:'已证明 · 结论限于本题列明的适用范围。',REFUTED:'已证伪 · 反例限于本题列明的适用范围。'}
  const groups=d.branches.map(b=>'<li data-branch="'+esc(b.id)+'"><strong>'+esc(b.label)+'</strong><div>'+
   b.lemmas.map(k=>'<code>'+esc(k)+'</code>').join(' ')+'</div></li>').join('')
@@ -1015,7 +1016,7 @@ function indexAssessments(){
  if(list.lastContent!==body){list.innerHTML=body;list.lastContent=body}
 }
 function draftScope(n){
- if(n.stage!=='READY'||n.admitted||n.result_id||!/^([a-f0-9]{40})$/.test(data.baseline))return ''
+ if(!unadmitted(n)||!/^([a-f0-9]{40})$/.test(data.baseline))return ''
  const c=data.catalog?.find(c=>c.live&&c.id===n.id&&c.spec_digest===n.spec_digest&&c.root===n.root)
  if(!c||!['PROVE','REFUTE'].includes(c.goal)||!/^[A-Z][A-Z0-9_-]+$/.test(n.id))return ''
  const base=repo+'/blob/'+data.baseline+'/control/'
@@ -1112,7 +1113,7 @@ function render(){
  const content=missing?empty(id&&data.archive&&!data.archive.full?'当前快照未列出此结果，正在核对档案。':'档案中没有此记录。'):
   n?'<a href="#claim='+esc(n.id)+'"><code>'+esc(n.id)+'</code></a><h3>'+esc(n.title)+'</h3>'+
   '<p>'+esc(n.question)+'</p>'+draftScope(n)+
-  lineage(n)+detail('机制依据',esc(n.anchor))+detail('适用范围',esc(n.scope))+(n.reason?'<p>'+esc(n.reason)+'</p>':'')+
+  lineage(n)+detail('机制依据',esc(n.anchor))+detail('适用范围',esc(n.scope))+(n.reason?'<p>'+esc(n.reason==='BUDGET_CLOSED'?'本题预算已关闭，当前不派发任务。':n.reason)+'</p>':'')+
   assessment(n,res)+(staleAdmission(n)?'<p class="g">原准入属于旧基线，继续研究前须在当前基线重新准入。</p>':'')+
   (!res?.summary&&counter?'<div class="fact">'+esc(counter.summary)+'</div>':'')+
   (res?evidence(res):'')+decomposition(n,res)+(other.length?'<div class="sep"></div><small>本题其他有效记录</small><div class="evidence-links">'+other.join('')+'</div>':''):empty('尚无节点')
