@@ -1,0 +1,80 @@
+<article aria-label="OKX Options Introduction"><!--$--><div class="headerContainer-piQGk"><div class="article-row-GXGJl"><h1 class="article-title-h1-JUck6">OKX Options Introduction</h1></div><div class="detail-row-4eK4i"><div class="dividerRow-j4z30 timeWrap-fhXJU"><span class="hideSm-O1jyz"><span>Published on Sep 5, 2023</span></span><span class=""><span>Updated on Dec 12, 2026</span></span><span>5 min read</span></div><div class="share-T6uuA"><i class="icon iconfont okx-support-share shareIcon-AgTwN okui-a11y-button" style="font-size:20px" role="button" aria-label="Share" tabindex="0"></i></div></div></div><!--/$--><div class="articleContainer-U-8Kp"><div class="contentContainer-MA07A"><div class="content-nONPd"><div id="markdown-content-6AjqQliaDxSvVddojmeqwY" class="baseMarked-BRF5a markdownContent-11IUk"><h1>What are options?</h1>
+<p>Options are derivatives that give the contract holder the right, but not the obligation, to buy or sell a specified quantity of an underlying asset at a specified strike price on a specified date in the future.</p>
+<ul>
+<li>The contract holder (buyer) can choose to exercise the option if he or she can benefit from doing so, and the contract writer (seller) will have to pay the relevant amount to the contract holder.</li>
+<li>If there is no benefit from exercising, the buyer can choose not to exercise it, and then the seller does not need to pay anything.</li>
+</ul>
+<p>Here are some basics of options:</p>
+<p>Underlying asset: asset for trading on which derivatives contract's price is based. For example, the underlying asset of Bitcoin options is BTC/USD index. OKX offers options on the underlying of Bitcoin, Ethereum.</p>
+<p>Expiration date: the date on which options expire.</p>
+<p>Strike price (or exercise price): the price at which the option holder can buy or sell an underlying asset when exercising a call or put option respectively.</p>
+<p>Contract type: Call options give the holder the right to buy at a specified price while put options give the right to sell at a specified price.</p>
+<p>Exercise Style: American Options can be exercised at any time prior to its expiration date. European options can only be exercised on its expiration date. OKX Options are European options.</p>
+<p>Option premium: the price at which an option is bought or sold.</p>
+<p>Options can be classified into in-the-money (ITM), at-the-money (ATM) and out-of-the-money (OTM), depending on the difference between the strike price and the price of the underlying asset.</p>
+<div class='table-wrap'><table>
+<thead>
+<tr>
+<th>Contract Type</th>
+<th>Relationship between S (final settlement price) and K (strike price)</th>
+<th>ITM/ATM/OTM</th>
+</tr>
+</thead>
+<tbody>
+<tr><th>Call options</th><td style="text-align: center;">S &gt; K</td><td style="text-align: center;">ITM</td></tr>
+<tr><th>Call options</th><td style="text-align: center;">S &lt; K</td><td style="text-align: center;">OTM</td></tr>
+<tr><th>Call options</th><td style="text-align: center;">S = K</td><td style="text-align: center;">ATM</td></tr>
+<tr><th>Put options</th><td style="text-align: center;">S &lt; K</td><td style="text-align: center;">ITM</td></tr>
+<tr><th>Put options</th><td style="text-align: center;">S &gt; K</td><td style="text-align: center;">OTM</td></tr>
+<tr><th>Put options</th><td style="text-align: center;">S = K</td><td style="text-align: center;">ATM</td></tr>
+</tbody>
+</table></div>
+<h2>OKX Options Contract Specification</h2>
+<p>OKX offers two types of options that exist side by side:</p>
+<ul>
+<li>Coin-margined options (margined and settled in BTC or ETH, with an inverse payoff structure)</li>
+<li>USD&#8413;-margined options (margined and settled in USD, USDC, or USDG depending on your eligible region, with a linear payoff structure).</li>
+</ul>
+<p>The table below summarizes the key differences.</p>
+<div class='table-wrap'><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Coin-margined options (Inverse)</th>
+<th>USD&#8413;-margined options (Linear)</th>
+</tr>
+</thead>
+<tbody>
+<tr><th>Exercise Style</th><td>European options</td><td>European options</td></tr>
+<tr><th>Contract Expirations</th><td>1, 2, 3, 4 dailies<br>1, 2, 3 weeklies<br>1, 2, 3 monthlies<br>1, 2, 3, 4 quarterlies of the March, June, September and December cycle.<br>For details, please click the <a href="/en-us/help/vii-introduction-to-options-expiration-dates">Introduction to Options Expiration Dates</a></td><td>BTC, ETH: 1, 2, 3 dailies<br>1, 2, 3 weeklies<br>1, 2, 3 monthlies<br>1, 2 quarterlies of the March, June, September and December cycle.<br>SOL, XAU: 1, 2, 3 dailies<br>1 weeklies</td></tr>
+<tr><th>Underlying assets</th><td>BTC, ETH</td><td>BTC, ETH, SOL, XAU</td></tr>
+<tr><th>Margin &amp; settlement currency</th><td>Underlying coin (BTC or ETH)</td><td>USD, USDC, or USDG (depending on the user's eligible region)</td></tr>
+<tr><th>Quotation currency</th><td>Underlying coin (BTC or ETH)</td><td>USD</td></tr>
+<tr><th>Contract size</th><td>1 BTC, 1 ETH</td><td>1 BTC, 1 ETH, 1 SOL, 1 XAU</td></tr>
+<tr><th>Contract multiplier</th><td>0.01 BTC per contract; 0.1 ETH per contract</td><td>0.01 BTC per contract; 0.01 ETH per contract; 0.1 SOL per contract; 0.01 XAU per contract</td></tr>
+<tr><th>Tick size</th><td>0.0001 BTC or ETH for options with prices under 0.005 BTC or ETH;<br>0.0005 BTC or ETH for options with prices above 0.005 BTC or ETH.</td><td>BTC: 1 USD<br>ETH: 0.2 USD<br>SOL: 0.1 USD<br>XAU: 0.1 USD</td></tr>
+<tr><th>Mark Price</th><td>Determined by OKX using the Black model on a real-time basis. Implied volatility is derived from market data, along with the volatility cap and floor.</td><td>Determined by OKX using the Black model on a real-time basis. Implied volatility is derived from market data, along with the volatility cap and floor.</td></tr>
+<tr><th>Settlement price</th><td>Time-weighted average price of the index price during the last 30 minutes before expiration. (The snapshot of the index price is taken at 200ms interval)<br>Please refer to <a href="/en-us/trade-market/expiry/option">option settlement price history</a>.</td><td>Time-weighted average price of the index price during the last 30 minutes before expiration. (The snapshot of the index price is taken at 200ms interval)<br>Please refer to <a href="/en-us/trade-market/expiry/option">option settlement price history</a>.</td></tr>
+<tr><th>Exercise Methods</th><td>Cash settled; ITM options are automatically exercised and settled at expiration</td><td>Cash settled; ITM options are automatically exercised and settled at expiration</td></tr>
+<tr><th>Contract naming</th><td>underlying-expiration date-strike-type, e.g. BTC-USD-241231-50000-C</td><td>underlying-USD_UM-expiration date-strike-type, e.g. BTC-USD_UM-241231-50000-C</td></tr>
+<tr><th>Expiry Time</th><td>expiry time at 8:00 (UTC+0) on the expiration date.</td><td>expiry time at 8:00 (UTC+0) on the expiration date.</td></tr>
+<tr><th>Creation Time</th><td>Options with new expiration date are created at 8:30 UTC.</td><td>Options with new expiration date are created at 8:30 UTC.</td></tr>
+</tbody>
+</table></div>
+<p>Common features (apply to both types): mark price determined by OKX using the Black model on a real-time basis (Linear Black for USD&#8413;-margined options); 24x7 trading hours.</p>
+<h2>Comparisons between OKX options and futures</h2>
+<div class='table-wrap'><table>
+<thead>
+<tr>
+<th>Comparisons</th>
+<th>OKX Coin-margined options</th>
+<th>OKX USD&#8413;-margined options</th>
+</tr>
+</thead>
+<tbody>
+<tr><th>Rights and obligations</th><td>The buyer has the right, but not the obligation, to buy or sell the underlying asset after paying the premium. The seller has the obligation if the buyer chooses to exercise.</td><td>The buyer has the right, but not the obligation, to buy or sell the underlying asset after paying the premium. The seller has the obligation if the buyer chooses to exercise.</td></tr>
+<tr><th>Margin requirements</th><td>The seller has to pay margin in the underlying coin (BTC or ETH). The buyer only pays a premium, no margin (not applicable for Portfolio Margin).</td><td>The seller has to pay margin in USD, USDC, or USDG. The buyer only pays a premium, no margin (not applicable for Portfolio Margin).</td></tr>
+<tr><th>Potential risks</th><td>The buyer's potential gain is unlimited and the loss is limited to the premium paid. The seller's potential loss is unlimited but the gain is limited to the premium received. P&amp;L is denominated in the underlying coin.</td><td>Same payoff structure as Coin-margined options, but P&amp;L is denominated in USD (linear payoff).</td></tr>
+</tbody>
+</table></div>
+</div></div></div><!--$--><div class="articleSidebarContainer--JrTz"><div class="inner-n1-F2"></div></div><!--/$--></div></article>
