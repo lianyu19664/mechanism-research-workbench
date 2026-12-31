@@ -1,0 +1,157 @@
+{
+  "schema": "claim/2",
+  "claim": "OKX-INVERSE-OFFSET@1",
+  "root": "ROOT-1501239339ee9d672cc5cb62",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "在任意给定的两种持仓规模及合法费率下，逆价格带内扣除固定 BTC 补偿后的最坏绝对误差，是否等于一个严格正的最小半径加上补偿偏离最优值的绝对量，并且总在平值或两端至少一处达到？",
+  "economic_endpoint": {
+    "actor": "Holder",
+    "asset": "BTC",
+    "event": "SettlementError",
+    "horizon": "FridayExpiry",
+    "comparator": "InverseFuture",
+    "unit": "HalfScaledBTC",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
+  },
+  "primary_anchor": {
+    "source_id": "OKX_FEE",
+    "uri": "https://www.okx.com/en-us/help/trading-fee-rules-faq",
+    "version": "2026-12-31T10:38:22.846Z, 2026-08-05T06:40:57.085Z, 2026-11-23T16:59:32.174Z, 2026-12-11T17:42:30.521Z, 2026-08-27T10:26:16.900Z, 2026-12-22T10:01:43.622Z, 2026-12-22T09:52:47.260Z",
+    "locator": "Trading Fee Rules FAQ, expiry futures and options fee table: 0.01% expiry rate, exercise fee and day exemption. The fill-price formula describes trades. Complete <article> bytes [39294,150700), HTML body SHA-256 d8a315d3b5b9a03f551165b0ff92982abed31e1d21bc241ad1ad46a6d6c7d945.",
+    "raw_sha256": "ac5ac0a8f9b00ddab5622444d93be65a3e03ae02c5a6a359078e707566a4660d",
+    "kind": "RULE"
+  },
+  "sources_digest": "cda9902555c2b12371a85b963f01d1050ab81fc3bda9db8d58bdbcc32a5f4918",
+  "model_digest": "d12f6509a608d8433eb0ac0ab729a8ee3909f8352fb9e16cd184db1b10f3274c",
+  "domain_digest": "983a392f5e9496052fd23bf4779320e6ad3fbd8a759d4997a2906c48055e1671",
+  "quantifier_digest": "8b19afce8d49e99e709a2a5effe701459dc1b40735abb457dec480f843e45f50",
+  "visibility_digest": "296c4460c09944f22e26aab7b6a89711d2daccc896c29902ca9fec23a409f11c",
+  "unit_clock_digest": "3c0f380ebc03281128e928c49db0ba6c5bb9563a3be843f3658a3d7d993e3921",
+  "step": "InverseExpiry.step",
+  "entry": "InverseExpiry.admissible",
+  "target": "InverseExpiry.sharp",
+  "negation": "InverseExpiry.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "statement": "仅考察 OKX 普通 BTC-USD 币本位欧式期权与反向交割期货，周五 08:00 UTC 同到期。期权买看涨、卖看跌，各腿同一执行价 K>0，均持有至到期。排除简易期权、非周五行权费豁免、提前平仓、强平、违约及特殊减免。",
+      "lean": [
+        "InverseExpiry.gross",
+        "InverseExpiry.step"
+      ],
+      "scope_note": "合约选择与持有状态是外部适用条件。看涨实值为正向支付，看跌实值为空方支付，实值腿的买方和卖方各自适用行权费。平值与虚值腿不行权。",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "BTC，轨迹单位 U/(g·v)，误差与补偿单位 U/(2·g·v)",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S2",
+      "statement": "取一个名义单位 U=100/K BTC。期货 m 张、每张面值 100 USD，交割前持仓基准价取 K。每腿期权名义 nU BTC，实盘映射须使 nU/0.01 为可用张数。n,m 为正整数，允许不等。两边已发生的固定 BTC 现金流可并入补偿。",
+      "lean": [
+        "InverseExpiry.legal",
+        "InverseExpiry.gross"
+      ],
+      "scope_note": "结论适用于全部正整数规模。可交易子集另须满足上架、张数和头寸限制。公开量纲例 K=100000 USD/BTC，n=m=1000，即每腿 100 张期权对 1000 张交割合约。",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "BTC，轨迹单位 U/(g·v)，误差与补偿单位 U/(2·g·v)",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S3",
+      "statement": "费率按 g 分之一计。c、t、r 分别是行权名义上限、吃单档和行权价值比例，均为正整数。FAQ 所示费率与示例吃单档对应 g=10000、c=2、t=3、r=700。将结算价值解释为每单位名义以 BTC 计的正内在价值。",
+      "lean": [
+        "InverseExpiry.exercise",
+        "InverseExpiry.step"
+      ],
+      "scope_note": "同执行价、同到期、同结算价且两腿等量，最多一腿实值。因此有符号总内值为 x，只有绝对内值 |x| 计费，平值时为零。Python 逐腿计算。参数全称化不表示每个取值均为挂牌费率。",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "BTC，轨迹单位 U/(g·v)，误差与补偿单位 U/(2·g·v)",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S4",
+      "statement": "交割扣费允许为 mU·(a+d·K/S)/g BTC，a,d 为非负整数。FAQ 载明普通交割费 0.01%，成交价分母只出现在成交手续费公式。交割基数是条件性口径，绝不把成交价公式当成交割条款。",
+      "lean": [
+        "InverseExpiry.legal",
+        "InverseExpiry.step"
+      ],
+      "scope_note": "g=10000 时 (a,d)=(0,1) 表示按交割价 S 折币，(1,0) 表示按 K 固定折币。两者均作为敏感性情形，(0,0) 用作无扣费对照。",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "BTC，轨迹单位 U/(g·v)，误差与补偿单位 U/(2·g·v)",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S5",
+      "statement": "仅考察交割日最后一段，按连续金额公式、未作台账舍入。交割当日无另一次每日结算。排除权利金融资、其他费用、资金占用、滑点和执行可得性，不作可交易套利或净收益判断。",
+      "lean": [
+        "InverseExpiry.trace",
+        "InverseExpiry.loss"
+      ],
+      "scope_note": "轨迹为起点、毛结算、扣除到期费用后的金额。它仅是同一结算事件的核算阶段。固定补偿在结算前选定，不随结算价变化。",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "BTC，轨迹单位 U/(g·v)，误差与补偿单位 U/(2·g·v)",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "S6",
+      "statement": "v,w 为整数且 0<w<v，对称带定义在 x=v·(1−K/S) 上。模型在这条带的所有整数格点检验，格点不是交易所报价最小单位。金额轨迹以 U/(g·v) BTC 表示，固定补偿 b 和误差以 U/(2·g·v) BTC 表示。",
+      "lean": [
+        "InverseExpiry.legal",
+        "InverseExpiry.twice",
+        "InverseExpiry.loss",
+        "InverseExpiry.good"
+      ],
+      "scope_note": "任意有符号整数 b 都是独立竞争补偿。合成净结算减去期货净结算后再减补偿。分母加倍只为精确表示中点。",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "BTC，轨迹单位 U/(g·v)，误差与补偿单位 U/(2·g·v)",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "statement": "共同实际结算价 S>0 且 x=v·(1−K/S) 是区间 [−w,w] 中的整数。专项交割规则、用户协议和期权规格写 30 分钟，期货与期权概述也有一小时表述。仅对实际同价场景应用，例如两窗口所在整小时指数恒定。",
+      "lean": [
+        "InverseExpiry.legal",
+        "InverseExpiry.gross",
+        "InverseExpiry.trace"
+      ],
+      "scope_note": "x 是事后结算观测。x>0 行权看涨，x<0 行权看跌，x=0 两腿均不行权。价格带满足 v−x>0。模型不从不一致的窗口说明推导两边必然同价。",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "BTC，轨迹单位 U/(g·v)，误差与补偿单位 U/(2·g·v)",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "5b9e5cb68a18d7ad4eb07b6e9904da8e8bd0a4ee3570907ca3279f0d995268e1",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "3633082d51760762f890c3035ac65b52d71fa7e3f8dce2210b33f4cecc114198",
+  "payoff_bridge_digest": null,
+  "budget": {
+    "root": "ROOT-1501239339ee9d672cc5cb62",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T18:53:50Z",
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
+  },
+  "formation_digest": "b7b9c7ba4398092618437949d53dea648f852f191f717d9ad4fcfd05b494a148"
+}

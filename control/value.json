@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "claim": "OKX-INVERSE-OFFSET",
+    "spec_digest": "bb66335fbc30f38205cc1c31c1a951c6007188051ac0ea0ef937baba64a1cc15",
+    "grade": "KEEP",
+    "group": "ROOT-1501239339ee9d672cc5cb62",
+    "question": "在任意给定的两种持仓规模及合法费率下，逆价格带内扣除固定 BTC 补偿后的最坏绝对误差，是否等于一个严格正的最小半径加上补偿偏离最优值的绝对量，并且总在平值或两端至少一处达到？",
+    "reason": "受保护的机器形成证据已通过核验（COVERAGE）。"
+  }
+]

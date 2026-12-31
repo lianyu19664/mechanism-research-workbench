@@ -1,0 +1,20 @@
+{
+  "schema": "route/2",
+  "id": "DIRECT-OKX-INVERSE-OFFSET",
+  "parent": "OKX-INVERSE-OFFSET@1",
+  "parent_digest": "1634a1b9d28c4c5b74fe1a6917b203cfe0c46cc392519dc1e0ffc5f880fdee16",
+  "mode": "DIRECT",
+  "edges": [],
+  "compose": null,
+  "coverage": null,
+  "obligation_digest": "f6d3a32fe9538a61f3276e39560f4333cc9b4813bc3089e87d1857b5b7fb83b5",
+  "rank_before": [
+    2,
+    2,
+    2,
+    1
+  ],
+  "rank_worst_after": null,
+  "gain_artifact": null,
+  "scope_digest": "983a392f5e9496052fd23bf4779320e6ad3fbd8a759d4997a2906c48055e1671"
+}

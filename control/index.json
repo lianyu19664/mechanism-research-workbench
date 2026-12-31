@@ -3,6 +3,68 @@
   "jobs": [
     "BUILD"
   ],
-  "claims": [],
-  "assessments": []
+  "claims": [
+    {
+      "id": "OKX-INVERSE-OFFSET",
+      "root": "ROOT-1501239339ee9d672cc5cb62",
+      "family": "OKX",
+      "live": true,
+      "title": "币本位合成多头与反向交割的最优固定补偿",
+      "question": "在任意给定的两种持仓规模及合法费率下，逆价格带内扣除固定 BTC 补偿后的最坏绝对误差，是否等于一个严格正的最小半径加上补偿偏离最优值的绝对量，并且总在平值或两端至少一处达到？",
+      "anchor": "2026-12-31T10:38:22.846Z, 2026-08-05T06:40:57.085Z, 2026-11-23T16:59:32.174Z, 2026-12-11T17:42:30.521Z, 2026-08-27T10:26:16.900Z, 2026-12-22T10:01:43.622Z, 2026-12-22T09:52:47.260Z",
+      "scope": "OKX 周五同到期 BTC-USD 反向期货和币本位看涨多头、看跌空头，限同一结算价、持有至到期和舍入前金额。",
+      "receiptScope": "MODEL",
+      "goal": "PROVE",
+      "priority": 1,
+      "keywords": [
+        "OKX",
+        "币本位期权",
+        "反向交割合约",
+        "最小最大误差"
+      ],
+      "spec_digest": "bb66335fbc30f38205cc1c31c1a951c6007188051ac0ea0ef937baba64a1cc15",
+      "semantic": "5163582794f44e9c0c3834f1f7f09c2738851e6758ba4189617b7362b7d92f79",
+      "premises": "046240e53a7f0a12c9153ae2a38650f7713652a86603246952ae2a4ace78681c",
+      "core": "3f50b40202391828bec304a1546401f00b60242c40ada56ee124d05508000e16",
+      "source": "cda9902555c2b12371a85b963f01d1050ab81fc3bda9db8d58bdbcc32a5f4918",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "全称检验舍入前结算误差。以半单位计，令 H 为翼端行权费的原单位数，Q 为两侧线性项之差的单边振幅，A 为平值交割费的原单位数。猜想最优补偿为 2A−H−min(Q,H)，最小半径为 Q+max(Q,H)。",
+      "digest": {
+        "name": "到期费用破坏固定 BTC 复制",
+        "next": "在同一结算规则下检验账单舍入对最优补偿唯一性的影响。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "model": "OKX-INVERSE-OFFSET",
+      "formation_digest": "b7b9c7ba4398092618437949d53dea648f852f191f717d9ad4fcfd05b494a148",
+      "formation": {
+        "record": {
+          "schema": "formation/2",
+          "claim": "OKX-INVERSE-OFFSET",
+          "round": 1,
+          "baseline": "4d44b4791c5cdc28efc8f57351bf8b7e33b975ce",
+          "world_digest": "e7a4302d0dac3d4b8d64d25c4522483fd0f8b8127b04420c3be39869c4b3ddfb",
+          "input_digest": "42e98c3ce729d6bc7b2d6217c9bda6bf44a9c049f79fbbc91493144d5e9835db",
+          "evidence_digest": "0c63ad560090ba3061b133611e7edced5309ba82d585fe736eb6fd266d743ad1",
+          "round_digest": "c996c7e084e57687dfc405ad013cc2fbb299e293fc126685b738f19b0aa9dc01",
+          "holdout_commitment": "b5ffd77e77531003d3bcc6dcbacb19a6be79512b07701c93cc9ae1e0b4088a3c",
+          "contribution": "COVERAGE"
+        },
+        "row_digest": "578f9b1431f54f608bfc454393ec10512d7a830df3773768e943038573362cb3"
+      }
+    }
+  ],
+  "assessments": [
+    {
+      "claim": "OKX-INVERSE-OFFSET",
+      "spec_digest": "bb66335fbc30f38205cc1c31c1a951c6007188051ac0ea0ef937baba64a1cc15",
+      "grade": "KEEP",
+      "group": "ROOT-1501239339ee9d672cc5cb62",
+      "question": "在任意给定的两种持仓规模及合法费率下，逆价格带内扣除固定 BTC 补偿后的最坏绝对误差，是否等于一个严格正的最小半径加上补偿偏离最优值的绝对量，并且总在平值或两端至少一处达到？",
+      "reason": "受保护的机器形成证据已通过核验（COVERAGE）。"
+    }
+  ]
 }
