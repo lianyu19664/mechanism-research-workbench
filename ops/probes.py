@@ -276,10 +276,10 @@ partial def spine (e : Expr) (prev : List (String × Expr) := []) (policies : Li
       ("sequence", toJson ((← whnf d).isAppOf ``List)), ("depends", toJson depends),
       ("enclosing", toJson (prev.map Prod.fst)),
       ("refs", names d.getUsedConstants)]
-    withLocalDeclD n d fun v => do
-      let more ← spine (f.bindingBody!.instantiate1 v) ((n.toString, v) :: prev)
-                       (if policy then v :: policies else policies)
-      return row :: more
+    let more ← withLocalDeclD n d fun v =>
+      spine (f.bindingBody!.instantiate1 v) ((n.toString, v) :: prev)
+            (if policy then v :: policies else policies)
+    return row :: more
   return policies.flatMap (arguments prev e)
 
 partial def split? (env : Environment) (root : Name) (e : Expr) (fuel : Nat := 8)
