@@ -39,9 +39,8 @@ class Fixture:
                          head=body["head"],variant=body["variant"],attempt=1,
                          state="CERTIFIED",code="ADMITTED",jobs="ALL_GREEN")
             if self.failed:
-                reply.update(state="FAILED",code="RED_KERNEL",summary="DO_NOT_FORWARD",
-                             jobs=dict(PREPARE="success",DIFF="success",KERNEL="failure",
-                                       SEAL="skipped",failedStep="Lake comparator paranoid and lake check"))
+                reply.update(state="FAILED",code="RED_BUILD",summary="DO_NOT_FORWARD",
+                             jobs=dict(BUILD="failure",failedStep="Build Lean"))
             with self.lock:
                 self.requests.append(body)
                 self.replies[ticket] = reply
@@ -56,7 +55,7 @@ class Fixture:
     def logs(self, run):
         with self.lock:
             self.diagnostics.append(run)
-        return 'FMW_ERROR {"stage":"kernel","reason":"AXIOM_AUDIT","type":"ValueError"}\n'
+        return 'FMW_ERROR {"stage":"kernel","reason":"DEPENDENCY_LOCK","type":"ValueError"}\n'
 
     def queue(self, **kwargs):
         return orchestrator.Queue(self.control,self.logs,
@@ -123,7 +122,7 @@ class QueueChecks(unittest.TestCase):
         results = fixture.queue().run(batch)
         routes = action_routes.reduce_state({"runs":results,"proofs":[]})
         self.assertEqual((routes["runs"],len(routes["routes"])),(39,39))
-        self.assertEqual(routes["counts"],{"KERNEL_REVIEW":39})
+        self.assertEqual(routes["counts"],{"BUILD_REVIEW":39})
         alerts = [(claim,e) for claim,e in fixture.events if e.get("kind")=="diagnostic"]
         self.assertEqual(len(alerts),39)
         self.assertEqual(sorted(fixture.diagnostics), sorted(r["run"] for r in results))

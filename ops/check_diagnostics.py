@@ -3,7 +3,7 @@ import json
 import unittest
 
 from action_diagnostics import failure_handoff, repair_review, MAX_LOG
-from action_routes import JOBS, STAGES
+from action_routes import LEGACY_JOBS as JOBS, LEGACY_STAGES as STAGES
 from orchestrator import Queue
 
 RUN = "7123"

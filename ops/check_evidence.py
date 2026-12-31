@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from action_routes import CONTROLS, JOBS, STEP_CODES
+from action_routes import CONTROLS, LEGACY_JOBS as JOBS, LEGACY_STEP_CODES as STEP_CODES
 from evidence_retry import EvidenceRetry, Hold, attempt_brief
 
 RID = "80001"

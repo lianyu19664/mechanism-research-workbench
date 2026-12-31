@@ -14,21 +14,27 @@ GitHub 保存实现、输入、证明及证据工件，Cloudflare Worker 负责�
 
 [首轮 37 项核验](ops/research/RELEVANCE.md)将机制价值和形式结果分别记录。[价值清单](control/value.json)以题面摘要匹配具体版本。只有 KEEP 参与新的求解，合并与改题不会撤销历史证据。
 
-采用组合路线时，准入阶段先把各子题当作前提，检验能否恢复冻结目标。最终阶段必须实证这些前提并重新组合，原目标也由提交者独立证明。组合证明和原目标都交给比较器和内核。单条路径失败只撤下这一条路径。
+采用组合路线时，准入阶段先把各子题当作前提，检验能否恢复冻结目标。最终阶段必须实证这些前提并重新组合，原目标也由提交者独立证明。Lean 在同一次构建中检查组合证明和原目标。单条路径失败只撤下这一条路径。
 
 ## 执行路径
 
-1. 发布端检查主分支与批准的前驱相同，通过 Git 数据接口签入控制树并向 Worker 登记摘要。独立身份不得在有运行中的租约时替换基线。
-2. `ops/submit.py` 只接收 6 个有名字的文件，单独构建临时 Git 索引，用内存中的 SSH agent 推送一条新引用。`ops/pre-push` 拒绝覆盖、删除及其他前缀。
-3. `ops/orchestrator.py` 向 `/api/dispatch` 提交题号、阶段、提交、分支和预算。`/api/sync` 回读 Actions 最终状态。第一阶段串行验收。第二阶段默认派发所有已就绪、通过审查且根预算充足的任务。实际并行作业数由 GitHub 分配。每个逻辑任务最多一次重试，第二次失败封存。所有者可在页面获取配对码，再在本仓库的 Owner browser pairing 工作流中从 main 输入该码确认。无需输入 API 密钥。
-4. 仅 `verify.yml` 允许核销机器结论。PREPARE 校验 GitHub OIDC 和清单。DIFF 在独立执行环境运行上游合约或明确列出的代码片段及合成夹具。KERNEL 使用 Lean 4.37.0、普通内核和五个外部检查器，再对独立副本运行 lake check。SEAL 发送待确认收据。最终核销要求远程运行已结束且四个作业全部通过。
-5. 在 GitHub Actions 的 pack、diff、kernel、receipt 工件中查看编号对应的输入、原始参考执行、证明与签收载荷。正式结果从 D1 已核销记录读取。用户只能改变未来调度权重，不能直接写结论。
+1. 发布端核对 GitHub 主分支和前驱提交，向 D1 登记基线。变更前须等待在途任务结束。
+2. `ops/submit.py` 使用本机 SSH 配置推送新的 `submit/` 分支。必交文件为 `Model.lean`、`Admission.lean` 和 `Proof.lean`。可以附上 `proposal.json`，也兼容旧的 `vectors.json` 和 `audits.json`。
+3. `ops/orchestrator.py` 将题号、阶段、候选提交和预算发送到 `/api/dispatch`。Worker 根据价值分级、父题状态及预算派发任务。
+4. [verify.yml](.github/workflows/verify.yml) 只运行一个 `BUILD` 作业。控制端校验候选来源、冻结模型和声明头。准入时编译准入声明，终局时再包含最终证明。两者均用 Lean 4.37.0 运行一次 `lake build Solution`，拦截 `sorry`、`sorryAx` 和 `admit` 占位符。
+5. Worker 通过 GitHub OIDC 绑定运行，收到构建摘要后等待 `/api/sync` 确认作业成功，再登记结果。`build-<run>` 工件包含本次输入、Lean 工程、构建日志和结果摘要。
 
 ## 解释范围
 
 所有向量均为合成场景。ST 使用固定 Staker 合约与模拟 NFT、恒定流动性和奖励代币。LQ 使用 Aave 指定源码的清算比例与最低余额守卫，限整数偿还网格。PF 保留上游资金费函数体，环境为两段各整日的固定条件。RT 以 V2 计价库配合合成的容量与固定成本。每条结论的范围都受 `control/bindings` 约束。完整实施状态以线上工作台为准，`design` 目录中的原始设计及演示收据不作为正式结果。
 
-预算字段记录保守核销的 token 配额和各作业运行秒数。账单未由代理自行声明。代理对外部条件的独立审查封存在候选中，七个角色的程序检查以独立的签名密钥签收。单线程先行验收只使用程序审核。
+新记录标记为 `lake-build`。验收只检查冻结的 Lean 声明和证明能否在选定环境中无占位符地编译，不检查传递公理、执行合约差分或收集角色签名。历史记录保留原始验收方式和归档。预算继续记录 token 配额和实际作业秒数。
+
+## Lean 外部依赖
+
+新题可在 `control/editions/<题号>.json` 顶层指定 `"lean_profile": "mathlib-nat"` 或 `"lean_profile": "batteries-nat"`。前者导入 `Mathlib.Data.Nat.Init`，后者独立导入 `Batteries.Data.Nat.Lemmas`。省略该字段时沿用原有的无外部包环境。已经冻结的题目保留原来的模型和环境。
+
+[依赖锁](control/toolchain/lean-packages.json)固定模块、直接依赖、传递依赖、提交号及源码摘要。控制端生成一个项目，按需运行 `lake exe cache get`。Actions 缓存工具链、源码压缩包和 Mathlib 编译缓存。扩展依赖和复核证书的步骤见[依赖接入说明](control/toolchain/README.md)。
 
 ## 在线核对
 
@@ -39,7 +45,7 @@ curl --fail --silent --show-error 'https://mech-research-workbench.38bexosol7mxm
 node ops/check-ui.mjs --all-evidence
 ```
 
-第二条命令使用 Node.js 22 及 Chrome，逐条读取公开证据接口，并比对桌面和窄屏页面。两者仅读取登记结果。Lean 编译、内核检查和参考差分均由 GitHub Actions 执行。
+第二条命令使用 Node.js 22 及 Chrome，逐条读取公开证据接口，并比对桌面和窄屏页面。两者仅读取登记结果。正式编译由 GitHub Actions 执行。
 
 ## 线索与研究范围
 

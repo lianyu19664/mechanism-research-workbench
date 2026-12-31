@@ -29,7 +29,7 @@ python3 -B ops/failed_run.py 80039 --claim ST --baseline 11111111111111111111111
 | ticket | 业务方独立保存的票号，格式为大写 T 后跟 32 位小写十六进制。与 GitHub 的 display_title 完整比对。公开状态不披露票号，如本地记录带票号则也须一致 |
 | state | 公开的 /api/state 响应。推荐完整归档形式。按运行号唯一查找失败记录，核对题号、该次基线、变体、时间、登记序号和结果缺失 |
 | workflow | 仓库 Actions 单次运行的 JSON。核对运行号、仓库名和 ID、公开属性、发起者、主分支、基线、事件、工作流、终态及首次尝试 |
-| listing | 同次运行 attempts/1/jobs 的完整响应。四项作业必须唯一，前序成功、后序跳过，逐项核对运行、分支、基线和状态。按步骤编号确定首因 |
+| listing | 同次运行 attempts/1/jobs 的完整响应。当前流程只有 BUILD 一项作业，历史流程保留原有四项作业。逐项核对运行、分支、基线和状态。按步骤编号确定首因 |
 | brief | 可选。该次 Worker 终态的本地记录。核对 ticket、run、claim、phase、variant、attempt、state、code、head、jobs。jobs 可为 JSON 字符串 |
 | diagnostic | 可选。单个失败作业的本地记录。必须有 claim、run、phase、variant、attempt、job、job_id、run_attempt 和 text 或 error。text 是上限 2 MiB 的单作业日志，error 是相应阶段的已解码错误对象。使用原始候选的 admission_newlines、proof_newlines 时必须同时提供与 brief 匹配的 head。换行计数包含末尾 LF |
 | ceiling、previous | 可选。该题当前阶段的令牌上限或分阶段报价，以及前一次完整规划。给出上限时调用既有离线 planner 复核本次第二次申请的资格、保留额、时限和窗口。若有尚未确认的申请，必须传入上一计划以免漏计 |

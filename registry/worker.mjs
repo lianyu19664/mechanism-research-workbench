@@ -6,20 +6,13 @@ import {interpretDirection, RECORD_DIRECTION_SQL, REVOKE_DIRECTION_SQL, PENDING_
 const REPO='lianyu19664/mechanism-research-workbench', RID='1517044711'
 const GH='https://api.github.com/repos/'+REPO, OIDC='https://token.actions.githubusercontent.com'
 const RUNNING="('QUEUED','RUNNING','PENDING')", FINAL=['PROVED','REFUTED']
-const CHECKS={
- R_MAP:'SOURCE CLOSURE UNITS ASSUMPTIONS',
- R_TRACE:'JOINT COVER DIFF MUTATE',
- R_LOGIC:'QUANTIFIERS VISIBILITY TRANSFER NONVACUITY',
- D_CLOSE:'CONTEXT COMPOSE BACK CYCLE',
- D_GAIN:'ROOT_ATTACK REDUCTION DEDUP BUDGET',
- VALUE:'PAYER CASHFLOW BASELINE THRESHOLD',
- JUDGE:'IDENTITY COMPILER KERNEL AXIOMS REGRESSION DISPUTES'
-}
+// Only historical evidence includes signed reviews.
+const CHECKS=Object.fromEntries(['R_MAP','R_TRACE','R_LOGIC','D_CLOSE','D_GAIN','VALUE','JUDGE'].map(k=>[k,true]))
+const BUILD='lake-build'
 const enc=new TextEncoder(),dec=new TextDecoder(),now=()=>Math.floor(Date.now()/1000)
 const uuid=()=>crypto.randomUUID().replaceAll('-','')
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('')
 const hash=async x=>hex(await crypto.subtle.digest('SHA-256',typeof x==='string'?enc.encode(x):x))
-const b64u=a=>btoa(String.fromCharCode(...a)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
 const un64=x=>Uint8Array.from(atob(x.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
 const J=JSON.stringify
 function canonical(x){
@@ -61,20 +54,13 @@ async function oidc(req,e,c,role,workflow='verify'){
  ok(await crypto.subtle.verify(alg,pub,un64(s),enc.encode(h+'.'+d)),'BAD_SIGNATURE',403)
  return p
 }
-async function sign(e,role,payload){
- const secret=e['SIGN_'+role];ok(secret&&secret.length>=48,'MISSING_ROLE')
- const k=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
- const h=b64u(enc.encode(J({alg:'HS256',kid:'fmw.'+role+'.1',typ:'JWT'}))),input=h+'.'+b64u(enc.encode(canonical(payload)))
- const sig=await crypto.subtle.sign('HMAC',k,enc.encode(input))
- return input+'.'+b64u(new Uint8Array(sig))
-}
 // An edition is a new DIRECT claim. The lead is provenance, never a proof premise.
 const SEEDS=new Set(['BA','WQ','LP'])
 function catalogOps(e,policy,indexed,sha,prior){
  const byId=new Map(policy.claims.map(a=>[a.id,a])),linked=new Set(),roots=new Map()
  ok(byId.size===policy.claims.length,'DUPLICATE_CLAIM')
  // Retain earlier subjects, admission references, dependencies and replay identities.
- const identity=['root','family','live','spec_digest','semantic','tokens','cpu','goal','parent','relation','requires','certificate','formalizes','lead_digest']
+ const identity=['root','family','live','spec_digest','semantic','tokens','cpu','goal','parent','relation','requires','certificate','formalizes','lead_digest','lean_lock']
  for(const old of prior?.claims||[]){
   const a=byId.get(old.id)
   ok(a&&identity.every(k=>(old[k]??null)===(a[k]??null)),'CLAIM_DRIFT')
@@ -82,6 +68,7 @@ function catalogOps(e,policy,indexed,sha,prior){
  for(const a of policy.claims){
   ok(typeof a.id==='string'&&/^[A-Z][A-Z0-9_-]{1,47}$/.test(a.id)&&typeof a.live==='boolean'&&validateHex(a.spec_digest)&&
    indexed['control/spec/'+a.id+'.json']?.digest===a.spec_digest&&validateHex(a.semantic),'SPEC_DRIFT')
+  if(a.lean_lock!==undefined)ok(a.live&&validateHex(a.lean_lock)&&indexed['control/toolchain/lean-packages.json']&&indexed['control/lean_deps.py'],'DEPENDENCY_LOCK')
   ok(typeof a.root==='string'&&a.root.length>0&&Number.isSafeInteger(a.priority)&&
    Number.isSafeInteger(a.tokens)&&a.tokens>0&&Number.isSafeInteger(a.cpu)&&a.cpu>0,'INVALID_CATALOG_ROW')
   if(a.decomposition){
@@ -241,7 +228,7 @@ async function install(e,x,prev){
  const raw=un64((await gh(e,'/git/blobs/'+ix.oid)).content)
  ok(await hash(raw)===ix.digest,'INDEX_HASH')
  const policy=JSON.parse(dec.decode(raw))
- ok(policy.claims.length>=7&&policy.repo===REPO&&policy.jobs.join(',')==='PREPARE,DIFF,KERNEL,SEAL','INVALID_POLICY')
+ ok(policy.claims.length>0&&policy.repo===REPO&&Array.isArray(policy.jobs)&&policy.jobs.length===1&&policy.jobs[0]==='BUILD','INVALID_POLICY')
  const gate=valueGate(policy)
  ok(gate.mode==='ACTIVE','INVALID_ASSESSMENTS')
  const encodedPolicy=J(policy)
@@ -260,8 +247,8 @@ async function install(e,x,prev){
  const ops=[guard(e,"NOT EXISTS(SELECT 1 FROM subjects WHERE state IN "+RUNNING+")"),
  sql(e,'INSERT INTO baselines(sha,tree_oid,manifest,policy,predecessor) VALUES(?,?,?,?,?)',x.sha,tree.sha,manifest,encodedPolicy,x.previous??null),
  sql(e,"INSERT INTO pinned_paths SELECT ?,json_extract(value,'$.path'),json_extract(value,'$.oid'),json_extract(value,'$.digest'),json_extract(value,'$.mode') FROM json_each(?)",x.sha,J(files))]
- if(!prev)ops.push(sql(e,'INSERT INTO control(id,current_sha) VALUES(1,?)',x.sha))
- else ops.push(guard(e,'(SELECT current_sha FROM control WHERE id=1)=?',x.previous),sql(e,'UPDATE control SET current_sha=? WHERE id=1',x.sha))
+ if(!prev)ops.push(sql(e,'INSERT INTO control(id,current_sha,phase) VALUES(1,?,2)',x.sha))
+ else ops.push(guard(e,'(SELECT current_sha FROM control WHERE id=1)=?',x.previous),sql(e,'UPDATE control SET current_sha=?,phase=2 WHERE id=1',x.sha))
  ops.push(...catalogOps(e,policy,indexed,x.sha,prev?JSON.parse(prev.policy):null))
  ops.push(event(e,null,'BASELINE',{sha:x.sha,count:x.files.length}))
  await e.DB.batch(ops)
@@ -277,7 +264,7 @@ async function checkRun(e,t,r){
 // Keep each admitted sibling's verification floor until that sibling reserves
 // its own solve. This guard and the reservation execute in the same D1 batch.
 // No schema migration is needed. Holds already cover leased solves.
-function reserveFloor(e,root,claim,phase,variant,cost){
+function reserveFloor(e,root,claim,phase,cost){
  return guard(e,`EXISTS(WITH protected(claim) AS (
    SELECT s.claim FROM subjects s WHERE s.root=? AND s.phase='ADMIT' AND s.variant='NORMAL'
     AND s.state IN ${RUNNING}
@@ -291,23 +278,20 @@ function reserveFloor(e,root,claim,phase,variant,cost){
    SELECT 1 FROM budgets b,floors f WHERE b.root=?
     AND b.token_limit>=b.tokens_spent+b.token_hold+?+4000*f.n
     AND b.cpu_limit>=b.cpu_spent+b.cpu_hold+3600*(1+f.n))`,
-   root,root,phase==='ADMIT'?1:0,variant==='NORMAL'?claim:'',root,cost)
+   root,root,phase==='ADMIT'?1:0,claim,root,cost)
 }
 async function dispatch(e,c,x){
- const a=policyFor(c,x.claim),v=x.variant||'NORMAL',p=x.phase
- ok(a&&a.live&&['NORMAL','SORRY','TAMPER','STALE','DIFF'].includes(v),'OUT_OF_SCOPE')
- ok(c.phase===2?v==='NORMAL':x.claim==='ST','WAVE_LOCK')
+ const a=policyFor(c,x.claim),v=x.variant??'NORMAL',p=x.phase
+ ok(a?.live&&v==='NORMAL','OUT_OF_SCOPE')
  ok(['ADMIT','PROVE','REFUTE','REPLAY'].includes(p)&&/^submit\/[a-z0-9][a-z0-9-]{1,62}$/.test(x.branch)&&validateHex(x.head,40),'BAD_TASK')
  const q=await one(e,'SELECT * FROM claims WHERE id=?',x.claim)
  const gate=valueGate(c.policy)
- if(c.phase===2&&p!=='REPLAY')ok(gate.canStart(a.id,q.spec_digest),'VALUE_BLOCKED')
+ if(p!=='REPLAY')ok(gate.canStart(a.id,q.spec_digest),'VALUE_BLOCKED')
  const prev=await one(e,"SELECT s.*,r.active FROM results r JOIN subjects s ON s.id=r.task WHERE r.id=? AND r.polarity='ADMITTED'",q.admitted)
  if(p!=='ADMIT')ok(prev?.active===1&&prev.baseline===c.current_sha,'ADMISSION_REQUIRED')
- if(v==='NORMAL'){
-  ok(!['CONFLICT','OPEN','LINKED'].includes(q.stage)&&(!FINAL.includes(q.stage)||p==='REPLAY'),'TERMINAL')
-  ok(p!=='REPLAY'||q.result_id,'NO_REGRESSION')
-  ok(p==='ADMIT'||p==='REPLAY'||p===a.goal,'UNDECLARED_DIRECTION')
- }else ok(q.result_id&&p==='REFUTE','CONTROL_NOT_CERTIFIED')
+ ok(!['CONFLICT','OPEN','LINKED'].includes(q.stage)&&(!FINAL.includes(q.stage)||p==='REPLAY'),'TERMINAL')
+ ok(p!=='REPLAY'||q.result_id,'NO_REGRESSION')
+ ok(p==='ADMIT'||p==='REPLAY'||p===a.goal,'UNDECLARED_DIRECTION')
  const dependency=a.parent?await one(e,'SELECT r.id,r.polarity FROM claims q JOIN results r ON q.result_id=r.id WHERE r.active=1 AND q.id=?',a.parent):null
  if(a.parent)ok(dependency&&dependency.polarity===a.requires,'UNRESOLVED_PARENT')
  const [main,head]=await Promise.all([gh(e,'/commits/main'),gh(e,'/commits/'+x.branch)])
@@ -316,7 +300,7 @@ async function dispatch(e,c,x){
  // Keep one pending repair in its original attempt lineage after a release.
  // Only its spent attempt follows it. No results, leases or nonce are transferred.
  let repair=null
- if(c.phase===2&&p!=='REPLAY'&&v==='NORMAL'){
+ if(p!=='REPLAY'){
   repair=await one(e,`SELECT t.id,t.baseline,t.lineage,t.attempt,t.parent_result,t.state,b.policy
    FROM work_queue w JOIN subjects t ON t.claim=w.claim AND t.phase=w.phase
    JOIN baselines b ON b.sha=t.baseline
@@ -336,13 +320,13 @@ async function dispatch(e,c,x){
  const prevs=await all(e,'SELECT state,code,attempt FROM subjects WHERE lineage=? ORDER BY attempt DESC',lineage)
  if(repair)ok(prevs.length===1,'RETRY_EXHAUSTED')
  if(prevs.length)ok(prevs.length<2&&['FAILED','EXPIRED'].includes(prevs[0].state),'RETRY_EXHAUSTED')
- if(x.direction_key!==undefined)ok(c.phase===2&&v==='NORMAL'&&p!=='REPLAY'&&!prevs.length,'FIRST_ATTEMPT_REQUIRED')
+ if(x.direction_key!==undefined)ok(p!=='REPLAY'&&!prevs.length,'FIRST_ATTEMPT_REQUIRED')
  const ticket='T'+uuid(),seed=uuid()+uuid(),expires=now()+4800,commit=await hash(ticket+':'+seed)
  const cost=x.token_ceiling
  ok(Number.isSafeInteger(cost)&&cost>=2000&&cost<=40000,'TOKEN_ENVELOPE')
  const args=[ticket,q.id,q.root,q.semantic,p,v,x.branch,x.head,c.current_sha,p==='ADMIT'?null:prev?.subject_hash||null,dependency?.id||null,prevs.length+1,lineage,'B'+uuid(),commit,seed,cost,3600,'QUEUED',expires]
  const ops=[
- reserveFloor(e,q.root,q.id,p,v,cost),
+ reserveFloor(e,q.root,q.id,p,cost),
  guard(e,'(SELECT phase FROM control WHERE id=1)=? AND (SELECT coalesce(result_id,?) FROM claims WHERE id=?)=?',c.phase,'-',q.id,q.result_id||'-'),
  sql(e,'INSERT INTO subjects(id,claim,root,semantic,phase,variant,branch,head,baseline,prior,parent_result,attempt,lineage,budget_id,seed_commit,seed,charge,cap,state,expires) VALUES('+args.map(()=>'?').join(',')+')',...args),
  sql(e,'INSERT INTO nonces(nonce_hash,task,expires) VALUES(?,?,?)',await hash(ticket),ticket,expires),
@@ -351,13 +335,13 @@ async function dispatch(e,c,x){
   WHERE w.claim=? AND w.phase=? AND w.state='REPAIR' AND w.closed IS NULL AND w.lease IS NULL
   AND s.id=? AND s.lineage=? AND s.attempt=1 AND s.finished IS NOT NULL AND s.state IN ('FAILED','EXPIRED'))`,q.id,p,repair.id,lineage))
  if(p==='REPLAY')ops.unshift(guard(e,VALUE_REPLAY_SQL,a.id,a.spec_digest,q.result_id))
- if(c.phase===2&&v==='NORMAL'&&p!=='REPLAY'&&!prevs.length){
+ if(p!=='REPLAY'&&!prevs.length){
   const preview=await previewDirections(e.DB,{...c,policy:valueGate(c.policy).ranking})
   if(!preview.active)preview.plan.key=await digest([preview.plan,preview.fence,preview.ranked])
   if(x.direction_key!==undefined)ok(validateHex(x.direction_key),'BAD_DIRECTION_KEY')
   ops.push(...directionLeaseStatements(e.DB,preview,ticket,x.direction_key))
  }
- if(v==='NORMAL')ops.push(sql(e,"UPDATE work_queue SET lease=?,state='LEASED',phase=? WHERE claim=?",ticket,p,q.id))
+ ops.push(sql(e,"UPDATE work_queue SET lease=?,state='LEASED',phase=? WHERE claim=?",ticket,p,q.id))
  await e.DB.batch(ops)
  let dispatched
  try{dispatched=await gh(e,'/actions/workflows/verify.yml/dispatches',{ref:'main',inputs:{ticket}})}
@@ -374,12 +358,10 @@ async function prepare(req,e,c,x){
  ok(t&&t.state==='QUEUED'&&t.baseline===c.current_sha&&t.expires>now(),'STALE_TICKET')
  const r=await gh(e,'/actions/runs/'+jwt.run_id)
  await checkRun(e,t,r)
- const [paths,priorSeeds,regressions]=await Promise.all([
- all(e,'SELECT path,oid,digest,mode FROM pinned_paths WHERE sha=? ORDER BY path',t.baseline),
- all(e,"SELECT id,seed FROM subjects WHERE claim=? AND state IN ('CERTIFIED','FAILED','EXPIRED') AND pre_hash IS NOT NULL AND semantic=? AND root=? ORDER BY id",t.claim,t.semantic,t.root),
- all(e,'SELECT g.* FROM regressions g JOIN results r ON r.id=g.origin JOIN claims q ON q.id=g.claim WHERE q.root=? AND r.active=1 ORDER BY g.id',t.root)])
- const earlier=t.variant==='STALE'?await one(e,"SELECT r.task FROM results r WHERE claim=? AND polarity='REFUTED' AND active=1",t.claim):null
- const meta={ticket:t.id,claim:t.claim,phase:t.phase,promotion:earlier?.task||t.id,reservation:t.charge,head:t.head,branch:t.branch,baseline:t.baseline,lease:t.budget_id,attempt:t.attempt,prior:t.prior,parent:t.parent_result,run:jwt.run_id,expires:t.expires,root:t.root,commit:t.seed_commit,manifest:c.manifest,paths,priorSeeds,regressions,wave:c.phase}
+ const paths=await all(e,'SELECT path,oid,digest,mode FROM pinned_paths WHERE sha=? ORDER BY path',t.baseline)
+ const meta={ticket:t.id,claim:t.claim,phase:t.phase,promotion:t.id,reservation:t.charge,head:t.head,
+  branch:t.branch,baseline:t.baseline,lease:t.budget_id,attempt:t.attempt,prior:t.prior,parent:t.parent_result,
+  run:jwt.run_id,expires:t.expires,root:t.root,commit:t.seed_commit,manifest:c.manifest,paths,wave:c.phase}
  ok(await digest(paths)===c.manifest,'BROKEN_MANIFEST')
  const pre=await digest(meta)
  await e.DB.batch([
@@ -390,55 +372,29 @@ async function prepare(req,e,c,x){
  event(e,t.id,'BOUND',{run:jwt.run_id,pre})])
  return json({meta,pre,seed:t.seed})
 }
-function validateBundle(t,c,x){
- const a=policyFor(c,t.claim),b=x.bundle,d=b.diff,k=b.kernel
- ok(b.ticket===t.id&&b.pre===t.pre_hash&&b.baseline===t.baseline&&b.head===t.head&&b.run===t.run&&b.claim===t.claim&&b.phase===t.phase&&b.manifest===c.manifest&&b.pins>27&&validateHex(b.subject),'BINDING_ERROR')
- ok(d.mismatches===0&&d.cases>=128&&d.mutants>=6&&d.coverage.every(x=>x>=32)&&d.coverage.length>=4&&d.witnessMatch&&d.source===a.source&&d.core===a.core&&validateHex(d.report)&&validateHex(d.trace)&&validateHex(d.inputs),'DIFF_INCOMPLETE')
- ok(k.comparator===0&&k.check===0&&k.paranoid===true&&k.version==='4.37.0'&&k.sandbox===true&&k.axioms===true&&k.targets.includes(t.phase==='ADMIT'?'Task.admit':t.phase==='PROVE'?'Task.prove':t.phase==='REPLAY'?'Task.replay':'Task.refute')&&k.vectors===d.cases&&k.input_hash===d.inputs,'KERNEL_INCOMPLETE')
- if(a.decomposition){
-  const d=a.decomposition
-  ok(b.route_digest===a.route_digest&&k.targets.includes(d.compose)&&
-     (t.phase==='ADMIT'||k.targets.includes('Task.assembled')&&k.targets.includes(d.target)&&
-       d.branches.every(g=>g.lemmas.every(k0=>k.targets.includes(k0)))),'INCOMPLETE_COMPOSITION')
- }
- ok(b.roles.length===7&&new Set(b.roles.map(w=>w.role)).size===7&&new Set(b.roles.map(w=>w.principal)).size===7&&new Set(b.roles.map(w=>w.isolated_context)).size===7,'MISSING_ROLES')
- for(const w of b.roles){
-  ok(w.schema==='receipt/2'&&w.aud==='fmw.registry'&&w.run_evidence===b.evidence&&w.decision==='PASS'&&w.scope===a.receiptScope&&w.subject_digest===b.subject&&!w.blocking.length&&validateHex(w.jti,32)&&Object.hasOwn(CHECKS,w.role),'BAD_RECEIPT')
-  ok(w.checks.every(y=>y.status==='PASS'&&validateHex(y.evidence))&&w.checks.map(y=>y.id).sort().join(' ')===CHECKS[w.role].split(' ').sort().join(' '),'CHECK_FAILURE')
-  ok(Date.parse(w.expires_at)>Date.now()&&Date.parse(w.issued_at)<=Date.now()+15000&&Date.parse(w.expires_at)-Date.parse(w.issued_at)<=1200000,'RECEIPT_TIMING')
- }
- ok(b.charge>0&&b.charge<=t.charge&&b.premises===a.premises&&b.spec===a.spec_digest,'CLAIM_MISMATCH')
+function validateBundle(t,c,b){
+ const a=policyFor(c,t.claim),k=b?.kernel
+ ok(b?.ticket===t.id&&b.pre===t.pre_hash&&b.baseline===t.baseline&&b.head===t.head&&
+    b.run===t.run&&b.claim===t.claim&&b.phase===t.phase&&b.manifest===c.manifest&&
+    b.spec===a.spec_digest&&b.charge===t.charge&&validateHex(b.subject),'BINDING_ERROR')
+ ok(k?.mode===BUILD&&k.build===0&&k.no_sorry===true&&k.version==='4.37.0'&&
+    Array.isArray(k.targets)&&k.targets.includes('Task.'+t.phase.toLowerCase())&&
+    validateHex(k.environment)&&validateHex(k.source)&&validateHex(k.log),'BUILD_INCOMPLETE')
+ if(a.lean_lock!==undefined)ok(k.environment===a.lean_lock,'DEPENDENCY_LOCK')
 }
 async function seal(req,e,c,x){
  const jwt=await oidc(req,e,c,'seal'),t=await getTask(e,x.ticket)
  ok(t&&t.run===jwt.run_id&&t.baseline===c.current_sha&&t.expires>now()&&t.state==='RUNNING','STALE_TASK')
- const r=await gh(e,'/actions/runs/'+jwt.run_id)
- await checkRun(e,t,r)
- validateBundle(t,c,x)
- // A stale receipt is presented to the very same one-time promotion check, never a simulated failure.
- const signedNonce=await hash(x.promotion_ticket)
- const nonce=await one(e,'SELECT task,used_by,sealed_at,expires FROM nonces WHERE nonce_hash=?',signedNonce)
- if(!nonce||nonce.used_by!==jwt.run_id||nonce.task!==t.id||nonce.sealed_at||nonce.expires<=now()){
-  await event(e,t.id,'SPENT_PROMOTION','nonce or subject mismatch').run()
-  return json({error:'SPENT_PROMOTION'},409)
- }
- ok(t.variant==='NORMAL','NEGATIVE_CONTROL_ESCAPED')
+ await checkRun(e,t,await gh(e,'/actions/runs/'+jwt.run_id))
  const b=x.bundle
- if(t.phase!=='ADMIT'){
-  const prior=await one(e,"SELECT m.core_hash FROM subjects s JOIN manifests m ON m.task=s.id JOIN results r ON r.task=s.id AND r.active=1 WHERE s.subject_hash=? AND s.phase='ADMIT' AND s.baseline=? AND s.claim=?",t.prior,t.baseline,t.claim)
-  ok(prior&&prior.core_hash===b.diff.manifestCore,'CHANGED_DIFF_RULES')
- }
- const ops=[guard(e,"EXISTS(SELECT 1 FROM nonces n JOIN subjects s ON s.id=n.task WHERE n.task=? AND n.nonce_hash=? AND n.used_by=? AND n.sealed_at IS NULL AND n.expires>unixepoch() AND s.state='RUNNING')",t.id,signedNonce,jwt.run_id),
- sql(e,'INSERT INTO oidc_uses(jti,subject,purpose) VALUES(?,?,?)',jwt.jti,t.id,'seal'),
- sql(e,"UPDATE subjects SET state='PENDING', subject_hash=?, reports=?,report_hash=? WHERE id=?",b.subject,J(b),await digest(b),t.id),
- sql(e,'UPDATE nonces SET sealed_at=unixepoch() WHERE task=?',t.id)]
- for(const w of b.roles){
-  ops.push(sql(e,'INSERT INTO receipts(id,task,role,gate,reviewer,subject_hash,scope,evidence,payload,signature,verified,expires) VALUES(?,?,?,?,?,?,?,?,?,?,1,?)',w.jti,t.id,w.role,w.gate,w.principal,b.subject,w.scope,w.run_evidence,canonical(w),await sign(e,w.role,w),Math.floor(Date.parse(w.expires_at)/1000)))
- }
- const d=b.diff
- ops.push(sql(e,'INSERT INTO manifests(task,core_hash,run_hash,coverage,mutants,cases,mismatch,reference,witness,source,inputs) VALUES(?,?,?,?,?,?,?,?,?,?,?)',t.id,d.manifestCore,d.report,J(d.coverage),d.mutants,d.cases,0,d.reference,d.trace,d.source,d.inputs),
- event(e,t.id,'PENDING',{report:d.report,run:t.run}))
- await e.DB.batch(ops)
+ validateBundle(t,c,b)
+ const signedNonce=await hash(x.promotion_ticket??t.id)
+ await e.DB.batch([
+  guard(e,"EXISTS(SELECT 1 FROM nonces n JOIN subjects s ON s.id=n.task WHERE n.task=? AND n.nonce_hash=? AND n.used_by=? AND n.sealed_at IS NULL AND n.expires>unixepoch() AND s.state='RUNNING')",t.id,signedNonce,jwt.run_id),
+  sql(e,'INSERT INTO oidc_uses(jti,subject,purpose) VALUES(?,?,?)',jwt.jti,t.id,'seal'),
+  sql(e,"UPDATE subjects SET state='PENDING',subject_hash=?,reports=?,report_hash=? WHERE id=?",b.subject,J(b),await digest(b),t.id),
+  sql(e,'UPDATE nonces SET sealed_at=unixepoch() WHERE task=?',t.id),
+  event(e,t.id,'PENDING',{report:b.kernel.log,run:t.run})])
  return json({state:'PENDING',ticket:t.id},202)
 }
 const brief=t=>({ticket:t.id,claim:t.claim,phase:t.phase,variant:t.variant,state:t.state,run:t.run,code:t.code,jobs:t.job_state,expires:t.expires,summary:t.summary,attempt:t.attempt,head:t.head})
@@ -468,28 +424,22 @@ function releaseChildren(e,baseline,parent,polarity){
     WHERE b.sha=? AND r.parent=? AND r.relation<>'FORMALIZES' AND json_extract(j.value,'$.parent')=r.parent
      AND json_extract(j.value,'$.requires')=v.polarity AND p.stage=v.polarity AND v.polarity=?)`,baseline,parent,polarity)
 }
-function recordReplays(e,task,replays){
- return sql(e,`INSERT INTO replays(task,regression,disposition,evidence)
-   SELECT ?,json_extract(value,'$.id'),json_extract(value,'$.outcome'),json_extract(value,'$.evidence') FROM json_each(?)`,task,J(replays))
-}
 async function finish(e,c,t,elapsed){
  const b=JSON.parse(t.reports),a=policyFor(c,t.claim)
- validateBundle(t,c,{bundle:b})
+ validateBundle(t,c,b)
  ok(t.variant==='NORMAL'&&t.state==='PENDING'&&await digest(b)===t.report_hash,'BAD_SEAL')
- const roles=await all(e,'SELECT role,payload,signature FROM receipts WHERE task=? AND expires>unixepoch() AND consumed IS NULL',t.id)
- ok(roles.length===7,'RECEIPT_EXPIRED')
- for(const r of roles)ok(r.signature===await sign(e,r.role,JSON.parse(r.payload))&&r.payload===canonical(b.roles.find(w=>w.role===r.role)),'RECEIPT_CORRUPT')
  const solved=['PROVE','REFUTE'].includes(t.phase),res={ADMIT:'ADMITTED',REFUTE:'REFUTED',PROVE:'PROVED',REPLAY:'REPLAYED'}[t.phase]
  const op=res==='PROVED'?'REFUTED':'PROVED'
  const opposed=solved?await one(e,'SELECT id FROM results WHERE semantic=? AND active=1 AND polarity=?',t.semantic,op):null
- const rid='R'+uuid(),summary=solved?a.summary:res==='REPLAYED'?'原有失败路径已重新核对':'准入、作用域和可达性检查通过'
+ const rid='R'+uuid(),summary=solved?a.summary:res==='REPLAYED'?'原有证明已重新编译':'准入证明已通过 Lean 编译'
  const ops=[guard(e,"EXISTS(SELECT 1 FROM subjects JOIN control ON control.id=1 WHERE subjects.id=? AND subjects.state='PENDING' AND subjects.finished IS NULL AND subjects.expires>unixepoch() AND subjects.baseline=control.current_sha AND subjects.report_hash=?)",t.id,t.report_hash)]
  if(t.parent_result)ops.push(guard(e,'EXISTS(SELECT 1 FROM results WHERE id=? AND active=1)',t.parent_result))
- if(t.prior)ops.push(guard(e,"EXISTS(SELECT 1 FROM results r JOIN subjects s ON r.task=s.id WHERE s.subject_hash=? AND r.active=1 AND r.polarity='ADMITTED')",t.prior))
+ if(t.prior)ops.push(guard(e,`EXISTS(SELECT 1 FROM results r JOIN subjects s ON r.task=s.id
+   WHERE s.subject_hash=? AND s.claim=? AND s.baseline=? AND r.active=1 AND r.polarity='ADMITTED'
+    AND json_extract(r.kernel,'$.environment')=?)`,t.prior,t.claim,t.baseline,b.kernel.environment))
  if(solved&&!opposed)ops.push(guard(e,'NOT EXISTS(SELECT 1 FROM results WHERE semantic=? AND active=1 AND polarity=?)',t.semantic,op))
  ops.push(sql(e,"UPDATE subjects SET job_state='ALL_GREEN' WHERE id=?",t.id),
-  sql(e,'INSERT INTO results(id,task,claim,polarity,scope,semantic,kernel,reference,runner_sec) VALUES(?,?,?,?,?,?,?,?,?)',rid,t.id,t.claim,res,a.scope,t.semantic,J(b.kernel),b.diff.report,elapsed),
-  sql(e,"UPDATE receipts SET consumed=unixepoch() WHERE task=?",t.id),
+  sql(e,'INSERT INTO results(id,task,claim,polarity,scope,semantic,kernel,reference,runner_sec) VALUES(?,?,?,?,?,?,?,?,?)',rid,t.id,t.claim,res,a.scope,t.semantic,J(b.kernel),b.kernel.log,elapsed),
   sql(e,"UPDATE subjects SET state=?,code=?,summary=?,finished=unixepoch() WHERE id=?",opposed?'CONFLICT':'CERTIFIED',res,summary,t.id),
   sql(e,"UPDATE holds SET closed=unixepoch(),charged_cpu=? WHERE task=?",Math.min(t.cap,elapsed),t.id))
  if(opposed){
@@ -510,14 +460,12 @@ async function finish(e,c,t,elapsed){
    ops.push(sql(e,'UPDATE claims SET stage=?,result_id=?,reason=NULL,updated=unixepoch() WHERE id=?',res,rid,t.claim),
    releaseChildren(e,t.baseline,t.claim,res),
    sql(e,'UPDATE budgets SET no_gain=0 WHERE root=?',t.root))
-   if(res==='REFUTED')ops.push(sql(e,"INSERT INTO regressions(id,claim,origin,trace_hash,expected,github_blob,summary) VALUES(?,?,?,?,'STILL_BAD',?,?)",'C'+uuid(),t.claim,rid,b.diff.trace,t.head+':submission/vectors.json',a.summary))
    if(b.proposal?.length){
     ok(c.phase===2&&b.proposal.length<=4,'PROPOSAL_WAVE')
     ops.push(...await proposalOps(e,t,b.proposal))
    }
    if(a.digest)ops.push(sql(e,"INSERT INTO digests(id,result,kind,name,body,next_move) VALUES(?,?,?,?,?,?)",'D'+uuid(),rid,res,a.digest.name,a.summary,a.digest.next))
   }
-  if(b.replays?.length)ops.push(recordReplays(e,t.id,b.replays))
   ops.push(sql(e,"UPDATE work_queue SET state='DONE',closed=unixepoch(),lease=NULL WHERE claim=?",t.claim))
  }
  ops.push(event(e,t.id,'FINAL',{result:rid,polarity:res,elapsed}))
@@ -546,36 +494,19 @@ async function sync(e,c,id){
  const jobs=(await gh(e,'/actions/runs/'+t.run+'/attempts/1/jobs?per_page=50')).jobs
  const by=Object.fromEntries(jobs.map(j=>[j.name,j.conclusion]))
  const elapsed=jobs.reduce((n,v)=>n+Math.max(0,Math.ceil((Date.parse(v.completed_at)-Date.parse(v.started_at))/1000)||0),0)
- const names=['PREPARE','DIFF','KERNEL','SEAL']
- const complete=r.conclusion==='success'&&jobs.length===4&&names.every(n=>by[n]==='success')&&jobs.every(j=>j.head_sha===t.baseline&&String(j.run_id)===t.run&&j.status==='completed')
+ const job=jobs[0]
+ const complete=r.conclusion==='success'&&jobs.length===1&&job.name==='BUILD'&&
+   job.conclusion==='success'&&job.head_sha===t.baseline&&String(job.run_id)===t.run&&job.status==='completed'
  if(!complete){
-  const failed=jobs.find(q=>q.conclusion==='failure'),step=failed?.steps?.find(z=>z.conclusion==='failure')?.name
-  const stale=await one(e,"SELECT 1 AS hit FROM events WHERE kind='SPENT_PROMOTION' AND task=?",t.id)
-  let why='RED_'+(failed?.name||String(r.conclusion).toUpperCase())
-  if(r.conclusion==='failure'&&step==='Check immutable tree'&&failed.name==='PREPARE')why='PIN_MISMATCH'
-  if(r.conclusion==='failure'&&step==='Check candidate grammar'&&failed.name==='KERNEL')why='UNAPPROVED_PROOF'
-  if(stale&&r.conclusion==='failure'&&failed?.name==='SEAL'&&step==='Request one-time promotion')why='SPENT_PROMOTION'
-  if(r.conclusion==='failure'&&step==='Replay independent references'&&failed.name==='DIFF')why='REFERENCE_REJECTED'
+  const step=job?.steps?.find(z=>z.conclusion==='failure')?.name
+  const why=r.conclusion==='failure'?(step==='Check immutable tree'?'PIN_MISMATCH':'RED_BUILD'):
+    'RED_'+String(r.conclusion).toUpperCase()
   return fail(e,t,why,{...by,failedStep:step||null},elapsed)
  }
  if(t.state!=='PENDING'||t.variant!=='NORMAL'||elapsed>t.cap)return fail(e,t,'MISSING_OR_INVALID_SEAL',by,elapsed)
  if(c.current_sha!==t.baseline||(await gh(e,'/commits/main')).sha!==t.baseline)return fail(e,t,'STALE_BASELINE',by,elapsed)
  return finish(e,c,t,elapsed)
 }
-async function gate(e,c,x){
- const v=await all(e,"SELECT s.variant,s.code,s.run,s.state,s.id,r.id AS result FROM subjects s LEFT JOIN results r ON s.id=r.task AND r.active=1 WHERE s.claim='ST' AND s.baseline=? AND s.finished IS NOT NULL",c.current_sha)
- const checks={SORRY:'UNAPPROVED_PROOF',TAMPER:'PIN_MISMATCH',STALE:'SPENT_PROMOTION'}
- const positive=v.find(y=>y.state==='CERTIFIED'&&y.code==='REFUTED'&&y.variant==='NORMAL'&&y.result)
- ok(c.phase===1&&positive&&v.some(y=>y.code==='ADMITTED'&&y.result)&&x.result===positive.result&&x.ui===await hash(positive.result+':'+policyFor(c,'ST').summary),'POSITIVE_OR_UI_MISSING')
- const evidence={positive:positive.run,ui:x.ui}
- for(const [k,z] of Object.entries(checks)){
-  const neg=v.find(y=>y.variant===k&&y.code===z&&y.state==='FAILED'&&!y.result)
-  ok(neg&&x.red?.[k]===neg.run,'MISSING_RED_'+k);evidence[k]=neg.run
- }
- await e.DB.batch([guard(e,"NOT EXISTS(SELECT 1 FROM subjects WHERE state IN "+RUNNING+") AND NOT EXISTS(SELECT 1 FROM conflicts WHERE active=1) AND NOT EXISTS(SELECT 1 FROM results r JOIN subjects s ON s.id=r.task WHERE s.variant!='NORMAL') AND (SELECT phase FROM control WHERE id=1)=1"),sql(e,"INSERT INTO observations VALUES(?,?,?,?,?,unixepoch())",uuid(),'PHASE1',positive.id,positive.result,J(evidence)),sql(e,'UPDATE control SET phase=2 WHERE id=1'),event(e,null,'GATE_OPEN',evidence)])
- return json({phase:2,evidence})
-}
-
 function cleanNote(a){
  ok(typeof a==='string'&&a.trim().length>0&&a.length<=280&&!/(?:gh[pousr]_|github_pat_|cfat_|PRIVATE KEY|[\u0000-\u0008\u000b-\u001f])/i.test(a),'INVALID_NOTE',422)
  return a.trim()
@@ -606,6 +537,11 @@ const publicResultSQL = `
         s.subject_hash,s.report_hash,s.prior,s.parent_result,c.spec_digest,
         m.core_hash,m.run_hash,m.cases,m.mutants,m.mismatch,m.coverage,m.reference,
         m.witness AS trace_hash,m.source,m.inputs,
+        json_extract(r.kernel,'$.mode') AS mode,
+        json_extract(r.kernel,'$.build') AS build,
+        json_extract(r.kernel,'$.no_sorry') AS no_sorry,
+        json_extract(r.kernel,'$.environment') AS environment,
+        json_extract(r.kernel,'$.log') AS log,
         json_extract(r.kernel,'$.source') AS kernel_hash,
         json_extract(r.kernel,'$.reports.comparator') AS comparator_hash,
         json_extract(r.kernel,'$.reports.check') AS check_hash,
@@ -626,14 +562,18 @@ function publicResult(row){
  const goal={ADMIT:'ADMITTED',PROVE:'PROVED',REFUTE:'REFUTED',REPLAY:'REPLAYED'}
  if(v.variant!=='NORMAL'||v.job_state!=='ALL_GREEN'||goal[v.phase]!==v.polarity||
     !(v.state==='CERTIFIED'||(v.state==='CONFLICT'&&v.active===0)))issues.push('STATE')
- if(v.roles!==7||v.reviews.length!==7||new Set(v.reviews.map(w=>w.role)).size!==7||
-    v.reviews.some(w=>!Object.hasOwn(CHECKS,w.role)))issues.push('RECEIPTS')
- if(v.mismatch!==0||!(v.cases>=128&&v.mutants>=6&&Array.isArray(v.coverage)&&
-    v.coverage.length>=4&&v.coverage.every(n=>Number.isSafeInteger(n)&&n>=32)))issues.push('DIFF')
- for(const k of ['subject_hash','report_hash','spec_digest','core_hash','run_hash','reference',
-    'trace_hash','source','inputs','kernel_hash','comparator_hash','check_hash']){
-   if(!validateHex(v[k]))issues.push(k)
+ const hashes=['subject_hash','report_hash','spec_digest','kernel_hash']
+ if(v.mode===BUILD){
+   if(v.build!==0||v.no_sorry!==1||v.lean_version!=='4.37.0')issues.push('BUILD')
+   hashes.push('environment','log')
+ }else{
+   // Historical multi-checker results still expose the evidence they were issued with.
+   if(v.roles!==7||v.reviews.length!==7||new Set(v.reviews.map(w=>w.role)).size!==7||
+      v.reviews.some(w=>!Object.hasOwn(CHECKS,w.role)))issues.push('RECEIPTS')
+   if(v.mismatch!==0||!(v.cases>=128&&v.mutants>=6&&v.coverage.length>=4&&v.coverage.every(n=>n>=32)))issues.push('DIFF')
+   hashes.push('core_hash','run_hash','reference','trace_hash','source','inputs','comparator_hash','check_hash')
  }
+ for(const k of hashes)if(!validateHex(v[k]))issues.push(k)
  if(!/^R[0-9a-f]{32}$/.test(v.id)||!/^[A-Z][A-Z0-9_-]{1,40}$/.test(v.claim)||
     !validateHex(v.head,40)||!validateHex(v.baseline,40)||!/^\d+$/.test(v.run))issues.push('LINK')
  else{
@@ -642,7 +582,8 @@ function publicResult(row){
      candidate:G+'/commit/'+v.head,baseline:G+'/commit/'+v.baseline,
      spec:base+'spec/'+v.claim+'.json',bindings:base+'bindings/'+v.claim+'.json',
      sources:base+'sources.json',obligations:base+'obligations.json',
-     admission:candidate+'Admission.lean',model:candidate+'Model.lean',vectors:candidate+'vectors.json',
+     admission:candidate+'Admission.lean',model:candidate+'Model.lean',
+     ...(v.mode===BUILD?{}:{vectors:candidate+'vectors.json'}),
      ...(v.phase==='ADMIT'?{}:{proof:candidate+'Proof.lean'})}
  }
  v.issues=issues
@@ -699,7 +640,8 @@ function publicArchive(data,full){
  if(bySubject.size!==allResults.length)issues.push('DUPLICATE_SUBJECT')
  for(const r of allResults)if(r.issues.length)issues.push(r.id)
  if(c.results!==c.proofs+c.withdrawn||c.proofs!==c.admitted+c.proved+c.refuted+c.replayed||
-    c.activeReceipts!==7*c.proofs||c.receipts!==7*c.results)issues.push('TOTALS')
+    c.activeReceipts!==data.proofs.reduce((n,r)=>n+r.roles,0)||
+    (full&&c.receipts!==allResults.reduce((n,r)=>n+r.roles,0)))issues.push('TOTALS')
  for(const kind of ['admitted','proved','refuted','replayed']){
    if(data.proofs.filter(r=>r.polarity===kind.toUpperCase()).length!==c[kind])issues.push('POLARITY_'+kind)
  }
@@ -714,8 +656,9 @@ function publicArchive(data,full){
    if(!r||r.claim!==g.claim||r.polarity!=='REFUTED'||r.trace_hash!==g.trace_hash)issues.push('REGRESSION_'+g.id)
  }
  const origins=new Set(data.counterexamples.map(g=>g.origin))
- if(origins.size!==c.refuted||data.counterexamples.length!==c.refuted||
-    data.proofs.some(r=>r.polarity==='REFUTED'&&!origins.has(r.id)))issues.push('REFUTATION_COVERAGE')
+ const legacyRefutations=data.proofs.filter(r=>r.polarity==='REFUTED'&&r.mode!==BUILD)
+ if(origins.size!==legacyRefutations.length||data.counterexamples.length!==legacyRefutations.length||
+    legacyRefutations.some(r=>!origins.has(r.id)))issues.push('REFUTATION_COVERAGE')
  for(const d of data.digests){
    const r=byId.get(d.id)
    if(!r?.active||r.claim!==d.claim||r.polarity!==d.kind)issues.push('DIGEST_'+d.id)
@@ -733,7 +676,8 @@ function publicArchive(data,full){
      if(r.phase!=='ADMIT'){
        const prior=bySubject.get(r.prior)
        if(prior?.polarity!=='ADMITTED'||prior.claim!==r.claim||prior.baseline!==r.baseline||
-          prior.core_hash!==r.core_hash||(r.active&&!prior.active))issues.push('PRIOR_'+r.id)
+          prior.mode!==r.mode||(r.mode===BUILD?prior.environment!==r.environment:prior.core_hash!==r.core_hash)||
+          (r.active&&!prior.active))issues.push('PRIOR_'+r.id)
      }
      if(r.parent_result){
        const parent=byId.get(r.parent_result)
@@ -827,7 +771,7 @@ function page(data){
 async function route(req,e){
  const url=new URL(req.url),p=url.pathname
  ok(url.origin===e.ORIGIN,'BAD_ORIGIN',403)
- if(req.method==='GET'&&p==='/health')return json({ready:!!(await one(e,'SELECT 1 AS ok FROM sqlite_master WHERE name=?','subjects')),version:4})
+ if(req.method==='GET'&&p==='/health')return json({ready:!!(await one(e,'SELECT 1 AS ok FROM sqlite_master WHERE name=?','subjects')),version:5,mode:BUILD})
  const c=await control(e)
  if(req.method==='GET'){
   if(p==='/')return page(await view(e,c))
@@ -873,7 +817,6 @@ async function route(req,e){
  }
  if(p==='/api/dispatch')return dispatch(e,c,x)
  if(p==='/api/sync')return sync(e,c,x.ticket)
- if(p==='/api/gate')return gate(e,c,x)
  if(p==='/api/tasks')return json({tasks:await all(e,'SELECT id,claim,phase,variant,run,branch,head,created,expires,state,code,attempt FROM subjects ORDER BY created DESC LIMIT 100'),next_wave:c.wave+1,directives:await all(e,PENDING_DIRECTIONS_SQL,c.wave+1)})
  if(p==='/api/inspection')return json({events:await all(e,'SELECT kind,detail,ts FROM events WHERE task=? ORDER BY ts',x.ticket),roles:await all(e,'SELECT role,scope,subject_hash,consumed,verified FROM receipts WHERE task=?',x.ticket),results:await all(e,'SELECT id,polarity,scope,active FROM results WHERE task=?',x.ticket)})
  ok(false,'NO_PATH',404)

@@ -92,21 +92,25 @@ class Preflight(unittest.TestCase):
             return [json.loads(line) for line in dest.getvalue().splitlines()]
         return json.loads(dest.getvalue())
 
-    def test_unmeasured_core_only_and_declared_size_are_never_authorizations(self):
+    def test_three_lean_files_are_measured_but_estimates_cannot_authorize(self):
         self.create(attach=0)
+        vectors=self.folders["C00"]/"vectors.json"
+        size=vectors.stat().st_size
+        vectors.unlink()
         r=self.cli(["--case","C00="+str(self.folders["C00"])])
         self.assertFalse(r["rank_called"])
-        self.assertIsNone(r["cases"][0]["token_ceiling"])
-        self.assertIsNone(r["cases"][0]["paths"]["11"]["fits"])
+        self.assertEqual(r["cases"][0]["token_ceiling"],5000-size)
+        self.assertTrue(r["cases"][0]["paths"]["11"]["fits"])
         r=self.cli(["--size","C00=17000"])
-        self.assertEqual(r["cases"][0]["kind"],"DECLARED_SIX")
+        self.assertEqual(r["cases"][0]["kind"],"DECLARED")
         self.assertEqual(r["cases"][0]["token_ceiling"],18000)
         r=self.cli(["--release",str(self.release),"--estimate-attachments","3000"])
-        self.assertEqual(r["cases"][0]["token_ceiling"],8000)
-        self.assertIn("MEASURE_SIX_FILES",r["cases"][0]["gates"])
-        for p in (self.pub(),self.pub(estimate=3000),self.pub({"C00":7000})):
-            with self.assertRaisesRegex(ValueError,"measure six files"):self.prepare(pub=p)
+        self.assertEqual(r["cases"][0]["token_ceiling"],8000-size)
+        self.assertIn("MEASURE_SUBMISSION",r["cases"][0]["gates"])
+        for p in (self.pub(estimate=3000),self.pub({"C00":7000})):
+            with self.assertRaisesRegex(ValueError,"measure submission"):self.prepare(pub=p)
         self.assertFalse(self.journal.exists())
+        self.assertEqual(self.prepare()["queue_bodies"][0]["token_ceiling"],5000-size)
 
     def test_body_matches_six_files_minimum_and_per_case_allowance(self):
         self.create(2,core=1000,attach=500,allowance=100)
@@ -125,7 +129,7 @@ class Preflight(unittest.TestCase):
         r=pf.report(self.s,self.pub(attempts={"C00":"12"}))
         row=r["cases"][0]
         self.assertEqual(row["paths"]["12"]["tokens_after"],451)
-        self.assertEqual(row["paths"]["12"]["max_attachments"],8150)
+        self.assertEqual(row["paths"]["12"]["max_attachments"],8150+(self.folders["C00"]/"vectors.json").stat().st_size)
         self.assertEqual(row["paths"]["12"]["max_slot"],28347)
         self.assertFalse(row["paths"]["22"]["fits"])
         (self.folders["C00"]/"audits.json").write_bytes(b"y"*8148)

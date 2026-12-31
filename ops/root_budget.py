@@ -15,25 +15,20 @@ import tempfile
 import time
 
 if __package__:
+    from .submit import candidate_files, NAMES as FILES, REQUIRED
     from .planner import ACTIVE, CPU, FOLLOW_TOKENS, GOALS, ROOT_TIME, TTL, envelope, legal_cost, plan, queue_bodies, unique
 else:
+    from submit import candidate_files, NAMES as FILES, REQUIRED
     from planner import ACTIVE, CPU, FOLLOW_TOKENS, GOALS, ROOT_TIME, TTL, envelope, legal_cost, plan, queue_bodies, unique
 
 RESEARCH = {"ADMIT", *GOALS}
-FILES = {"Model.lean", "Admission.lean", "Proof.lean", "vectors.json", "audits.json", "proposal.json"}
 MAX_ADDITIONS, MAX_DEPTH, MAX_BRANCHING = 24, 5, 4   # policy.json and design/01
 SCHEMA = "root-budget/1"
 
 
 def measure(folder, allowance):
-    """One complete six-file submission, including the proof in both phases."""
-    files = {p.name: p for p in Path(folder).iterdir()}
-    if files.keys() != FILES or any(p.is_symlink() or not p.is_file() for p in files.values()):
-        raise ValueError("need exactly six submission files")
-    sizes = [p.stat().st_size for p in files.values()]
-    if not all(0 < n <= 64000 for n in sizes):
-        raise ValueError("invalid submission size")
-    total = sum(sizes)
+    """Count three required Lean files and any optional attachments."""
+    total = sum(p.stat().st_size for p in candidate_files(folder).values())
     return dict(submission_bytes=total, allowance=allowance, token_ceiling=envelope(total, allowance))
 
 
@@ -508,7 +503,7 @@ def allocate(state, quotes, *, baseline, control=None, ready=None, repair=False,
 
 
 def bodies(batch, descriptors, *, now):
-    """Only selected descriptors, with a measured six-file cost and matching attempt."""
+    """Only selected descriptors, with a measured submission cost and matching attempt."""
     if type(now) is not int or now<batch["now"] or any(now>t["latest_start"] for t in batch["selection"]):
         raise ValueError("dispatch window expired")
     by_claim = unique(descriptors,"claim")

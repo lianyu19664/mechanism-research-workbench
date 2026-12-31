@@ -94,15 +94,20 @@ CREATE TRIGGER IF NOT EXISTS settle_after AFTER UPDATE OF closed ON holds WHEN O
  END;
 CREATE TRIGGER IF NOT EXISTS forbid_reopen BEFORE UPDATE ON holds WHEN OLD.closed IS NOT NULL BEGIN SELECT RAISE(ABORT,'spent lease'); END;
 CREATE TRIGGER IF NOT EXISTS reject_terminal BEFORE UPDATE ON subjects WHEN OLD.finished IS NOT NULL BEGIN SELECT RAISE(ABORT,'spent subject'); END;
-CREATE TRIGGER IF NOT EXISTS result_checks BEFORE INSERT ON results
- BEGIN
- SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM subjects s JOIN control b ON b.id=1 AND b.current_sha=s.baseline
- JOIN nonces n ON n.task=s.id AND n.used_by=s.run AND n.sealed_at IS NOT NULL
- JOIN manifests m ON m.task=s.id AND m.mismatch=0 AND m.cases>0 AND m.mutants>0
- WHERE s.id=NEW.task AND s.claim=NEW.claim AND s.state='PENDING' AND s.variant='NORMAL' AND s.expires>unixepoch()
- AND s.job_state='ALL_GREEN' AND s.semantic=NEW.semantic AND s.pre_hash IS NOT NULL AND s.report_hash IS NOT NULL
- AND (SELECT count(*) FROM receipts WHERE task=s.id AND verified=1 AND subject_hash=s.subject_hash AND consumed IS NULL AND expires>unixepoch())=7)
- THEN RAISE(ABORT,'invalid promotion') END;
- SELECT CASE WHEN EXISTS(SELECT 1 FROM conflicts WHERE active=1 AND semantic=NEW.semantic) THEN RAISE(ABORT,'unresolved conflict') END;
- END;
+CREATE TRIGGER IF NOT EXISTS result_checks_build BEFORE INSERT ON results
+BEGIN
+  SELECT CASE WHEN NOT EXISTS(
+    SELECT 1 FROM subjects s JOIN control c ON c.id=1 AND c.current_sha=s.baseline
+      JOIN nonces n ON n.task=s.id AND n.used_by=s.run AND n.sealed_at IS NOT NULL
+    WHERE s.id=NEW.task AND s.claim=NEW.claim AND s.semantic=NEW.semantic
+      AND s.variant='NORMAL' AND s.state='PENDING' AND s.expires>unixepoch()
+      AND s.job_state='ALL_GREEN' AND s.subject_hash IS NOT NULL AND s.report_hash IS NOT NULL
+      AND json_extract(NEW.kernel,'$.mode')='lake-build'
+      AND json_extract(NEW.kernel,'$.build')=0 AND json_type(NEW.kernel,'$.no_sorry')='true'
+      AND NEW.reference=json_extract(NEW.kernel,'$.log')
+  ) THEN RAISE(ABORT,'invalid promotion') END;
+  SELECT CASE WHEN EXISTS(SELECT 1 FROM conflicts WHERE active=1 AND semantic=NEW.semantic)
+    THEN RAISE(ABORT,'unresolved conflict') END;
+END;
+DROP TRIGGER IF EXISTS result_checks;
 CREATE TRIGGER IF NOT EXISTS receipts_once BEFORE UPDATE ON receipts WHEN OLD.consumed IS NOT NULL BEGIN SELECT RAISE(ABORT,'receipt reused'); END;

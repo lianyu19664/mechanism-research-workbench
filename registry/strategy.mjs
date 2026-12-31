@@ -178,7 +178,8 @@ const leadReview = '先核对来源版本、付款方、可达路径与到期净
 // This query runs in the SAME read batch as the public snapshot and is never returned verbatim.
 // A later baseline may preserve an earlier certified result. Use that result's own archived policy.
 export const STRATEGY_PROVENANCE_SQL = `SELECT r.id,r.claim,s.baseline,s.phase,s.parent_result,
-    s.run,m.witness AS trace,m.source,r.semantic,q.spec_digest,
+    s.run,r.semantic,q.spec_digest,json_extract(r.kernel,'$.mode') AS mode,
+    json_extract(a.value,'$.source') AS source,
     json_extract(a.value,'$.formalizes') AS formalizes,json_extract(a.value,'$.lead_digest') AS lead_digest,
     json_extract(a.value,'$.parent') AS parent,json_extract(a.value,'$.relation') AS relation,
     json_extract(a.value,'$.requires') AS requires,
@@ -186,7 +187,6 @@ export const STRATEGY_PROVENANCE_SQL = `SELECT r.id,r.claim,s.baseline,s.phase,s
   FROM results r JOIN subjects s ON s.id=r.task AND s.claim=r.claim AND s.semantic=r.semantic
     JOIN claims q ON q.id=r.claim AND q.semantic=r.semantic AND q.result_id=r.id
     JOIN digests d ON d.result=r.id AND d.live=1 AND d.kind=r.polarity
-    JOIN manifests m ON m.task=r.task AND m.mismatch=0 AND m.cases>=128 AND m.mutants>=6
     JOIN baselines b ON b.sha=s.baseline
     JOIN json_each(b.policy,'$.claims') a ON json_extract(a.value,'$.id')=r.claim
   WHERE r.active=1 AND r.polarity IN ('PROVED','REFUTED') AND s.state='CERTIFIED'
@@ -197,10 +197,7 @@ export const STRATEGY_PROVENANCE_SQL = `SELECT r.id,r.claim,s.baseline,s.phase,s
     AND json_extract(a.value,'$.digest.name')=d.name AND json_extract(a.value,'$.digest.next')=d.next_move
     AND json_extract(a.value,'$.spec_digest')=q.spec_digest
     AND json_extract(a.value,'$.semantic')=r.semantic
-    AND json_extract(a.value,'$.source')=m.source AND json_extract(a.value,'$.scope')=r.scope
-    AND json_extract(a.value,'$.receiptScope')='REFERENCE'
-    AND (SELECT count(*) FROM receipts w WHERE w.task=s.id AND w.consumed IS NOT NULL
-      AND w.subject_hash=s.subject_hash AND w.verified=1 AND w.scope='REFERENCE')=7`
+    AND json_extract(a.value,'$.scope')=r.scope`
 
 const list = v => Array.isArray(v) ? v : []
 const one = (rows, pred) => {
@@ -211,8 +208,9 @@ const nat = n => Number.isSafeInteger(n) && n >= 0
 const pin = n => typeof n==='string' && /^[a-f0-9]{64}$/.test(n)
 const sha = n => typeof n==='string' && /^[a-f0-9]{40}$/.test(n)
 const direction = c => c.goal === 'REFUTE' ? 'REFUTED' : 'PROVED'
-const validProof = (p,c,asof) => p && p.scope === c.scope && p.roles === 7 &&
-  p.mismatch === 0 && nat(p.cases) && p.cases >= 128 && nat(p.mutants) && p.mutants >= 6 &&
+const build = p => p?.mode === 'lake-build'
+const environment = p => build(p) ? p.environment : p.core_hash
+const validProof = (p,c,asof) => p && p.scope === c.scope &&
   nat(p.verified_at) && p.verified_at <= asof && /^R[a-f0-9]{32}$/.test(p.id) &&
   /^[1-9][0-9]*$/.test(p.run)
 
@@ -221,13 +219,14 @@ const validProof = (p,c,asof) => p && p.scope === c.scope && p.roles === 7 &&
 function certified(p,c,phase) {
   return p.active===1 && Array.isArray(p.issues) && !p.issues.length && p.phase===phase &&
     p.state==='CERTIFIED' && p.variant==='NORMAL' && p.job_state==='ALL_GREEN' &&
-    p.spec_digest===c.spec_digest && p.source===c.source
+    p.spec_digest===c.spec_digest && (build(p) ? pin(p.log) : p.source===c.source)
 }
 function admissionMatches(s,c,n,p) {
   const prior=one(s.proofs,v=>v.subject_hash===p.prior)
-  return pin(p.prior) && pin(p.core_hash) && validProof(prior,c,s.asof) && certified(prior,c,'ADMIT') &&
+  return pin(p.prior) && pin(environment(p)) && validProof(prior,c,s.asof) && certified(prior,c,'ADMIT') &&
     prior.id===n.admitted && prior.claim===c.id && prior.polarity==='ADMITTED' &&
-    prior.baseline===p.baseline && prior.core_hash===p.core_hash && prior.verified_at<=p.verified_at &&
+    prior.baseline===p.baseline && build(prior)===build(p) && environment(prior)===environment(p) &&
+    prior.verified_at<=p.verified_at &&
     prior.parent_result===p.parent_result
 }
 
@@ -246,20 +245,21 @@ function receipt(s,c,n,parent) {
       !certified(p,c,c.goal) || !admissionMatches(s,c,n,p) || p.baseline!==a.baseline ||
       p.summary!==d.body || p.parent_result!==a.parent_result || list(s.withdrawn).some(v=>v?.id===id) ||
       a.parent!==(c.parent??null) || a.relation!==(c.relation??null) || a.requires!==(c.requires??null) ||
-      n.spec_digest!==c.spec_digest || p.source!==a.source || p.trace_hash!==a.trace ||
+      n.spec_digest!==c.spec_digest || build(a)!==build(p) ||
       a.formalizes!==(c.formalizes??null) || a.lead_digest!==(c.lead_digest??null) ||
       a.run!==p.run || a.spec_digest!==c.spec_digest || a.semantic!==c.semantic ||
-      a.source!==c.source || !pin(a.trace) || a.parent_result!==(parent?.result??null))) return null
+      a.source!==c.source || a.parent_result!==(parent?.result??null))) return null
   const runs = list(s.runs).filter(v=>v?.run===p.run)
   if (runs.length>1 || runs.some(v=>v.claim!==c.id || v.state!=='CERTIFIED' ||
       v.variant!=='NORMAL' || v.phase!==c.goal || v.code!==n.stage)) return null
   const path = 'control/bindings/' + c.id + '.json'
   const r = {claim:c.id,result:id,polarity:n.stage,run:p.run,verifiedAt:p.verified_at,
-    scope:c.scope,baseline:a?.baseline??s.baseline,inputs:legacy||a?.inputs===path?path:null,artifact:'diff'}
-  if (n.stage==='REFUTED') {
+    scope:c.scope,baseline:a?.baseline??s.baseline,inputs:legacy||a?.inputs===path?path:null,
+    artifact:build(p)?'build':'diff'}
+  if (n.stage==='REFUTED' && !build(p)) {
     const counter = one(s.counterexamples,v=>v.claim===c.id)
     if (counter?.summary!==c.summary || !pin(counter?.trace_hash) ||
-        (!legacy && (counter.origin!==id || counter.trace_hash!==a.trace))) return null
+        (!legacy && (counter.origin!==id || counter.trace_hash!==p.trace_hash))) return null
     r.traceHash=counter.trace_hash
   }
   return r
@@ -287,7 +287,7 @@ function suggestion(s,c,n) {
 }
 
 function template(c) {
-  if (!c || c.live!==true || !['PROVE','REFUTE'].includes(c.goal) || c.receiptScope!=='REFERENCE' ||
+  if (!c || c.live!==true || !['PROVE','REFUTE'].includes(c.goal) ||
       ![c.spec_digest,c.semantic,c.source].every(pin) || !c.digest?.name || !c.digest.next ||
       ![c.summary,c.scope,c.digest.name,c.digest.next].every(v=>typeof v==='string' && v.trim()) ||
       !/^[A-Z][A-Z0-9_-]+$/.test(c.id)) return null

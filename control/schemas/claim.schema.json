@@ -3,6 +3,10 @@
   "$id": "urn:fmw:2:claim",
   "type": "object",
   "additionalProperties": false,
+  "dependentRequired": {
+    "lean_profile": ["lean_lock"],
+    "lean_lock": ["lean_profile"]
+  },
   "required": [
     "schema",
     "claim",
@@ -36,6 +40,14 @@
     "budget"
   ],
   "properties": {
+    "lean_profile": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+    },
+    "lean_lock": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "schema": {
       "const": "claim/2"
     },

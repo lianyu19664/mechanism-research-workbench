@@ -17,12 +17,15 @@ else:
     import planner
 
 
-JOBS = routes.JOBS
+JOBS = routes.JOBS + routes.LEGACY_JOBS
 FIELDS = ("claim", "phase", "variant", "attempt", "state", "code", "run")
-STEPS = {step: stage for stage, (_, step) in routes.STAGES.items()}
+STEPS = {step: stage for stages in (routes.STAGES, routes.LEGACY_STAGES)
+         for stage, (_, step) in stages.items()}
 SETUP = {
     "Install locked reference dependencies": "dependencies",
     "Retrieve compressed toolchain": "cache",
+    "Check pinned release": "toolchain",
+    "Cache Lean dependencies": "cache",
     "Check pinned release and sandbox": "toolchain",
     "Locked schema dependencies": "schemas",
 }
@@ -34,9 +37,9 @@ FAILED = {"failure", "cancelled", "timed_out"}
 MAX_LOG = 2 * 1024 * 1024
 ANSI = re.compile(r"(?:\x1b|\\u001[bB])\[[0-9;?]*[a-zA-Z]")
 PREFIX = re.compile(r"^(?:\ufeff)?(?:[0-9]{4}-[0-9T:.+-]{10,38}Z\s+)?(?:##\[error\])?")
-LOCATION = re.compile(r"(?<![\w.-])(Solution|Frozen|Challenge)\.lean:([1-9][0-9]{0,5}):([0-9]{1,6}):")
-REJECT = re.compile(r"LAKE_REJECTED (comparator|check) (-?[0-9]{1,3})")
-FILES = {"wb", "prepare.py", "kernel.py", "audit.py", "diff.py", "diff_extra.py",
+LOCATION = re.compile(r"(?<![\w.-])(Solution|Frozen|Challenge|JudgeImports)\.lean:([1-9][0-9]{0,5}):([0-9]{1,6}):")
+REJECT = re.compile(r"LAKE_REJECTED (build|comparator|check) (-?[0-9]{1,3})")
+FILES = {"wb", "prepare.py", "kernel.py", "lean_deps.py", "audit.py", "diff.py", "diff_extra.py",
          "LP_diff.py", "wq_decode.py", "common.py"}
 INSPECT = set("""PIN_LIST BRANCH_MOVED PARENT CANDIDATE_PATHS BAD_CANDIDATE_OBJECT
     LEAK FROZEN_DEFINITION_CHANGED SPEC_HASH MODEL_HASH MISSING_AUDIT SHARED_AUDITOR
@@ -74,13 +77,14 @@ def _jobs(brief):
     require(isinstance(jobs, dict))
     if not jobs:
         return {}, None
-    require(set(JOBS) <= jobs.keys() <= {*JOBS, "failedStep"})
-    bad = [j for j in JOBS if jobs[j] in FAILED]
+    layout = routes.JOBS if "BUILD" in jobs else routes.LEGACY_JOBS
+    require(set(layout) <= jobs.keys() <= {*layout, "failedStep"})
+    bad = [j for j in layout if jobs[j] in FAILED]
     require(len(bad) <= 1)
     job = bad[0] if bad else None
-    split = JOBS.index(job) if job else len(JOBS)
+    split = layout.index(job) if job else len(layout)
     require(all(j == job or jobs[j] == ("success" if i < split else "skipped")
-                for i, j in enumerate(JOBS)))
+                for i, j in enumerate(layout)))
     step = jobs.get("failedStep")
     require(step is None or (job and isinstance(step, str) and len(step) <= 256))
     return jobs, job
@@ -99,12 +103,13 @@ def _timing(brief, packet, jobs, failed):
             and positive(wf["run_attempt"], 1))
     if "ticket" in brief:
         require(wf.get("display_title") == "verify/" + brief["ticket"])
-    require(listing["total_count"] == len(JOBS) == len(listing["jobs"]))
+    layout = routes.JOBS if "BUILD" in jobs else routes.LEGACY_JOBS
+    require(listing["total_count"] == len(layout) == len(listing["jobs"]))
     durations = {}
     step_no, secondary = None, 0
     for job in listing["jobs"]:
         name = job["name"]
-        require(name in JOBS and name not in durations and routes.public_id(job["run_id"]) == rid
+        require(name in layout and name not in durations and routes.public_id(job["run_id"]) == rid
                 and job["head_sha"] == sha and positive(job.get("run_attempt", 1), 1)
                 and job["status"] == "completed" and job["conclusion"] == jobs[name])
         durations[name] = None
@@ -124,9 +129,9 @@ def _timing(brief, packet, jobs, failed):
             step_no, secondary = first["number"], len(steps) - 1
         else:
             require(name != failed or not jobs.get("failedStep"))
-    timing = dict(seconds={j: durations[j] for j in JOBS}, failed_step=step_no,
+    timing = dict(seconds={j: durations[j] for j in layout}, failed_step=step_no,
                   secondary_failures=secondary)
-    if all(durations[j] is not None or jobs[j] == "skipped" for j in JOBS):
+    if all(durations[j] is not None or jobs[j] == "skipped" for j in layout):
         timing["runner_seconds"] = sum(v or 0 for v in durations.values())
     return timing
 
@@ -178,7 +183,8 @@ def _parse(text, job, step, artifact):
     require(isinstance(text, str) and len(text.encode()) <= MAX_LOG)
     stage = STEPS.get(step)
     if stage:
-        require(routes.STAGES[stage][0] == job)
+        stages = routes.STAGES if job == "BUILD" else routes.LEGACY_STAGES
+        require(stages.get(stage) == (job, step))
     fields, ev = {}, {}
     error = None
     for number, raw in enumerate(text.splitlines(), 1):

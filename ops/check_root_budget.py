@@ -487,7 +487,10 @@ class LocalCheckpoint(unittest.TestCase):
                 (p/f).write_bytes(b"a"*550)
             self.assertEqual(measure(p,2000),dict(submission_bytes=3300,allowance=2000,token_ceiling=5300))
             with self.assertRaises(ValueError):measure(p,37000)
-            (p/"audits.json").unlink()
+            for name in ("audits.json","proposal.json","vectors.json"):
+                (p/name).unlink()
+            self.assertEqual(measure(p,0),dict(submission_bytes=1650,allowance=0,token_ceiling=2000))
+            (p/"Proof.lean").unlink()
             with self.assertRaises(ValueError):measure(p,0)
 
     def test_exclusive_save_no_secrets_and_reprice(self):

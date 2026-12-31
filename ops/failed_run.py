@@ -141,12 +141,14 @@ def _row(state, rid, claim, baseline, ticket):
 def _jobs(row, listing, conclusion):
     # Reconstruct the Worker job summary from the attempt endpoint. The parser
     # separately cross-checks every SHA, run, outcome and timestamp.
-    check(type(listing.get("total_count")) is int and listing["total_count"] == 4
-          and isinstance(listing["jobs"], list) and len(listing["jobs"]) == 4, "JOB_MISMATCH")
+    build = listing.get("total_count") == 1
+    layout = routes.JOBS if build else routes.LEGACY_JOBS
+    check(type(listing.get("total_count")) is int and listing["total_count"] == len(layout)
+          and isinstance(listing["jobs"], list) and len(listing["jobs"]) == len(layout), "JOB_MISMATCH")
     jobs, ids, failures = {}, set(), []
     for job in listing["jobs"]:
         key, jid = job["name"], routes.public_id(job["id"])
-        check(jid and jid not in ids and key in routes.JOBS and key not in jobs
+        check(jid and jid not in ids and key in layout and key not in jobs
               and number(job["run_attempt"], 2) and job["head_branch"] == "main"
               and job["head_sha"] == row["baseline"] and job["status"] == "completed"
               and routes.public_id(job["run_id"]) == routes.public_id(row["run"]), "JOB_MISMATCH")
@@ -173,12 +175,12 @@ def _jobs(row, listing, conclusion):
           "JOB_MISMATCH")
     jobs["failedStep"] = step
     expected = {"RED_" + (key if jobs[key] == "failure" else conclusion.upper())}
-    for code, pair in routes.STEP_CODES.items():
+    for code, pair in (routes.STEP_CODES if build else routes.LEGACY_STEP_CODES).items():
         if pair == (key, step) and conclusion == "failure":
             if code != "SPENT_PROMOTION":
                 expected.clear()
             expected.add(code)
-    if (key, step) == routes.STAGES["diff"]:
+    if (key, step) == routes.LEGACY_STAGES["diff"]:
         expected.add("MODEL_MISMATCH")
     if row["state"] == "EXPIRED":
         expected = {"TIMEOUT"}

@@ -264,6 +264,7 @@ async function inspectDOM(d,detailIds){
  }
  one('#modes [data-mode=graph]').click()
  const enhanced=!!one('#strategyCards'),active=new Map(d.proofs.map(r=>[r.id,r]))
+ const single=r=>r.mode==='lake-build'
  const isLead=n=>n?.stage==='READY'&&n.scope==='线索待独立准入'&&!n.result_id
  const strategy=d.strategy||{},published=[],leadRows=[]
  if(enhanced){
@@ -272,7 +273,7 @@ async function inspectDOM(d,detailIds){
    if(card.evidence.every(p=>{
     const r=active.get(p.result),n=ns.get(p.claim)
     return n&&r&&n.result_id===p.result&&r.claim===p.claim&&r.run===p.run&&['PROVED','REFUTED'].includes(n.stage)&&
-     r.polarity===n.stage&&(!p.polarity||p.polarity===r.polarity)&&!r.issues?.length&&r.roles===7&&r.mismatch===0
+     r.polarity===n.stage&&(!p.polarity||p.polarity===r.polarity)&&!r.issues?.length&&(single(r)?r.build===0&&r.no_sorry===1:r.roles===7&&r.mismatch===0)
    }))published.push(card)
   }
   const articles=all('#strategyCards article')
@@ -325,7 +326,8 @@ async function inspectDOM(d,detailIds){
   check(button.getAttribute('aria-current')==='true','inactive tab '+name)
   return all('#records tbody tr')
  }
- const tabs=[['远程运行',d.runs],['有效核销',d.proofs],['定理',d.proofs.filter(p=>p.polarity==='PROVED')],['反例',d.counterexamples],['回归',d.replays],['队列',d.queue],['验收',d.controls]]
+ const fastCases=d.proofs.filter(r=>single(r)&&r.polarity==='REFUTED').map(r=>({origin:r.id,claim:r.claim,summary:r.summary}))
+ const tabs=[['远程运行',d.runs],['有效核销',d.proofs],['定理',d.proofs.filter(p=>p.polarity==='PROVED')],['反例',[...fastCases,...d.counterexamples]],['回归',d.replays],['队列',d.queue],['验收',d.controls]]
  if(d.withdrawn.length)tabs.push(['已撤回',d.withdrawn])
  const tableIds=[]
  for(const [name,items] of tabs){
@@ -339,7 +341,7 @@ async function inspectDOM(d,detailIds){
    check(id?href(result)==='#result='+id:!result,ref+' result')
    if(v.polarity){
     if(enhanced&&v.links.archive)check(href(one('.permanent a',row))===v.links.archive,ref+' permanent archive')
-    check(text(one('.label',row))===label(v.polarity)&&text(cells[2])===num(v.cases)&&text(cells[3])===num(v.roles),ref+' summary')
+    check(text(one('.label',row))===label(v.polarity)&&text(cells[2])===(single(v)?'lake build':'历史多内核')&&text(cells[3])===v.lean_version,ref+' summary')
     if(name!=='定理')tableIds.push(id)
    }
    if(name==='远程运行'||name==='队列')check(text(one('.label',row))===label(name==='队列'&&v.state==='QUEUED'?'BACKLOG':v.state),ref+' status')
@@ -456,20 +458,22 @@ async function inspectDOM(d,detailIds){
   if(enhanced&&r.links.archive)check(anchors.some(a=>href(a)===r.links.archive),'permanent archive '+id)
   check(anchors.some(a=>href(a)==='#result='+id&&text(a)==='结果固定链接'),'permalink '+id)
   check(text(one('#node')).includes('此记录已撤回')===(r.active===0),'historical status '+id)
-  check(text(rowText('核销审核'))===r.roles+' / 7'&&text(rowText('差分与变异'))===r.cases+' 轨迹 · '+r.mutants+' 变异 · '+r.mismatch+' 差异','evidence values '+id)
+  if(single(r))check(text(rowText('单内核编译'))==='Lean '+r.lean_version+' · lake build'&&text(rowText('占位证明'))==='未发现 sorry 或 admit','build evidence '+id)
+  else check(text(rowText('核销审核'))===r.roles+' / 7'&&text(rowText('差分与变异'))===r.cases+' 轨迹 · '+r.mutants+' 变异 · '+r.mismatch+' 差异','evidence values '+id)
   if(r.summary)check(text(one('#node .fact'))===r.summary,'evidence summary '+id)
   const hashes=one('#node #hashes')
   check(hashes,'evidence digests '+id)
   one('summary',hashes).click()
   const codes=all('code',hashes).map(text)
-  for(const key of ['id','subject_hash','report_hash','core_hash','run_hash','inputs','trace_hash','kernel_hash','comparator_hash','check_hash'])check(codes.includes(r[key]),'digest '+key+' '+id)
-  check(text(rowText('角色'))===r.reviews.map(w=>w.role).join(' · '),'roles '+id)
+  const modeHashes=single(r)?['environment','log']:['core_hash','run_hash','inputs','trace_hash','comparator_hash','check_hash']
+  for(const key of ['id','subject_hash','report_hash','kernel_hash',...modeHashes])check(codes.includes(r[key]),'digest '+key+' '+id)
+  if(!single(r))check(text(rowText('角色'))===r.reviews.map(w=>w.role).join(' · '),'roles '+id)
   if(r.parent_result)check(href(one('a',rowText('本次上游核销')))==='#result='+r.parent_result,'parent result '+id)
   if(r.prior){
    const prior=results.find(p=>p.subject_hash===r.prior&&p.claim===r.claim&&p.polarity==='ADMITTED')
    check(prior&&href(one('a',rowText('本次准入核销')))==='#result='+prior.id,'admission result '+id)
   }
-  for(const key of ['run','candidate','baseline','spec','bindings','sources','obligations','admission','model','vectors','evidence',...(r.polarity==='ADMITTED'?[]:['proof'])]){
+  for(const key of ['run','candidate','baseline','spec','bindings','sources','obligations','admission','model',...(single(r)?[]:['vectors']),'evidence',...(r.polarity==='ADMITTED'?[]:['proof'])]){
    const link=anchors.find(a=>href(a)===r.links[key])
    check(link&&link.target==='_blank'&&link.relList.contains('noopener'),'link '+key+' '+id)
    if(key==='evidence')paths.push(href(link))
@@ -504,9 +508,10 @@ async function inspectAssessments(d){
   if(!ok||q.grade!=='KEEP'||!['PROVED','REFUTED'].includes(n.stage))continue
   const r=byResult.get(n.result_id),a=byResult.get(n.admitted)
   if(![r,a].every(v=>v?.claim===n.id&&v.spec_digest===n.spec_digest&&v.active===1&&v.state==='CERTIFIED'&&
-     !v.issues?.length&&v.roles===7&&v.mismatch===0&&v.verified_at<=d.asof))continue
-  if(r.polarity!==n.stage||a.polarity!=='ADMITTED'||r.prior!==a.subject_hash||r.core_hash!==a.core_hash||r.baseline!==a.baseline)continue
-  if(r.polarity==='REFUTED'&&!d.counterexamples.some(g=>g.origin===r.id&&g.claim===n.id&&g.trace_hash===r.trace_hash))continue
+     !v.issues?.length&&(v.mode==='lake-build'?v.build===0&&v.no_sorry===1:v.roles===7&&v.mismatch===0)&&v.verified_at<=d.asof))continue
+  const keyName=r.mode==='lake-build'?'environment':'core_hash'
+  if(r.polarity!==n.stage||a.polarity!=='ADMITTED'||r.prior!==a.subject_hash||r[keyName]!==a[keyName]||r.baseline!==a.baseline)continue
+  if(r.polarity==='REFUTED'&&r.mode!=='lake-build'&&!d.counterexamples.some(g=>g.origin===r.id&&g.claim===n.id&&g.trace_hash===r.trace_hash))continue
   expected.set(n.id,{r,q,n})
  }
  const cards=all('#decisionList article')

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 from common import *
-import prepare,diff,kernel,audit,time,traceback
+import prepare,kernel,audit,time,traceback
 def main():
     remote()
     stage=sys.argv[1]
-    steps={'claim':prepare.claim,'inspect':prepare.inspect,'diff':diff.run,'grammar':kernel.check_grammar,'kernel':kernel.kernel,'audit':audit.build,'seal':audit.submit,'owner':prepare.owner}
+    steps={'claim':prepare.claim,'inspect':prepare.inspect,'kernel':kernel.kernel,'seal':audit.submit,'owner':prepare.owner}
     start=time.monotonic()
     try:
         steps[stage]()

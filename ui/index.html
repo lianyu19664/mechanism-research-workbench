@@ -307,6 +307,10 @@ const pick=id=>'<button data-pick="'+esc(id)+'">'+esc(id)+'</button>'
 function table(keys,rows){return rows.length?'<table><thead><tr>'+keys.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>':empty('尚无对应记录')}
 function tabs(names,mode,attr){return names.map(n=>'<button data-'+attr+'="'+n+'" aria-current="'+(n===mode)+'">'+n+'</button>').join('')}
 const staleAdmission=n=>n.stage==='ADMITTED'&&n.admission_current===0&&n.admitted&&!n.result_id
+const single=r=>r.mode==='lake-build'
+const verified=r=>!r.issues?.length&&(single(r)?r.build===0&&r.no_sorry===1:r.roles===7&&r.mismatch===0)
+const binding=r=>single(r)?r.environment:r.core_hash
+const sameCheck=(a,r)=>single(a)===single(r)&&binding(a)&&binding(a)===binding(r)
 const isFinal=n=>['PROVED','REFUTED'].includes(n.stage)
 const narrow=matchMedia('(max-width:950px)')
 const tones={c:'#67dccb',g:'#f4bd7a',b:'#99befa',r:'#ed9099'}
@@ -898,13 +902,13 @@ function decomposition(n,r){
     !/^[a-f0-9]{64}$/.test(d.route_digest)||
     !historical&&[c,n].some(v=>v.route_digest!=null&&v.route_digest!==d.route_digest))return ''
  const bound=v=>v?.active===1&&v.claim===n.id&&v.baseline===base&&v.spec_digest===c.spec_digest&&
-  v.scope===n.scope&&v.state==='CERTIFIED'&&v.roles===7&&v.mismatch===0&&!v.issues?.length&&
+  v.scope===n.scope&&v.state==='CERTIFIED'&&verified(v)&&
   (!historical||/^[a-f0-9]{40}$/.test(v.archive_commit))&&(v.route_digest==null||v.route_digest===d.route_digest)
  const a=model.outcomes.get(historical?d.admission:n.admitted)
  if(r){
   if(!bound(r)||!bound(a)||a.polarity!=='ADMITTED'||a.phase!=='ADMIT'||!historical&&n.admission_current!==1)return ''
   if(r.id!==a.id&&(r.id!==n.result_id||r.polarity!==n.stage||r.phase!==c.goal||
-     r.polarity!==(c.goal==='PROVE'?'PROVED':'REFUTED')||!r.prior||r.prior!==a.subject_hash||r.core_hash!==a.core_hash))return ''
+     r.polarity!==(c.goal==='PROVE'?'PROVED':'REFUTED')||!r.prior||r.prior!==a.subject_hash||!sameCheck(a,r)))return ''
  }else if(n.stage!=='READY'||n.result_id||n.admitted)return ''
  if(!Array.isArray(d.branches)||!d.branches.length||!d.branches.every(b=>text(b?.id)&&text(b.label)&&
     b.back==='ROUTE_ONLY'&&Array.isArray(b.lemmas)&&b.lemmas.length&&b.lemmas.every(k=>text(k)&&/^Task\.[A-Za-z_][A-Za-z0-9_']*$/.test(k)))||
@@ -932,19 +936,23 @@ function decomposition(n,r){
 function evidence(r){
  const files={spec:'题面',bindings:'适用条件',sources:'源码索引',obligations:'形式义务',admission:'准入证明',proof:'结论证明',model:'模型',vectors:'提交向量',evidence:'证据 JSON'}
  const links=Object.entries(files).map(([key,label])=>linkFile(r.links?.[key],label)).filter(Boolean)
- const hashes={subject_hash:'核销主体',report_hash:'核销包',core_hash:'差分规则',run_hash:'执行报告',inputs:'输入全集',trace_hash:'见证轨迹',kernel_hash:'检查源码',comparator_hash:'比对报告',check_hash:'复核报告'}
+ const hashes=single(r)?
+  {subject_hash:'核销主体',report_hash:'核销包',environment:'编译环境',kernel_hash:'编译源码',log:'编译日志'}:
+  {subject_hash:'核销主体',report_hash:'核销包',core_hash:'差分规则',run_hash:'执行报告',inputs:'输入全集',trace_hash:'见证轨迹',kernel_hash:'检查源码',comparator_hash:'比对报告',check_hash:'复核报告'}
  if(permanent(r))links.unshift(permanent(r))
  const historical=r.active===0
  const warnings=(historical?'<p class="r">此记录已撤回，以下内容仅供追溯。</p>':'')+(r.issues?.length?'<p class="r">证据缺项 · '+esc(r.issues.join('、'))+'</p>':'')
  return '<div class="sep"></div><div class="row">'+tag(r.polarity)+linkResult(r.id,'结果固定链接')+'</div>'+warnings+
   (r.summary?'<div class="fact">'+esc(r.summary)+'</div>':'')+
-  evidenceLineage(r)+detail('远程记录',run(r.run))+detail('差分与变异',esc(r.cases+' 轨迹 · '+r.mutants+' 变异 · '+r.mismatch+' 差异'))+
-  detail('核销审核',esc(r.roles)+' / 7')+detail('核销时间',esc(time(r.verified_at)))+
+  evidenceLineage(r)+detail('远程记录',run(r.run))+
+  (single(r)?detail('单内核编译','Lean '+esc(r.lean_version)+' · lake build')+detail('占位证明',r.no_sorry===1?'未发现 sorry 或 admit':'检查未通过'):
+   detail('差分与变异',esc(r.cases+' 轨迹 · '+r.mutants+' 变异 · '+r.mismatch+' 差异'))+detail('核销审核',esc(r.roles)+' / 7'))+
+  detail('核销时间',esc(time(r.verified_at)))+
   (r.head?detail('候选提交',linkFile(r.links?.candidate,r.head.slice(0,12)))+detail('执行基线',linkFile(r.links?.baseline,r.baseline.slice(0,12))):'')+
   (links.length?'<div class="evidence-links">'+links.join('')+'</div>':'')+
-  (r.subject_hash?'<details id="hashes"><summary>证据摘要与审核角色</summary>'+detail('结果编号','<code>'+esc(r.id)+'</code>')+
+  (r.subject_hash?'<details id="hashes"><summary>证据摘要</summary>'+detail('结果编号','<code>'+esc(r.id)+'</code>')+
    Object.entries(hashes).map(([key,label])=>detail(label,'<code>'+esc(r[key]||'缺失')+'</code>')).join('')+
-   detail('角色',esc((r.reviews||[]).map(x=>x.role).join(' · ')))+'</details>':'')
+   (single(r)?'':detail('角色',esc((r.reviews||[]).map(x=>x.role).join(' · '))))+'</details>':'')
 }
 function archiveBar(){
  const c=data.counts,a=data.archive
@@ -1011,14 +1019,14 @@ function indexAssessments(){
   if(q?.grade!=='KEEP')continue
   const n=model.byId.get(id),r=proofs.get(n.result_id),a=proofs.get(n.admitted)
   const valid=v=>v?.claim===id&&v.spec_digest===n.spec_digest&&v.active===1&&!gone.has(v.id)&&
-   v.state==='CERTIFIED'&&v.roles===7&&!v.issues?.length&&v.mismatch===0&&v.verified_at<=data.asof
+   v.state==='CERTIFIED'&&verified(v)&&v.verified_at<=data.asof
   if(!isFinal(n)||!valid(r)||r.polarity!==n.stage||!valid(a)||a.polarity!=='ADMITTED'||
-     r.prior!==a.subject_hash||r.baseline!==a.baseline||r.core_hash!==a.core_hash)continue
+     r.prior!==a.subject_hash||r.baseline!==a.baseline||!sameCheck(a,r))continue
   const g=cases.get(r.id)
-  if(r.polarity==='REFUTED'&&(g?.claim!==id||g.trace_hash!==r.trace_hash))continue
+  if(r.polarity==='REFUTED'&&!single(r)&&(g?.claim!==id||g.trace_hash!==r.trace_hash))continue
   const note=choices[id]
   if(note?.spec===n.spec_digest&&note.verdict===r.polarity&&r.phase===(r.polarity==='PROVED'?'PROVE':'REFUTE')&&
-     a.phase==='ADMIT'&&r.prior&&r.core_hash&&r.baseline&&r.scope===n.scope&&a.scope===n.scope&&
+     a.phase==='ADMIT'&&r.prior&&binding(r)&&r.baseline&&r.scope===n.scope&&a.scope===n.scope&&
      /^R[a-f0-9]{32}$/.test(r.id))notes.set(r.id,note)
   keep.push({n,q,r,choice:notes.get(r.id)})
  }
@@ -1066,12 +1074,12 @@ function strategicCards(snapshot){
     r.claim===n.id&&r.active===1&&r.run===p.run&&r.spec_digest===n.spec_digest&&r.baseline===p.baseline&&
     r.verified_at===p.verifiedAt&&r.verified_at<=snapshot.asof&&r.parent_result===(i?d.evidence[i-1].result:null)&&
     a.active===1&&a.claim===r.claim&&a.polarity==='ADMITTED'&&a.subject_hash===r.prior&&
-    a.baseline===r.baseline&&a.core_hash===r.core_hash&&!a.issues?.length&&
+    a.baseline===r.baseline&&sameCheck(a,r)&&verified(a)&&
     ['PROVED','REFUTED'].includes(r.polarity)&&r.polarity===n.stage&&p.polarity===r.polarity&&
-    (r.polarity!=='REFUTED'||g?.claim===p.claim&&g.trace_hash===p.traceHash&&p.traceHash===r.trace_hash)&&
+    (r.polarity!=='REFUTED'||single(r)||g?.claim===p.claim&&g.trace_hash===p.traceHash&&p.traceHash===r.trace_hash)&&
     v.claim===n.id&&v.kind===n.stage&&v.body===r.summary&&
     (original.has(n.id)||f.text===v.body&&(d.claim!==n.id||d.title===v.name))&&
-    !r.issues?.length&&r.roles===7&&r.mismatch===0
+    verified(r)
   })
  })
 }
@@ -1108,11 +1116,11 @@ function render(){
  const res=explicit||matches.find(v=>v.id===n?.result_id)||matches.find(v=>v.id===n?.admitted)||matches[0]
  const busy=c.busy??model.current.length,done=c.proved??data.nodes.filter(v=>v.stage==='PROVED').length,bad=c.refuted??data.nodes.filter(v=>v.stage==='REFUTED').length
  const breakdown=model.current.length===busy?stages.map(s=>status[s]+' '+fmt(model.current.filter(r=>r.state===s).length)).join(' · '):'阶段明细不全'
- const metrics=[['研究命题',data.nodes.length,'依赖关系 '+data.links.length,''],['已证明',done,'形式化命题','c'],['已证伪',bad,'完整反例','g'],['在途运行',busy,breakdown,'b'],['待研究',data.queue.filter(v=>!['DONE','OPEN','CONFLICT'].includes(v.state)).length,'已预留 '+fmt(data.queue.filter(q=>q.state==='LEASED').length),'']]
+ const metrics=[['研究命题',data.nodes.length,'依赖关系 '+data.links.length,''],['已证明',done,'形式化命题','c'],['已证伪',bad,'形式化反例','g'],['在途运行',busy,breakdown,'b'],['待研究',data.queue.filter(v=>!['DONE','OPEN','CONFLICT'].includes(v.state)).length,'已预留 '+fmt(data.queue.filter(q=>q.state==='LEASED').length),'']]
  el('metrics').innerHTML=metrics.map(([k,v,s,t])=>'<div class="tile"><div>'+esc(k)+'</div><strong class="'+t+'">'+fmt(v)+'</strong><small>'+esc(s)+'</small></div>').join('')
  el('sha').textContent=data.baseline?'main / '+data.baseline.slice(0,10):'基线待登记'
  el('live').textContent=['部署中','验收阶段','研究队列'][data.phase]+' · '+(data.asof?time(data.asof).slice(-8):'连接正常')
- el('integrity').textContent='固定文件 '+(c.paths||0)+'　核销收据 '+(c.receipts||0)+'　回归 '+(c.replays||0)+'　冲突 '+(c.conflicts||0)
+ el('integrity').textContent='固定文件 '+(c.paths||0)+'　单内核核销 '+data.proofs.filter(single).length+'　回归 '+(c.replays||0)+'　冲突 '+(c.conflicts||0)
  const sameNode=el('node').dataset.selected===chosen+'|'+(res?.id||'')
  if(!sameNode)rover=chosen
  map();archiveBar()
@@ -1159,9 +1167,14 @@ function renderRecords(){
  if(tab==='远程运行'){title=['命题','任务','登记阶段','诊断','Actions','证据','时间'];rows=data.runs.map(v=>[pick(v.claim),esc(v.variant==='NORMAL'?v.phase:v.variant),tag(v.state),'<code>'+esc(v.code||'—')+'</code>',run(v.run),resultLinks(v.result_id,v.active===0?'已撤回':'查看',v),time(v.created)])}
  if(['定理','有效核销','已撤回'].includes(tab)){
   const list=tab==='已撤回'?data.withdrawn:tab==='定理'?data.proofs.filter(x=>x.polarity==='PROVED'):data.proofs
-  title=['命题','结论','差分轨迹','审核','Actions','证据','时间'];rows=evidenceRows(list,'id').map(v=>[certifiedClaim(v),tag(v.polarity),fmt(v.cases),fmt(v.roles),run(v.run),certifiedLinks(v.id),time(v.verified_at)])
+  title=['命题','结论','验收方式','Lean 版本','Actions','证据','时间']
+  rows=evidenceRows(list,'id').map(v=>[certifiedClaim(v),tag(v.polarity),single(v)?'lake build':'历史多内核',esc(v.lean_version),run(v.run),certifiedLinks(v.id),time(v.verified_at)])
  }
- if(tab==='反例'){title=['命题','证据','反例摘要','时间'];rows=evidenceRows(data.counterexamples,'origin').map(v=>[certifiedClaim(model.outcomes.get(v.origin),v.claim),certifiedLinks(v.origin),esc(v.summary),time(v.created)])}
+ if(tab==='反例'){
+  const builds=data.proofs.filter(r=>single(r)&&r.polarity==='REFUTED').map(r=>({origin:r.id,claim:r.claim,summary:r.summary,created:r.verified_at}))
+  title=['命题','证据','反例摘要','时间']
+  rows=evidenceRows([...builds,...data.counterexamples],'origin').map(v=>[certifiedClaim(model.outcomes.get(v.origin),v.claim),certifiedLinks(v.origin),esc(v.summary),time(v.created)])
+ }
  if(tab==='回归'){title=['结果','回归处置','反例编号'];rows=evidenceRows(data.replays||[],'result').map(v=>[certifiedLinks(v.result),esc(v.disposition),esc(v.regression)])}
  if(tab==='队列'){title=['命题','优先级','阶段','状态'];rows=data.queue.map(v=>[pick(v.claim),fmt(v.rank),esc(v.phase),tag(v.state==='QUEUED'?'BACKLOG':v.state)])}
  if(tab==='验收'){title=['验收阶段','时间'];rows=data.controls.map(v=>[esc(v.kind),time(v.created)])}

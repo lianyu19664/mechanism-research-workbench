@@ -16,6 +16,7 @@ ROLES = {"R_MAP", "R_TRACE", "R_LOGIC", "D_CLOSE", "D_GAIN", "VALUE", "JUDGE"}
 GOALS = {"ADMIT": "ADMITTED", "PROVE": "PROVED", "REFUTE": "REFUTED", "REPLAY": "REPLAYED"}
 SETS = ("nodes", "links", "runs", "budgets", "queue", "digests", "proofs", "withdrawn",
         "controls", "counterexamples", "withdrawnCases", "replays")
+BUILD_HASHES = ("subject_hash", "report_hash", "spec_digest", "kernel_hash", "environment", "log")
 HASHES = ("subject_hash", "report_hash", "spec_digest", "core_hash", "run_hash", "reference",
           "trace_hash", "source", "inputs", "kernel_hash", "comparator_hash", "check_hash")
 
@@ -33,6 +34,10 @@ def matches(pattern, value):
     return isinstance(value, str) and re.fullmatch(pattern, value) is not None
 
 
+def single(r):
+    return r.get("mode") == "lake-build"
+
+
 def expected_links(r):
     candidate = REPO + "/blob/" + r["head"] + "/submission/"
     base = REPO + "/blob/" + r["baseline"] + "/control/"
@@ -42,8 +47,10 @@ def expected_links(r):
         "baseline": REPO + "/commit/" + r["baseline"], "spec": base + "spec/" + r["claim"] + ".json",
         "bindings": base + "bindings/" + r["claim"] + ".json", "sources": base + "sources.json",
         "obligations": base + "obligations.json", "admission": candidate + "Admission.lean",
-        "model": candidate + "Model.lean", "vectors": candidate + "vectors.json",
+        "model": candidate + "Model.lean",
     }
+    if not single(r):
+        links["vectors"] = candidate + "vectors.json"
     if r["phase"] != "ADMIT":
         links["proof"] = candidate + "Proof.lean"
     if r.get("archive_commit") is not None:
@@ -77,7 +84,8 @@ def check(doc):
         require(matches(r"R[0-9a-f]{32}", rid) and matches(r"[A-Z][A-Z0-9_-]{1,40}", r["claim"])
                 and matches(r"[0-9]+", r["run"]), "IDENTITY " + rid)
         require(all(matches(r"[0-9a-f]{40}", r[k]) for k in ("baseline", "head")), "COMMIT " + rid)
-        require(all(matches(r"[0-9a-f]{64}", r[k]) for k in HASHES), "DIGEST " + rid)
+        keys = BUILD_HASHES if single(r) else HASHES
+        require(all(matches(r"[0-9a-f]{64}", r[k]) for k in keys), "DIGEST " + rid)
         if r.get("archive_commit") is not None:
             require(matches(r"[0-9a-f]{40}", r["archive_commit"]) and
                     r["archive_commit"] not in (r["baseline"], r["head"]), "ARCHIVE_PIN " + rid)
@@ -86,21 +94,27 @@ def check(doc):
                 r["variant"] == "NORMAL" and r["job_state"] == "ALL_GREEN" and
                 (r["state"] == "CERTIFIED" or (r["state"] == "CONFLICT" and r["active"] == 0)),
                 "CERTIFICATION " + rid)
-        require(r["issues"] == [] and r["mismatch"] == 0 and r["cases"] >= 128 and
-                r["mutants"] >= 6 and len(r["coverage"]) >= 4 and
-                all(type(v) is int and v >= 32 for v in r["coverage"]), "DIFF " + rid)
-        reviews = r["reviews"]
-        require(len(reviews) == r["roles"] == len(ROLES) and {w["role"] for w in reviews} == ROLES
-                and all(w["bound"] == w["verified"] == 1 and 0 < w["consumed"] <= doc["asof"]
-                        and w["evidence"] == r["run_hash"] for w in reviews), "REVIEWS " + rid)
+        require(r["issues"] == [], "EVIDENCE " + rid)
+        if single(r):
+            require(r["build"] == 0 and r["no_sorry"] == 1 and
+                    r["lean_version"] == "4.37.0", "BUILD " + rid)
+        else:
+            require(r["mismatch"] == 0 and r["cases"] >= 128 and
+                    r["mutants"] >= 6 and len(r["coverage"]) >= 4 and
+                    all(type(v) is int and v >= 32 for v in r["coverage"]), "DIFF " + rid)
+            reviews = r["reviews"]
+            require(len(reviews) == r["roles"] == len(ROLES) and {w["role"] for w in reviews} == ROLES
+                    and all(w["bound"] == w["verified"] == 1 and 0 < w["consumed"] <= doc["asof"]
+                            and w["evidence"] == r["run_hash"] for w in reviews), "REVIEWS " + rid)
         run = by_run.get(r["run"])
         require(run and run["result_id"] == rid and run["code"] == r["polarity"] and
                 run["finished"] and all(run[k] == r[k] for k in
                 ("claim", "phase", "state", "variant", "active", "attempt")), "RUN " + rid)
         if r["phase"] != "ADMIT":
             prior = subjects.get(r["prior"])
-            require(prior and prior["polarity"] == "ADMITTED" and prior["claim"] == r["claim"] and
-                    prior["baseline"] == r["baseline"] and prior["core_hash"] == r["core_hash"]
+            binding = "environment" if single(r) else "core_hash"
+            require(prior and single(prior) == single(r) and prior["polarity"] == "ADMITTED" and prior["claim"] == r["claim"] and
+                    prior["baseline"] == r["baseline"] and prior[binding] == r[binding]
                     and (not r["active"] or prior["active"]), "PRIOR " + rid)
         else:
             require(r["prior"] is None, "UNEXPECTED_PRIOR " + rid)
@@ -147,8 +161,10 @@ def check(doc):
         require(set(keyed(doc["queue"], "claim")) == set(nodes), "QUEUE_COVERAGE")
         roots = keyed(doc["budgets"], "root")
         require(all(n["root"] in roots for n in doc["nodes"]), "BUDGET_COVERAGE")
-        require(len(results) == counts["results"] and counts["receipts"] == len(ROLES)*len(results)
-                and counts["activeReceipts"] == len(ROLES)*counts["proofs"], "RECEIPT_TOTAL")
+        historical = [r for r in all_rows if not single(r)]
+        require(len(results) == counts["results"] and counts["receipts"] == len(ROLES)*len(historical)
+                and counts["activeReceipts"] == len(ROLES)*sum(r["active"] for r in historical),
+                "RECEIPT_TOTAL")
         require(all(r["claim"] in nodes for r in all_rows), "UNBOUND_RESULT")
         for row in all_rows:
             result_check(row)
@@ -167,7 +183,7 @@ def check(doc):
                     d["claim"] == r["claim"], "DIGEST_ORIGIN")
         cases = keyed(doc["counterexamples"] + doc["withdrawnCases"], "id")
         require(Counter(g["origin"] for g in doc["counterexamples"]) ==
-                Counter(r["id"] for r in doc["proofs"] if r["polarity"] == "REFUTED"), "REFUTATION_COVERAGE")
+                Counter(r["id"] for r in doc["proofs"] if not single(r) and r["polarity"] == "REFUTED"), "REFUTATION_COVERAGE")
         for key, active in (("counterexamples", 1), ("withdrawnCases", 0)):
             for g in doc[key]:
                 r = results.get(g["origin"])

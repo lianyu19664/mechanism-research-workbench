@@ -2,24 +2,24 @@
 // Uses the registry's repository-bound GitHub reader. No GitHub mutations.
 export function makeArchiveAPI({gh, checkRun, sql, one, all, ok, json, hash, canonical,
                                 validateHex, RID, CHECKS}) {
-  const kinds = ['pack', 'diff', 'kernel', 'receipt']
+  const single = t => t.mode === 'lake-build'
   const phases = {ADMIT:'ADMITTED', REFUTE:'REFUTED', PROVE:'PROVED', REPLAY:'REPLAYED'}
   const pinSQL = 'SELECT * FROM evidence_archives WHERE run=?'
   const rowSQL = `SELECT s.id,s.run,s.claim,s.head,s.baseline,s.subject_hash,s.phase,s.pre_hash,
                    s.variant,s.state,s.job_state,s.code,s.finished,r.id AS result,
-                   r.polarity,r.scope,r.active,m.run_hash
+                   r.polarity,r.scope,r.active,r.reference AS run_hash,json_extract(r.kernel,'$.mode') AS mode
                    FROM subjects s JOIN results r ON r.task=s.id AND r.claim=s.claim
                      AND r.semantic=s.semantic
-                   JOIN manifests m ON m.task=s.id AND m.run_hash=r.reference AND m.mismatch=0
-                   WHERE s.run=?`
+                   WHERE s.run=? AND (
+                     (json_extract(r.kernel,'$.mode')='lake-build' AND json_extract(r.kernel,'$.log')=r.reference)
+                     OR EXISTS(SELECT 1 FROM manifests m WHERE m.task=s.id AND m.run_hash=r.reference AND m.mismatch=0))`
   const branch = run => 'submit/evidence-' + run
   const own = (o, k) => Object.hasOwn(o,k)
   const object = o => !!o && typeof o === 'object' && !Array.isArray(o)
   const exact = (o, keys) => object(o) && Object.keys(o).length === keys.length &&
                                          keys.every(k => own(o,k))
   const oid = s => validateHex(s,40)
-  const names = run => kinds.map(k => k + '-' + run)
-  const jobs = ['PREPARE','DIFF','KERNEL','SEAL']
+  const names = t => (single(t) ? ['build'] : ['pack','diff','kernel','receipt']).map(k => k + '-' + t.run)
   const isResult = id => typeof id === 'string' && /^R[a-f0-9]{32}$/.test(id)
   const sameID = (actual,expected) => (typeof actual === 'string' ||
     Number.isSafeInteger(actual)) && String(actual) === expected
@@ -129,7 +129,7 @@ export function makeArchiveAPI({gh, checkRun, sql, one, all, ok, json, hash, can
          'ARCHIVE_BASE_CHANGED')
     }
     const table = await tree(e,dir.sha)
-    const paths = ['manifest.json', ...names(t.run).map(k => k + '.zip')]
+    const paths = ['manifest.json', ...names(t).map(k => k + '.zip')]
     ok(table.size === paths.length && paths.every(path => {
       const f = table.get(path)
       return f?.mode === '100644' && f.type === 'blob' &&
@@ -186,11 +186,12 @@ export function makeArchiveAPI({gh, checkRun, sql, one, all, ok, json, hash, can
     const keys = ['run','task','candidate','d1','state','outcome','jobs','files']
     ok(exact(m,keys) && m.run === t.run && m.task === t.id && m.candidate === t.head &&
        m.state === 'CERTIFIED' && m.outcome === t.polarity && m.jobs === 'ALL_GREEN' &&
-       exact(m.d1,['events','roles','results']) && exact(m.files,names(t.run)),
+       (exact(m.d1,['events','roles','results']) || (single(t) && exact(m.d1,['events','results']))) &&
+       exact(m.files,names(t)),
        'ARCHIVE_BINDING')
     const [events,roles] = await Promise.all([
       all(e,'SELECT kind,detail,ts FROM events WHERE task=? ORDER BY id',t.id),
-      all(e,'SELECT role,scope,subject_hash,consumed,verified FROM receipts WHERE task=?',t.id)])
+      single(t) ? [] : all(e,'SELECT role,scope,subject_hash,consumed,verified FROM receipts WHERE task=?',t.id)])
     const equalRows = (a,b) => Array.isArray(a) && a.length === b.length &&
       canonical(a.map(canonical).sort()) === canonical(b.map(canonical).sort())
     const order=['RESERVE','BOUND','PENDING','FINAL']
@@ -202,14 +203,15 @@ export function makeArchiveAPI({gh, checkRun, sql, one, all, ok, json, hash, can
     ok(reserve?.phase === t.phase && binding?.run === t.run && binding.pre === t.pre_hash &&
        pending?.run === t.run && pending.report === t.run_hash &&
        final?.result === t.result && final.polarity === t.polarity,'ARCHIVE_EVENT_BINDING')
-    ok(roles.length === 7 && new Set(roles.map(v=>v.role)).size === 7 &&
+    if (single(t)) ok(!own(m.d1,'roles') || equalRows(m.d1.roles,[]),'ARCHIVE_ROLES')
+    else ok(roles.length === 7 && new Set(roles.map(v=>v.role)).size === 7 &&
        roles.every(v => own(CHECKS,v.role) && v.verified === 1 &&
          Number.isSafeInteger(v.consumed) && v.consumed > 0 &&
          v.subject_hash === t.subject_hash) && equalRows(m.d1.roles,roles),'ARCHIVE_ROLES')
     const result={id:t.result, polarity:t.polarity, scope:t.scope, active:1}
     ok(equalRows(m.d1.results,[result]),'ARCHIVE_RESULT')
     const ids=new Set()
-    for (const name of names(t.run)) {
+    for (const name of names(t)) {
       const f=m.files[name]
       ok(exact(f,['id','size_in_bytes','digest']) && Number.isSafeInteger(f.id) &&
          f.id > 0 && !ids.has(f.id) && Number.isSafeInteger(f.size_in_bytes) &&
@@ -226,15 +228,16 @@ export function makeArchiveAPI({gh, checkRun, sql, one, all, ok, json, hash, can
     ok(r && sameID(r.id,t.run),'ARCHIVE_RUN')
     await checkRun(e,t,r)
     ok(r.run_attempt === 1 && r.status === 'completed' && r.conclusion === 'success','ARCHIVE_RUN')
+    const jobs = single(t) ? ['BUILD'] : ['PREPARE','DIFF','KERNEL','SEAL']
     const remaining=new Set(jobs)
     ok(attempt?.total_count === jobs.length && Array.isArray(attempt.jobs) &&
       attempt.jobs.length === jobs.length && attempt.jobs.every(j =>
         remaining.delete(j?.name) && sameID(j.run_id,t.run) && j.head_sha === t.baseline &&
         (j.run_attempt === undefined || j.run_attempt === 1) &&
         j.status === 'completed' && j.conclusion === 'success'),'ARCHIVE_JOBS')
-    ok(listing?.total_count === 4 && Array.isArray(listing.artifacts) &&
-       listing.artifacts.length === 4,'ARCHIVE_ORIGINALS_UNAVAILABLE')
-    const expected = new Set(names(t.run))
+    const expected = new Set(names(t))
+    ok(listing?.total_count === expected.size && Array.isArray(listing.artifacts) &&
+       listing.artifacts.length === expected.size,'ARCHIVE_ORIGINALS_UNAVAILABLE')
     ok(listing.artifacts.every(a => expected.delete(a?.name)) && !expected.size,
        'ARCHIVE_ARTIFACT_NAME')
     for (const a of listing.artifacts) {
@@ -265,7 +268,7 @@ export function makeArchiveAPI({gh, checkRun, sql, one, all, ok, json, hash, can
           SELECT json_extract(value,'$.kind'),json_extract(value,'$.detail'),
                  json_extract(value,'$.ts') FROM json_each(?)
           EXCEPT SELECT kind,detail,ts FROM events WHERE task=?)
-        AND (SELECT count(*) FROM receipts WHERE task=?)=7
+        AND (SELECT count(*) FROM receipts WHERE task=?)=?
         AND NOT EXISTS(
           SELECT json_extract(value,'$.role'),json_extract(value,'$.scope'),
                  json_extract(value,'$.subject_hash'),json_extract(value,'$.consumed'),
@@ -274,7 +277,7 @@ export function makeArchiveAPI({gh, checkRun, sql, one, all, ok, json, hash, can
       t.run,t.id,t.result,t.head,commit,archiveTree,manifestHash,filesHash,t.run,
       t.run,t.id,t.result,t.claim,t.scope,t.polarity,t.phase,t.head,t.baseline,t.subject_hash,
       t.pre_hash,t.run_hash,t.finished,t.id,JSON.stringify(d1.events),t.id,t.id,
-      JSON.stringify(d1.roles),t.id)
+      single(t)?0:7,JSON.stringify(d1.roles||[]),t.id)
   }
 
   async function archiveAck(e,x) {
@@ -302,7 +305,7 @@ export function makeArchiveAPI({gh, checkRun, sql, one, all, ok, json, hash, can
       'ARCHIVE_DIVERGED')
     else await checkOriginals(e,t,manifest)
     // Process sequentially. Do not unpack archives or evaluate their contents.
-    for (const name of names(run)) {
+    for (const name of names(t)) {
       const f=table.get(name + '.zip'), expected=manifest.files[name]
       ok(f.size === expected.size_in_bytes,'ARCHIVE_SIZE')
       const {sha256}=await blob(e,f)

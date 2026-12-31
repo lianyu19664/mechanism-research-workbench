@@ -5,6 +5,7 @@ P=pathlib.Path(__file__).resolve().parents[1]/'control'
 import sys
 sys.path.insert(0,str(P))
 from composition import build
+import lean_deps
 def read(p):return json.loads((P/p).read_bytes())
 def h(obj):return hashlib.sha256(obj if isinstance(obj,bytes) else json.dumps(obj,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
 def dump(p,x):
@@ -28,7 +29,10 @@ def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None,e
  a=anchors[d['anchors'][0]]
  primary=dict(source_id=a['id'],uri=a['url'],version=d['versions'],locator=a['locator'],raw_sha256=a['raw_sha256'],kind=ext.get('anchor_kind','CODE'))
  source=h([anchors[i] for i in d['anchors']])
- model=h((P/'models'/f'{modelkey}.lean').read_bytes())
+ model_bytes=(P/'models'/f'{modelkey}.lean').read_bytes()
+ model=h(model_bytes)
+ env=lean_deps.environment(ext.get('lean_profile'))
+ lean_deps.model_imports(model_bytes.decode(),env)
  f=d['endpoint'];assumptions=[]
  for k,lines,when in [('SCOPE',d['scope_conditions'],'INIT'),('EXTERNAL',d['external'],'EXOGENOUS')]:
   for n,line in enumerate(lines):
@@ -41,8 +45,9 @@ def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None,e
    transfer='UNRELATED',transfer_cert=None,deployment_attestation=None,cost_ledger_digest=h([d['risk'],f]),payoff_bridge_digest=h([summary,nxt]),
    budget=dict(root=root,cap_tokens=120000,cap_cpu_s=21600,wall_s=32400,deadline='2027-01-15T00:00:00Z',policy_digest=h(policy)))
  if fam=='CJX':cl['economic_endpoint']['usability']='DISPOSABLE'
+ if env['packages']:cl.update(lean_profile=env['profile'],lean_lock=h(env))
  check('claim',cl)
- core=h([source,model,d,ob[id],policy,read('roles.json')])
+ core=h([source,model,d,ob[id],policy]+([cl['lean_lock']] if env['packages'] else []))
  semantic=h([model,cl['target'],d['quantifiers'],d['external'],d['scope_conditions'],d['endpoint']])
  route=dict(schema='route/2',id='DIRECT-'+id,parent=cl['claim'],parent_digest=h(cl),mode='DIRECT',edges=[],compose=None,coverage=None,obligation_digest=h(ob[id]),rank_before=[len(d['quantifiers']),2,len(d['controls']),len(d['observations'])],rank_worst_after=None,gain_artifact=None,scope_digest=h(d))
  plan=build(id,ob[id])
@@ -55,6 +60,7 @@ def add(id,title,q,short,summary,nxt,goal,target,priority,keywords,parent=None,e
   spec_digest=s,semantic=semantic,premises=h(assumptions),core=core,source=source,tokens=120000,cpu=21600,
   summary=summary,digest=dict(name=short,next=nxt),parent=parent,relation='REVISION' if id=='ST-GUAR' else 'CONDITIONAL' if parent else None,requires='PROVED' if id=='ST-MULT' else 'REFUTED' if parent else None,certificate='Task.prove' if parent else 'Task.failureIff'))
  if plan:items[-1].update(decomposition=plan['summary'],route_digest=h(route))
+ if env['packages']:items[-1]['lean_lock']=cl['lean_lock']
  if edition:
   items[-1].update({k:ext[k] for k in ['model','formalizes','lead_digest','relation','requires','certificate','engine','coverage'] if k in ext})
   if goal=='PROVE':items[-1]['certificate']='Task.prove'
@@ -77,5 +83,5 @@ assessments=read('value.json')
 live={a['id']:a['spec_digest'] for a in items if a['live']}
 assert len(live)==len(assessments) and live=={a['claim']:a['spec_digest'] for a in assessments},'REVIEW_THIS_EDITION'
 assert all(a['grade'] in ('KEEP','MERGE','REDESIGN','DROP') and all(a[k].strip() for k in ('group','question','reason')) for a in assessments)
-dump('index.json',dict(repo=policy['repository'],jobs=['PREPARE','DIFF','KERNEL','SEAL'],claims=items,assessments=assessments))
+dump('index.json',dict(repo=policy['repository'],jobs=['BUILD'],claims=items,assessments=assessments))
 print('catalog frozen',len(items),'nodes')

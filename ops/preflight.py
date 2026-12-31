@@ -20,9 +20,6 @@ else:
     import root_budget as rb
     from planner import CAT_FIELDS
 
-CORE = rb.FILES - {"audits.json","proposal.json"}
-
-
 def _number(n, *, positive=False):
     if type(n) is not int or n < int(positive):
         raise ValueError("invalid byte count, allowance or margin")
@@ -38,28 +35,24 @@ def _digest(path):
 
 
 def _price(source, claim, allowance, estimate, expected_model):
-    """A named size is a declared total for all six files. It cannot authorize issue."""
+    """A declared size or estimate is advisory. Only an actual folder can be issued."""
     _number(allowance)
     if estimate is not None:
         _number(estimate,positive=True)
     if type(source) is int:
-        size, core, kind = _number(source,positive=True), None, "DECLARED_SIX"
+        size, core, kind = _number(source,positive=True), None, "DECLARED"
     else:
         folder = Path(source)
-        names = {p.name:p for p in folder.iterdir()}
-        if names.keys() not in (CORE,rb.FILES) or any(p.is_symlink() or not p.is_file() or
-                not 0<p.stat().st_size<=64000 for p in names.values()):
-            raise ValueError("expected exactly four or six files " + claim)
-        if _load(names["vectors.json"]).get("claim") != claim or _digest(names["Model.lean"]) != expected_model:
+        names = rb.candidate_files(folder)
+        if _digest(names["Model.lean"]) != expected_model:
             raise ValueError("publication binding " + claim)
-        core = sum(names[k].stat().st_size for k in CORE)
-        if names.keys()==CORE:
-            size = core+estimate if estimate is not None else None
-            kind = "ESTIMATE" if size is not None else "CORE_ONLY"
-        else:
-            size,kind = sum(p.stat().st_size for p in names.values()),"MEASURED_SIX"
-    cost = max(2000,size+allowance) if size is not None else None
-    if kind=="MEASURED_SIX" and rb.legal_cost(cost):
+        core = sum(names[k].stat().st_size for k in rb.REQUIRED)
+        size,kind = sum(p.stat().st_size for p in names.values()),"MEASURED"
+        if estimate is not None and names.keys() != rb.FILES:
+            size += estimate
+            kind = "ESTIMATE"
+    cost = max(2000,size+allowance)
+    if kind=="MEASURED" and rb.legal_cost(cost):
         if rb.measure(source,allowance)["token_ceiling"]!=cost:
             raise ValueError("files changed while pricing " + claim)
     return dict(kind=kind,core_bytes=core,submission_bytes=size,allowance=allowance,
@@ -128,10 +121,10 @@ def publication(state, index, cases, *, allowance, estimate=None, allowances=Non
                      lead=lead,priority=a["priority"],installed=c in installed,attempts=mode)
         output[c]=price
         value = price["token_ceiling"]
-        if c in installed and price["kind"]=="MEASURED_SIX" and rb.legal_cost(value):
+        if c in installed and price["kind"]=="MEASURED" and rb.legal_cost(value):
             quotes[c]={"ADMIT":[value]*int(mode[0]),a["goal"]:[value]*int(mode[1])}
             folder = Path(source)
-            measured[c] = (folder,{k:_digest(folder/k) for k in rb.FILES})
+            measured[c] = (folder,{k:_digest(p) for k,p in rb.candidate_files(folder).items()})
     return dict(cases=output,quotes=quotes,deadlines=deadlines,baseline=state["baseline"],measured=measured)
 
 
@@ -231,8 +224,8 @@ def report(state, published, *, siblings=None, previous=None, now=None, window=N
             conditions.append("NOT_INSTALLED")
             if bank["nodes_left"]<1:
                 conditions.append("NODE_LIMIT")
-        if item["kind"]!="MEASURED_SIX":
-            conditions.append("MEASURE_SIX_FILES")
+        if item["kind"]!="MEASURED":
+            conditions.append("MEASURE_SUBMISSION")
         if item["token_ceiling"] is not None and not rb.legal_cost(item["token_ceiling"]):
             conditions.append("TOKEN_ENVELOPE")
         if bank["stopped"]:
@@ -285,12 +278,12 @@ def prepare_cases(queue, journal, state, published, descriptors, *, baseline,
     for d in descriptors:
         c = d["claim"]
         if c not in published["quotes"]:
-            raise ValueError("measure six files on the installed baseline " + c)
+            raise ValueError("measure submission on the installed baseline " + c)
         price = published["cases"][c]
         counts = {k:price[k] for k in ("submission_bytes","allowance","token_ceiling")}
         folder,digests = published["measured"][c]
-        if rb.measure(folder,price["allowance"])!=counts or any(
-                _digest(folder/k)!=digests[k] for k in rb.FILES):
+        if (rb.measure(folder,price["allowance"])!=counts or
+                {k:_digest(p) for k,p in rb.candidate_files(folder).items()}!=digests):
             raise ValueError("submitted files changed " + c)
         if any(k in d and d[k]!=v for k,v in counts.items()):
             raise ValueError("descriptor price differs from submitted bytes " + c)
@@ -341,8 +334,8 @@ def main(argv=None,*,reader=None,writer=None,clock=time.time):
     parser.add_argument("state",type=Path)
     parser.add_argument("--index",type=Path,default=Path(__file__).resolve().parents[1]/"control/index.json")
     parser.add_argument("--release",action="append",type=Path,default=[],help="directory of claim folders")
-    parser.add_argument("--case",action="append",default=[],help="CLAIM=folder of four or six files")
-    parser.add_argument("--size",action="append",default=[],help="CLAIM=declared total bytes for all six files")
+    parser.add_argument("--case",action="append",default=[],help="CLAIM=folder with Lean files and optional attachments")
+    parser.add_argument("--size",action="append",default=[],help="CLAIM=declared total bytes for this submission")
     parser.add_argument("--allowance",type=int,required=True,help="separately approved reasoning allowance")
     parser.add_argument("--case-allowance",action="append",default=[],help="CLAIM=reasoning allowance")
     parser.add_argument("--estimate-attachments",type=int,help="hypothetical combined bytes for missing files")

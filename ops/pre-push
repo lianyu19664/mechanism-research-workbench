@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
-test "$2" = 'ssh://git@github.com:22/lianyu19664/mechanism-research-workbench.git' || exit 4
+case "$2" in
+  git@github.com:lianyu19664/mechanism-research-workbench.git|ssh://git@github.com:22/lianyu19664/mechanism-research-workbench.git) ;;
+  *) exit 4 ;;
+esac
 while read -r src new dst old; do
   echo "$dst" | grep -Eq '^refs/heads/submit/[a-z0-9][a-z0-9-]{1,62}$' || exit 5
   test "$old" = 0000000000000000000000000000000000000000 || exit 6

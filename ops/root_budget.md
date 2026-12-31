@@ -1,10 +1,10 @@
 # 有限根预算和批次选择
 
-`ops/root_budget.py` 依赖同目录现有的 `planner.py` 和 Python 标准库。控制端在原有 `Queue.run` 之前调用 `prepare`。模块通过传入的控制通道只读取排序，在专属目录维护一次本地检查点。派发、跟踪、候选分支验证、复核材料校验和云端核销仍由原控制端负责。每个调度域共用一个检查点。
+`ops/root_budget.py` 依赖同目录的 `planner.py`、`submit.py` 和 Python 标准库。控制端在 `Queue.run` 之前调用 `prepare`。模块通过传入的控制通道只读取排序，在专属目录维护一次本地检查点。派发、跟踪、候选分支验证和云端核销由控制端负责。每个调度域共用一个检查点。
 
 ## 接入
 
-控制端传入刚取得的 `/api/state` 快照，优先使用 `?archive=1` 的完整历史。主分支基线需独立固定。候选文件夹内的六个文件应与已提交分支逐字节一致。两个阶段都必须计入 `Proof.lean`、`audits.json` 和 `proposal.json`。即使后者是空数组，也要计算实际字节。示例以同一份完整材料覆盖两个阶段和两次尝试，实际可按阶段和尝试分别报价。
+控制端传入刚取得的 `/api/state` 快照，优先使用 `?archive=1` 的完整历史。主分支基线需独立固定。候选文件夹内必须有 `Model.lean`、`Admission.lean`、`Proof.lean`。`vectors.json`、`audits.json` 和 `proposal.json` 均可省略。两个阶段均按实际提交的文件字节总数计价。示例以同一份完整材料覆盖两个阶段和两次尝试，实际可按阶段和尝试分别报价。
 
 ```python
 from ops.root_budget import measure, prepare

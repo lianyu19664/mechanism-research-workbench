@@ -10,9 +10,9 @@ import sqlite3
 import time
 
 if __package__:
-    from .action_routes import JOBS, RESULTS, decode, public_id, route_run
+    from .action_routes import JOBS, LEGACY_JOBS, RESULTS, decode, public_id, route_run
 else:
-    from action_routes import JOBS, RESULTS, decode, public_id, route_run
+    from action_routes import JOBS, LEGACY_JOBS, RESULTS, decode, public_id, route_run
 
 
 PHASES = {v: k for k, v in RESULTS.items()}
@@ -93,12 +93,13 @@ def public_index(snapshot):
 def _attempt_jobs(run, *, baseline, conclusion, listing):
     rid = public_id(run)
     need(rid and hexid(baseline) and conclusion in ("success", "failure"))
-    need(isinstance(listing, dict) and listing.get("total_count") == len(JOBS))
+    need(isinstance(listing, dict) and type(listing.get("total_count")) is int)
+    layout = JOBS if listing["total_count"] == 1 else LEGACY_JOBS
     jobs = listing.get("jobs")
-    need(isinstance(jobs, list) and len(jobs) == len(JOBS))
+    need(isinstance(jobs, list) and len(jobs) == len(layout) == listing["total_count"])
     by, failures = {}, []
     for job in jobs:
-        need(isinstance(job, dict) and job.get("name") in JOBS
+        need(isinstance(job, dict) and job.get("name") in layout
              and job["name"] not in by and public_id(job.get("run_id")) == rid
              and job.get("head_sha") == baseline and job.get("status") == "completed"
              and type(job.get("run_attempt", 1)) is int and job.get("run_attempt", 1) == 1)
@@ -117,12 +118,12 @@ def _attempt_jobs(run, *, baseline, conclusion, listing):
         else:
             need(not bad)
     if conclusion == "success":
-        need(all(by[j] == "success" for j in JOBS))
+        need(all(by[j] == "success" for j in layout))
         return "ALL_GREEN"
     need(len(failures) == 1)
     failed, by["failedStep"] = failures[0]
-    need(all(by[name] == ("success" if i < JOBS.index(failed) else "skipped")
-             for i, name in enumerate(JOBS) if name != failed))
+    need(all(by[name] == ("success" if i < layout.index(failed) else "skipped")
+             for i, name in enumerate(layout) if name != failed))
     return by
 
 
@@ -155,7 +156,8 @@ def checked_brief(row, brief):
             jobs = decode(jobs)
         except (ValueError, RecursionError):
             raise Hold("JOB_MISMATCH") from None
-    need(jobs == "ALL_GREEN" or (isinstance(jobs, dict) and set(jobs) == {*JOBS, "failedStep"}),
+    need(jobs == "ALL_GREEN" or (isinstance(jobs, dict) and set(jobs) in
+         ({*JOBS, "failedStep"}, {*LEGACY_JOBS, "failedStep"})),
          "JOB_MISMATCH")
     return {**row, "jobs": jobs}
 
