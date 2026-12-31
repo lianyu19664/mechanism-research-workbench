@@ -1,0 +1,169 @@
+<article aria-label="What&#x27;s Options trading?"><!--$--><div class="headerContainer-piQGk"><div class="article-row-GXGJl"><h1 class="article-title-h1-JUck6">What&#x27;s Options trading?</h1></div><div class="detail-row-4eK4i"><div class="dividerRow-j4z30 timeWrap-fhXJU"><span class="hideSm-O1jyz"><span>Published on Nov 19, 2024</span></span><span class=""><span>Updated on Dec 22, 2026</span></span><span>9 min read</span><span class="likeDisplay-gRXvs likeCountWrap-IC0fX smSingleRow-b0WVk" aria-label="26 likes"><i class="icon iconfont okx-support-thumb-up" role="img" aria-hidden="true"></i>26</span></div><div class="share-T6uuA"><i class="icon iconfont okx-support-share shareIcon-AgTwN okui-a11y-button" style="font-size:20px" role="button" aria-label="Share" tabindex="0"></i></div></div></div><!--/$--><div class="articleContainer-U-8Kp"><div class="contentContainer-MA07A"><div class="okui-reminder-var okui-reminder notice-reminder reminder-cjh8u custom-3lH9d noticeBanner-ZTKRt" aria-labelledby="_R_mj_" aria-label=""><div class="okui-reminder-container"><i class="icon iconfont okui-reminder-icon okds-warning-circle-fill" role="img" aria-hidden="true"></i><div class="okui-reminder-content"><div id="_R_mj_" class="okui-reminder-title">This information may not apply to all customers</div><div class="okui-reminder-desc"><span class="okui-hyperlink-var okui-hyperlink okui-hyperlink-primary okui-hyperlink-no-hover-underline okui-hyperlink-underline okui-hyperlink-xs okui-hyperlink-muted okui-a11y-button" data-testid="okd-hyperlink" role="button" tabindex="0"><span class="okui-hyperlink-text link-CREaR">Log in</span></span> to check if the products, features, rules, and terms in this article apply to you.</div></div></div></div><div class="content-nONPd"><div class="richTextContent-cyMX2"><p>An Options contract is a type of derivative that gives the contract buyer the right, but not the obligation, to buy or sell a specified quantity of an underlying asset at a specified strike price on a specified date in the future, for which the buyer must pay a cost (premium) to acquire this right.</p><ul><li><p>The contract buyer can choose to exercise the options if they can benefit from doing so, and the contract seller will have to pay the relevant amount to the contract buyer.</p></li><li><p>If there&#x27;s no benefit from exercising, the buyer can choose not to exercise it, and then the seller doesn&#x27;t need to pay anything.</p></li></ul><h2 id="what-are-the-essential-elements-of-options-trading">What are the essential elements of Options trading?</h2><ul><li><p><b>Underlying asset</b>: asset for trading on which derivatives contract’s price is based. For example, the underlying asset of Bitcoin options is BTC/USD index. We offer options trading on the underlying of Bitcoin, Ethereum.</p></li><li><p><b>Expiration date</b>: the date on which options expire.</p></li><li><p><b>Strike price (or exercise price)</b>: the price at which the Options buyer can buy or sell an underlying asset when exercising a Call or Put options respectively.</p></li><li><p><b>Contract type</b>: Call options give the buyer the right to buy at a specified price while Put options give the right to sell at a specified price.</p></li><li><p><b>Exercise Style</b>: American Options can be exercised at any time prior to its expiration date. European options can only be exercised on its expiration date. OKX Options are European options.</p></li><li><p><b>Option premium</b>: the price at which an option is bought or sold.</p></li></ul><p>Options trading can be classified into in-the-money (ITM), at-the-money (ATM) and out-of-the-money (OTM), depending on the difference between the strike price and the price of the underlying asset.</p><div id="embeddedMarked-1jMTp5EjYRc3QOL8UC9Uqa" class="baseMarked-BRF5a"><div class='table-wrap'><table class="tg"><thead>
+  <tr>
+    <th class="tg-amwm"><span style="font-weight:bold;font-style:normal;color:#000">Contract Type</span></th>
+    <th class="tg-amwm"><span style="font-weight:bold;font-style:normal;color:#000">Relationship between S (final settlement price) and K (strike price)</span></th>
+    <th class="tg-amwm"><span style="font-weight:bold;font-style:normal;color:#000">ITM/ATM/OTM </span></th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-baqh" rowspan="3"><span style="font-weight:normal;font-style:normal;color:#000">Call options </span></td>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">S&gt;K</span></td>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">ITM</span></td>
+  </tr>
+  <tr>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">S&lt;K</span></td>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">OTM</span></td>
+  </tr>
+  <tr>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">S=K</span></td>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">ATM</span></td>
+  </tr>
+  <tr>
+    <td class="tg-baqh" rowspan="3"><span style="font-weight:normal;font-style:normal;color:#000">Put options</span></td>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">S&lt;K</span></td>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">ITM</span></td>
+  </tr>
+  <tr>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">S&gt;K</span></td>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">OTM</span></td>
+  </tr>
+  <tr>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">S=K</span></td>
+    <td class="tg-baqh"><span style="font-weight:normal;font-style:normal;color:#000">ATM</span></td>
+  </tr>
+</tbody></table></div></div><h3 id="whats-the-settlement-currency-for-options-trading-on-okx">What&#x27;s the settlement currency for Options trading on OKX?</h3><p>OKX Options Orderbooks are settled in BTC or ETH instead of stablecoins. You can use stablecoins as margin if you trade in Portfolio margin or multi-currency cross mode.</p><h3 id="whats-the-index-for-contract-in-okx-options-trading">What&#x27;s the index for contract in OKX Options trading?</h3><p>The underlying index is BTC-USD or ETH-USD.</p><ul><li><p><span class="okui-hyperlink-var okui-hyperlink okui-hyperlink-accent okui-hyperlink-underline okui-hyperlink-md okui-hyperlink-muted hyperlink-FXHGe" data-testid="okd-hyperlink"><a href="/en-us/i-spot-index-prices" rel="nofollow noopener noreferrer" target="_self" class="okui-powerLink-a11y okui-hyperlink-text mutedLink-DTSWq"><b>Index methodology</b></a></span></p></li><li><p><span class="okui-hyperlink-var okui-hyperlink okui-hyperlink-accent okui-hyperlink-underline okui-hyperlink-md okui-hyperlink-muted hyperlink-FXHGe" data-testid="okd-hyperlink"><a href="/en-us/markets/index/btc-usd" rel="nofollow noopener noreferrer" target="_self" class="okui-powerLink-a11y okui-hyperlink-text mutedLink-DTSWq"><b>Index components/history</b></a></span></p></li><li><p><span class="okui-hyperlink-var okui-hyperlink okui-hyperlink-accent okui-hyperlink-underline okui-hyperlink-md okui-hyperlink-muted hyperlink-FXHGe" data-testid="okd-hyperlink"><a href="/en-us/trade-market/expiry/option" rel="nofollow noopener noreferrer" target="_self" class="okui-powerLink-a11y okui-hyperlink-text mutedLink-DTSWq"><b>Option exercise history</b></a></span></p></li></ul><h3 id="whats-the-contract-multiplier-in-okx-options-trading">What&#x27;s the contract multiplier in OKX Options trading?</h3><p>The contract multiplier of BTC options is 0.01 and that of ETH options is 0.1. That means 1 contract of BTC options worth 0.01 BTC while 1 contract of ETH options worth 0.1 ETH. Please note contract multiplier of the perpetual swaps/futures are all 1, and it is contract value that is used to adjust the value of 1 contract of perpetual swaps/futures.</p><h2 id="what-are-the-specifications-of-options-trading-contract">What are the specifications of Options trading contract?</h2><div id="embeddedMarked-2zZIbJUMSagE1nFt0OixNF" class="baseMarked-BRF5a"><div class='table-wrap'><table class="tg" style=" width: 727px"><colgroup>
+<col style="width: 159px">
+<col style="width: 264px">
+<col style="width: 304px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-amwm"><span style="font-weight:bold;color:#000">Contract Type</span></th>
+    <th class="tg-amwm" colspan="2"><span style="font-weight:bold;color:#000">Call and Put</span></th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Exercise Style</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">European options</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Contract Expirations</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">1, 2, 3, 4 dailies</span><br><span style="color:#000">1, 2, 3 weeklies</span><br><span style="color:#000">1, 2, 3 monthlies</span><br><span style="color:#000">1, 2, 3 quaterlies of the March, June, September and December cycle. </span><br><span style="color:#000">For details, please click the </span><a href="/en-us/help/vii-introduction-to-options-expiration-dates">Introduction to Options Expiration Dates</a></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Underlying Asset</span></td>
+    <td class="tg-0lax"><span style="color:#000">BTC/USD Index</span></td>
+    <td class="tg-0lax"><span style="color:#000">ETH/USD Index</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Contract Size</span></td>
+    <td class="tg-0lax"><span style="color:#000">0.01 BTC per contract</span></td>
+    <td class="tg-0lax"><span style="color:#000">0.1 ETH per contract</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Settlement Coin</span></td>
+    <td class="tg-0lax"><span style="color:#000">BTC</span></td>
+    <td class="tg-0lax"><span style="color:#000">ETH</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Tick Size</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">0.0001 BTC or ETH for options with prices under 0.005 BTC or ETH;</span><br><span style="color:#000">0.0005 BTC or ETH for options with prices above 0.005 BTC or ETH. </span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Mark Price</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">Determined by OKX using the Black model on a real-time basis. Implied volatility is derived from market data, along with the volatility cap and floor. </span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Creation Time</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">Options with new expiration date are created at 8:30 UTC. </span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Expiry Time</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">08:00 (UTC) on the expiration date</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Settlement Price</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">Time-weighted average price of the index price during the last one hour before expiration. (The snapshot of the index price is taken at 200ms interval) </span><br><span style="color:#000">Please refer to </span><a href="/en-us/trade-market/expiry/option">option settlement price history</a><span style="color:#000">. </span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Exercise Methods</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">Cash settled; ITM options are automatically exercised and settled at expiration</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Trading Hours</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">24x7</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Trading Fees</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">Please refer to </span><a href="/en-us/fees">fee rate table</a></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Contract Naming</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">Named in order of “underlying asset – expiration date – exercise price – type”</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Position Limit</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">Please refer to </span><a href="/en-us/help/v-options-order-and-position-limits">Option Position Limit</a></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Price Limit</span></td>
+    <td class="tg-0lax" colspan="2"><span style="color:#000">Please refer to </span><a href="/en-us/help/iii-price-limit-rules">Price Limit</a></td>
+  </tr>
+</tbody></table></div></div><h2 id="whats-the-difference-between-okxs-options-trading-and-futures-trading">What&#x27;s the difference between OKX&#x27;s Options trading and Futures trading?</h2><div id="embeddedMarked-5wpzaGtsiN9Y6HJfdagpUY" class="baseMarked-BRF5a"><div class='table-wrap'><table class="tg" style=" width: 892px"><colgroup>
+<col style="width: 149px">
+<col style="width: 383px">
+<col style="width: 360px">
+</colgroup>
+<thead>
+  <tr>
+    <th class="tg-amwm"><span style="font-weight:bold;color:#000">Comparisons</span></th>
+    <th class="tg-amwm"><span style="font-weight:bold;color:#000">Options trading</span></th>
+    <th class="tg-amwm"><span style="font-weight:bold;color:#000">Futures trading</span></th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-baqh"><span style="color:#000">Rights and obligations</span></td>
+    <td class="tg-0lax"><span style="color:#000">The buyer has the right, but not the obligation, to buy or sell the underlying asset after paying the premium.</span><br><br><span style="color:#000">The seller has the obligation if the buyer choses to exercise. </span></td>
+    <td class="tg-0lax"><span style="color:#000">Both the buyer and the seller are obliged to settle a futures contract.</span></td>
+  </tr>
+  <tr>
+    <td class="tg-baqh"><span style="color:#000">Margin requirements</span></td>
+    <td class="tg-0lax"><span style="color:#000">The option contract seller has to pay a margin.</span><br><br><span style="color:#000">The buyer only pays a premium, but no margin*. </span><br><span style="color:#000">(*not applicable for Portfolio Margin)</span></td>
+    <td class="tg-0lax"><span style="color:#000">Both the buyer and the seller have to pay a margin to open a position.</span></td>
+  </tr>
+  <tr>
+    <td class="tg-baqh"><span style="color:#000">Potential risks</span></td>
+    <td class="tg-0lax"><span style="color:#000">The potential gain from buying an option contract is unlimited, and the loss for a buyer is only limited to the premium paid. However, the potential loss of selling an option is unlimited, wheres the possible gain of selling is limited to the premium received.</span></td>
+    <td class="tg-0lax"><span style="color:#000">The potential gains or losses for both buyers and the sellers are unlimited</span><br></td>
+  </tr>
+</tbody></table></div></div><h2 id="whats-the-minimum-capital-requirement-for-options-trading">What&#x27;s the minimum capital requirement for Options trading?</h2><p>We impose minimum capital requirement as below.</p><div id="embeddedMarked-1edC4NuHpbeCvy9yID5Lgd" class="baseMarked-BRF5a"><div class='table-wrap'><table class="tg"><thead>
+  <tr>
+    <th class="tg-1wig"><span style="font-weight:bold;color:#000">Category</span></th>
+    <th class="tg-1wig"><span style="font-weight:bold;color:#000">Minimum capital requirement</span></th>
+  </tr></thead>
+<tbody>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Switch to Multi-currency account</span></td>
+    <td class="tg-0lax"><span style="color:#000">10,000 USD</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Switch to Portfolio margin account</span></td>
+    <td class="tg-0lax"><span style="color:#000">10,000 USD</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Simple options</span></td>
+    <td class="tg-0lax"><span style="color:#000">None</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Options (other than simple)</span><br><span style="color:#000">Overseas-identity verified</span></td>
+    <td class="tg-0lax"><span style="color:#000">None</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">Options (other than simple)</span><br><span style="color:#000">China-identity verified</span></td>
+    <td class="tg-0lax"><span style="color:#000">10,000 USD</span></td>
+  </tr>
+  <tr>
+    <td class="tg-0lax"><span style="color:#000">RFQ or Liquid marketplace</span></td>
+    <td class="tg-0lax"><span style="color:#000">None</span></td>
+  </tr>
+</tbody></table></div></div><p>Minimum size requirement per RFQ is 1000 USD.</p><h2 id="how-do-i-find-options-trading-on-okx">How do I find Options trading on OKX?</h2><p><b>On the app:</b> Go to <b>Trade</b> &gt; <b>Events &amp; Options</b> &gt; Under <b>All events</b>, select the options type.</p><div class="imageRow assetContainer row-YYEoV"><button type="button" aria-haspopup="dialog" aria-label="undefined Options 2" class="okui-plain-button okui-imageviewer-var okui-image-viewer viewer-8xEOo"><picture class="okui-picture okui-picture-font"><source media="(min-width: 1270px) and (max-width: 1859px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/5PZ8UmA89XHtWY6AzdNvBn/4fca4188876c0772f373aed7adc2bd44/Options_2.png?x-oss-process=image/format,webp/ignore-error,1"/><source media="(min-width: 1270px) and (max-width: 1859px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/5PZ8UmA89XHtWY6AzdNvBn/4fca4188876c0772f373aed7adc2bd44/Options_2.png"/><source media="(min-width: 1024px) and (max-width: 1269px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/5PZ8UmA89XHtWY6AzdNvBn/4fca4188876c0772f373aed7adc2bd44/Options_2.png?x-oss-process=image/resize,w_976,type_6/format,webp/ignore-error,1"/><source media="(min-width: 1024px) and (max-width: 1269px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/5PZ8UmA89XHtWY6AzdNvBn/4fca4188876c0772f373aed7adc2bd44/Options_2.png?x-oss-process=image/resize,w_976,type_6/ignore-error,1"/><source media="(min-width: 768px) and (max-width: 1023px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/5PZ8UmA89XHtWY6AzdNvBn/4fca4188876c0772f373aed7adc2bd44/Options_2.png?x-oss-process=image/resize,w_696,type_6/format,webp/ignore-error,1"/><source media="(min-width: 768px) and (max-width: 1023px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/5PZ8UmA89XHtWY6AzdNvBn/4fca4188876c0772f373aed7adc2bd44/Options_2.png?x-oss-process=image/resize,w_696,type_6/ignore-error,1"/><source media="(max-width: 767px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/5PZ8UmA89XHtWY6AzdNvBn/4fca4188876c0772f373aed7adc2bd44/Options_2.png?x-oss-process=image/resize,w_736,type_6/format,webp/ignore-error,1"/><source media="(max-width: 767px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/5PZ8UmA89XHtWY6AzdNvBn/4fca4188876c0772f373aed7adc2bd44/Options_2.png?x-oss-process=image/resize,w_736,type_6/ignore-error,1"/><source srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/5PZ8UmA89XHtWY6AzdNvBn/4fca4188876c0772f373aed7adc2bd44/Options_2.png?x-oss-process=image/format,webp/ignore-error,1"/><img width="842" height="1760" class="img-FihkX" src="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/5PZ8UmA89XHtWY6AzdNvBn/4fca4188876c0772f373aed7adc2bd44/Options_2.png" alt="Options 2"/></picture></button><button type="button" aria-haspopup="dialog" aria-label="undefined Options 1" class="okui-plain-button okui-imageviewer-var okui-image-viewer viewer-8xEOo"><picture class="okui-picture okui-picture-font"><source media="(min-width: 1270px) and (max-width: 1859px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/Mmw0CMu3qQ2pz9sZq7GKt/47a51e5096874e2276d34c037ae10a64/Options_1.png?x-oss-process=image/format,webp/ignore-error,1"/><source media="(min-width: 1270px) and (max-width: 1859px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/Mmw0CMu3qQ2pz9sZq7GKt/47a51e5096874e2276d34c037ae10a64/Options_1.png"/><source media="(min-width: 1024px) and (max-width: 1269px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/Mmw0CMu3qQ2pz9sZq7GKt/47a51e5096874e2276d34c037ae10a64/Options_1.png?x-oss-process=image/resize,w_976,type_6/format,webp/ignore-error,1"/><source media="(min-width: 1024px) and (max-width: 1269px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/Mmw0CMu3qQ2pz9sZq7GKt/47a51e5096874e2276d34c037ae10a64/Options_1.png?x-oss-process=image/resize,w_976,type_6/ignore-error,1"/><source media="(min-width: 768px) and (max-width: 1023px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/Mmw0CMu3qQ2pz9sZq7GKt/47a51e5096874e2276d34c037ae10a64/Options_1.png?x-oss-process=image/resize,w_696,type_6/format,webp/ignore-error,1"/><source media="(min-width: 768px) and (max-width: 1023px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/Mmw0CMu3qQ2pz9sZq7GKt/47a51e5096874e2276d34c037ae10a64/Options_1.png?x-oss-process=image/resize,w_696,type_6/ignore-error,1"/><source media="(max-width: 767px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/Mmw0CMu3qQ2pz9sZq7GKt/47a51e5096874e2276d34c037ae10a64/Options_1.png?x-oss-process=image/resize,w_736,type_6/format,webp/ignore-error,1"/><source media="(max-width: 767px)" srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/Mmw0CMu3qQ2pz9sZq7GKt/47a51e5096874e2276d34c037ae10a64/Options_1.png?x-oss-process=image/resize,w_736,type_6/ignore-error,1"/><source srcSet="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/Mmw0CMu3qQ2pz9sZq7GKt/47a51e5096874e2276d34c037ae10a64/Options_1.png?x-oss-process=image/format,webp/ignore-error,1"/><img width="842" height="1760" class="img-FihkX" src="//www.okx.com/cdn/assets/plugins/announcements/contentful/tofttmniq0qv/Mmw0CMu3qQ2pz9sZq7GKt/47a51e5096874e2276d34c037ae10a64/Options_1.png" alt="Options 1"/></picture></button></div><p class="caption"><i>OKX Trade menu and Events &amp; Options page with and Advanced options</i></p><p><b>On the web:</b> Go to <b>Trade </b>&gt;<b> Events &amp; Options</b>. Then, select <b>Advanced options</b> from the <b>Options</b> section</p><p><b>Note:</b> if you don&#x27;t see Events&amp;Options in the Trade menu, it means you&#x27;re in a restricted region or using a limited account type.</p><h2 id="how-do-i-find-out-about-option-trading-fees">How do I find out about Option trading fees?</h2><p>Fee schedule is listed in Assets &gt; <span class="okui-hyperlink-var okui-hyperlink okui-hyperlink-accent okui-hyperlink-underline okui-hyperlink-md okui-hyperlink-muted hyperlink-FXHGe" data-testid="okd-hyperlink"><a href="/en-us/fees" rel="nofollow noopener noreferrer" target="_self" class="okui-powerLink-a11y okui-hyperlink-text mutedLink-DTSWq"><b>Fee schedule</b></a></span> page. Both transaction fees and exercise fees are applied. Your own trading fee can be viewable via <!-- -->Assets<!-- --> &gt; <b>My trading fees</b> in your master account.</p><h2 id="how-do-i-set-my-account-mode-for-options-trading-on-okx">How do I set my account mode for Options trading on OKX?</h2><p>For market makers or any sophisticated option trader, please enable Portfolio margin. Our Portfolio margin supported most major currencies as margin.</p><p>If you are pure option buyers or option is just a small part of your overall portfolio to hedge or enhance yield on delta-one or spot positions, you do not have to switch to portfolio margin at all.</p><p>The user guide of Portfolio margin is available <span class="okui-hyperlink-var okui-hyperlink okui-hyperlink-accent okui-hyperlink-underline okui-hyperlink-md okui-hyperlink-muted hyperlink-FXHGe" data-testid="okd-hyperlink"><a href="/en-us/help/v-portfolio-margin-mode-cross-margin-trading" rel="nofollow noopener noreferrer" target="_self" class="okui-powerLink-a11y okui-hyperlink-text mutedLink-DTSWq"><b>here</b></a></span>. Please contact your account manager or <span class="okui-hyperlink-var okui-hyperlink okui-hyperlink-accent okui-hyperlink-underline okui-hyperlink-md okui-hyperlink-muted hyperlink-FXHGe" data-testid="okd-hyperlink"><a href="mailto:institutional@okx.com" rel="nofollow noopener noreferrer" target="_blank" class="okui-powerLink-a11y okui-hyperlink-text mutedLink-DTSWq"><b>institutional@okx.com</b></a></span> if you require a thorough examination on margin calculation.</p><p>Please note Portfolio margin&#x27;s margin calculation is based on a risk unit, or underlying concept. BTC-USDT and BTC-USD are two separate underlying. That means, if you use BTC-USDT perpetual to hedge options, it&#x27;ll not bring any margin offset benefit.</p><p>Portfolio margin liquidation starts with delta hedging, which means using perpetual or future to hedge delta risk instead of liquidating options directly to avoid slippage on options. Please be mindful of the account risk as liquidation could be very costly too.</p><h3 id="which-position-type-should-i-choose-when-trading-options-on-okx">Which position type should I choose when trading Options on OKX?</h3><p>In any single-currency/multi-currency/Portfolio margin account, you can choose to place orders as an isolated or cross position. Isolated means this position is separated from other positions.</p><p>In Single/Multi-currency, long option positions could only be placed as isolated positions as it&#x27;s free of liquidation. For pure option buyers, you could always choose isolated even if you&#x27;re in Portfolio margin so that you don&#x27;t need to worry about any margin requirement for long option positions.</p><p>If you intend to use cross margin like margin offsetting in Portfolio margin or stablecoins as margin, please choose cross. Otherwise, you might have to keep adding margins to an isolated position, especially shorting put positions when the market goes down.</p><h3 id="how-do-i-enable-autoborrow-for-options-trading-on-okx">How do I enable autoborrow for Options trading on OKX?</h3><p>Turn on the autoborrow in the trade settings if you intend to use USDT or USDC as margin. There are two borrowing concepts.</p><ul><li><p><b>Actual borrowing or liabilities:</b> liabilities are a negative part of equity. You only have to pay interest for liabilities.</p></li><li><p><b>Potential borrowing:</b> if you only have USDT as margin but you want to choose BTC options. Initial Margin Requirement (IMR) on this option positions are potential borrowing. If you make money on options, BTC equity is positive then there&#x27;s no actual borrowing, you don&#x27;t have to pay interest. For option traders, as the options are traded in BTC or ETH, you&#x27;ll only have borrowings on BTC or ETH. The historical and current interest rates are available <span class="okui-hyperlink-var okui-hyperlink okui-hyperlink-accent okui-hyperlink-underline okui-hyperlink-md okui-hyperlink-muted hyperlink-FXHGe" data-testid="okd-hyperlink"><a href="/en-us/trade-market/margininfo/limit-interest/market-loan" rel="nofollow noopener noreferrer" target="_self" class="okui-powerLink-a11y okui-hyperlink-text mutedLink-DTSWq"><b>here</b></a></span>, which is relatively stable.</p></li></ul><h3 id="is-the-usd-10000-required-to-enable-options-trading-locked">Is the USD 10,000 required to enable Options trading locked?</h3><p>No. The USD 10,000 is only used to verify that you meet the asset requirement when enabling Options trading. It won’t be locked, and you don’t need to maintain this balance after Options trading is enabled. You may trade, transfer, or withdraw your assets as usual.</p><p>Please note that existing positions, open orders, liabilities, and margin requirements may affect the amount available for transfer or withdrawal. Transferring assets out may also increase your account risk or trigger order cancellation, position reduction, or liquidation. Always refer to the available balance shown on the platform.</p><p>For more details on Options trading, visit <span class="okui-hyperlink-var okui-hyperlink okui-hyperlink-accent okui-hyperlink-underline okui-hyperlink-md okui-hyperlink-muted hyperlink-FXHGe" data-testid="okd-hyperlink"><a href="/en-us/help/options-trading-faq" rel="nofollow noopener noreferrer" target="_self" class="okui-powerLink-a11y okui-hyperlink-text mutedLink-DTSWq">here</a></span>.</p></div></div></div><!--$--><div class="articleSidebarContainer--JrTz"><div class="inner-n1-F2"><nav class="outlineContainer-8aDDD" aria-label="Article"><ul><li id="article-nav-active" class="headingItem-8-fRR active-Ocdp9" aria-current="page"><a href="#what-are-the-essential-elements-of-options-trading" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>What are the essential elements of Options trading?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR subHeading-uEKS5"><a href="#whats-the-settlement-currency-for-options-trading-on-okx" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>What&#x27;s the settlement currency for Options trading on OKX?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR subHeading-uEKS5"><a href="#whats-the-index-for-contract-in-okx-options-trading" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>What&#x27;s the index for contract in OKX Options trading?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR subHeading-uEKS5"><a href="#whats-the-contract-multiplier-in-okx-options-trading" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>What&#x27;s the contract multiplier in OKX Options trading?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR"><a href="#what-are-the-specifications-of-options-trading-contract" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>What are the specifications of Options trading contract?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR"><a href="#whats-the-difference-between-okxs-options-trading-and-futures-trading" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>What&#x27;s the difference between OKX&#x27;s Options trading and Futures trading?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR"><a href="#whats-the-minimum-capital-requirement-for-options-trading" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>What&#x27;s the minimum capital requirement for Options trading?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR"><a href="#how-do-i-find-options-trading-on-okx" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>How do I find Options trading on OKX?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR"><a href="#how-do-i-find-out-about-option-trading-fees" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>How do I find out about Option trading fees?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR"><a href="#how-do-i-set-my-account-mode-for-options-trading-on-okx" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>How do I set my account mode for Options trading on OKX?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR subHeading-uEKS5"><a href="#which-position-type-should-i-choose-when-trading-options-on-okx" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>Which position type should I choose when trading Options on OKX?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR subHeading-uEKS5"><a href="#how-do-i-enable-autoborrow-for-options-trading-on-okx" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>How do I enable autoborrow for Options trading on OKX?</span><div class="border-ML7Qx"></div></a></li><li class="headingItem-8-fRR subHeading-uEKS5"><a href="#is-the-usd-10000-required-to-enable-options-trading-locked" rel="noopener" class="okui-powerLink-a11y okui-powerLink"><span>Is the USD 10,000 required to enable Options trading locked?</span><div class="border-ML7Qx"></div></a></li></ul></nav></div></div><!--/$--></div></article>
