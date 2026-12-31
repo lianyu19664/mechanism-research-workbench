@@ -1,0 +1,42 @@
+{
+  "schema": "route/2",
+  "id": "COMPOSE-OKX-BALANCE",
+  "parent": "OKX-BALANCE@1",
+  "parent_digest": "7f50ae6c2bf32f022f4fb5bebe9902ccea606b2780a9298fc1871451d31fd8f2",
+  "mode": "COMPOSE",
+  "edges": [
+    {
+      "child": "OKX-BALANCE-G1@1",
+      "child_digest": "d6a0ac158c29bc4df6538216555f13c2f0c4d0a67de27c8ae3b9727a2053da47",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g1"
+    },
+    {
+      "child": "OKX-BALANCE-G2@1",
+      "child_digest": "47ad9ba899ed18a159fda0428fe7feae6b50a1b510d203a04f07d621cdc87841",
+      "back": "ROUTE_ONLY",
+      "certificate": null,
+      "uses": [],
+      "branch": "g2"
+    }
+  ],
+  "compose": "Task.compose",
+  "coverage": null,
+  "obligation_digest": "1d8090a72ca27c3550299dec44f695f94f778aacd48e85443245a74741dfbee8",
+  "rank_before": [
+    2,
+    2,
+    0,
+    0
+  ],
+  "rank_worst_after": [
+    1,
+    1,
+    0,
+    0
+  ],
+  "gain_artifact": "e02dac7381819de69c22bea4b0ab96a109543aa95648eaee7f6adcd67158955c",
+  "scope_digest": "5cf64c874f15fb7f586b27237e7c2ce03c4fb074972879665ae4ad927804b715"
+}

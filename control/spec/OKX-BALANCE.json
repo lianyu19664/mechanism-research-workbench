@@ -1,0 +1,88 @@
+{
+  "schema": "claim/2",
+  "claim": "OKX-BALANCE@1",
+  "root": "ROOT-34bb66d354001916dedf7ef4",
+  "previous": null,
+  "origin": "SOURCE",
+  "decision": "合并封顶比逐笔计费多收的金额，是否恰好等于未用额度总和与超限金额总和中的较小值？",
+  "economic_endpoint": {
+    "actor": "Exchange",
+    "asset": "BTC",
+    "event": "OptionFill",
+    "horizon": "Batch",
+    "comparator": "PooledCap",
+    "unit": "MicroBTC",
+    "usability": "LEDGER_ONLY",
+    "minimum_effect": "1"
+  },
+  "primary_anchor": {
+    "source_id": "OKX",
+    "uri": "https://www.okx.com/help/options-vip-trading-volume-calculation-adjustment",
+    "version": "OKX · 2026-05-21",
+    "locator": "30-day trading volume (USD) · Trading volume calculation examples",
+    "raw_sha256": "11a808e1343e3fdfbd96faa517621c407f954ff2dcef511eb8490ab4aa1ef898",
+    "kind": "RULE"
+  },
+  "sources_digest": "33ef5e120663c8b4844758f6f6e7c45ffb25e5d15a7322786707f0148902982e",
+  "model_digest": "db2e752de7a94a3a2a671503280e6c5412886a5cbe5531f3ee736b7377a4efb6",
+  "domain_digest": "5cf64c874f15fb7f586b27237e7c2ce03c4fb074972879665ae4ad927804b715",
+  "quantifier_digest": "bf080b1e3ddc5ad8cdcea73952be48ad556963accd0b52ae79cc222467708bd2",
+  "visibility_digest": "2d873b0f0f9bdd67fa047a04c5a8c7c5eb3208e557a743185b1233dcee16f51f",
+  "unit_clock_digest": "fd19f9e93b6a17690e5a4e4247c918d13f5e7f8442386f9b19108aebfef57fb3",
+  "step": "FeeCap.step",
+  "entry": "FeeCap.admissible",
+  "target": "FeeCap.balance",
+  "negation": "FeeCap.failure",
+  "kind": "FORALL",
+  "assumptions": [
+    {
+      "id": "S1",
+      "statement": "等名义、同档正费率的 BTCUSD 期权成交，逐笔取名义费与权利金比例费的较小值。忽略舍入和汇兑。将公告两例按权利金由低至高组成批次，合并计费只作反事实对照。",
+      "lean": [
+        "FeeCap.legal",
+        "FeeCap.step"
+      ],
+      "scope_note": "经济解释仅限所列交易条件。",
+      "class_id": "SCOPE",
+      "known_by": "INIT",
+      "unit": "微 BTC",
+      "joint_branch": "JOINT"
+    },
+    {
+      "id": "E1",
+      "statement": "每笔名义费上限 c，权利金每单位对应的费用 r，权利金序列 xs。公告两例各 100 张，按 0.03% 和 7% 换算为 c=300、r=7 微 BTC，xs=[10,500]，单价刻度为 0.0001 BTC。",
+      "lean": [
+        "FeeCap.trace"
+      ],
+      "scope_note": "两套规则逐步接收同一组外生输入。",
+      "class_id": "EXTERNAL",
+      "known_by": "EXOGENOUS",
+      "unit": "微 BTC",
+      "joint_branch": "JOINT"
+    }
+  ],
+  "critical_branches": [
+    "JOINT",
+    "NORMAL",
+    "BOUNDARY",
+    "CONTROL"
+  ],
+  "joint_witnesses": [
+    "Task.admit"
+  ],
+  "observation_digest": "100b49d352ec90bed03c29dd9f8d46c5815c0bfb8e6997a17633d068ef98ef06",
+  "transfer": "UNRELATED",
+  "transfer_cert": null,
+  "deployment_attestation": null,
+  "cost_ledger_digest": "1f76ffc3700a2068e62b3e9a8fa31c54570402ddb03b3b3e2c5b2178eb001309",
+  "payoff_bridge_digest": null,
+  "budget": {
+    "root": "ROOT-34bb66d354001916dedf7ef4",
+    "cap_tokens": 120000,
+    "cap_cpu_s": 21600,
+    "wall_s": 32400,
+    "deadline": "2027-01-15T16:49:10Z",
+    "policy_digest": "3f5279835e202a033df562623ad3a0dcfe508a6ed6b5c41289f768a44ab952c0"
+  },
+  "formation_digest": "b94c39582b90ca9fd73950d6c8ea25e68ba620c9018461235b7fd8f5eea357b9"
+}

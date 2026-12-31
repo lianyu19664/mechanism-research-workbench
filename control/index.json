@@ -3,6 +3,133 @@
   "jobs": [
     "BUILD"
   ],
-  "claims": [],
-  "assessments": []
+  "claims": [
+    {
+      "id": "OKX-BALANCE",
+      "root": "ROOT-34bb66d354001916dedf7ef4",
+      "family": "OKX",
+      "live": true,
+      "title": "OKX 期权逐笔封顶与交易所手续费 · 计量恒等式",
+      "question": "合并封顶比逐笔计费多收的金额，是否恰好等于未用额度总和与超限金额总和中的较小值？",
+      "anchor": "OKX · 2026-05-21",
+      "scope": "等名义、同档正费率的 BTCUSD 期权成交，逐笔取名义费与权利金比例费的较小值。忽略舍入和汇兑。将公告两例按权利金由低至高组成批次，合并计费只作反事实对照。",
+      "receiptScope": "MODEL",
+      "goal": "PROVE",
+      "priority": 1,
+      "keywords": [
+        "OKX",
+        "期权",
+        "加密衍生品",
+        "交易所收益",
+        "费率",
+        "手续费",
+        "封顶",
+        "VIP",
+        "合约",
+        "aggregation"
+      ],
+      "spec_digest": "0522cafc264db81fddc44cc4fb4d51cc83eacaaed03b305f9f598dc9968320f8",
+      "semantic": "ba35b47935b3a295e5c8e5eff44d0dabd996405123f8c6a3bf8facb803d585e7",
+      "premises": "e746d1d2f071401933987182b88a2bda54b43101630ad2bb29c65bfbd5344a6b",
+      "core": "c282529a6e4a229fe31ca1b7d0ed3b57a2a0945bfc0a40a9f7ff0bbe40571b40",
+      "source": "33ef5e120663c8b4844758f6f6e7c45ffb25e5d15a7322786707f0148902982e",
+      "tokens": 120000,
+      "cpu": 21600,
+      "summary": "合并封顶比逐笔计费多收的金额，是否恰好等于未用额度总和与超限金额总和中的较小值？",
+      "digest": {
+        "name": "OKX 期权逐笔封顶与交易所手续费",
+        "next": "引入异质成交规模，重新检查计量条件。"
+      },
+      "parent": null,
+      "relation": null,
+      "requires": null,
+      "certificate": "Task.prove",
+      "decomposition": {
+        "claim": "OKX-BALANCE",
+        "mode": "COMPOSE",
+        "compose": "Task.compose",
+        "target": "Task.prove",
+        "branches": [
+          {
+            "id": "OKX-BALANCE-G1@1",
+            "label": "逐笔实收总额加上未用额度总和，等于笔数乘每笔名义费上限。",
+            "lemmas": [
+              "Task.left"
+            ],
+            "back": "ROUTE_ONLY"
+          },
+          {
+            "id": "OKX-BALANCE-G2@1",
+            "label": "逐笔实收总额加上超限金额总和，等于按权利金比例计算的总额。",
+            "lemmas": [
+              "Task.right"
+            ],
+            "back": "ROUTE_ONLY"
+          }
+        ],
+        "basis": [
+          {
+            "title": "OKX · 2026-05-21",
+            "url": "https://www.okx.com/help/options-vip-trading-volume-calculation-adjustment",
+            "usage": "30-day trading volume (USD) · Trading volume calculation examples"
+          }
+        ]
+      },
+      "route_digest": "18e661c273dc2fc22f195ce1060ccb2ac569e3a7f1f80c681a318676708258d1",
+      "exploration": {
+        "run": "53002749022",
+        "source": "https://www.okx.com/help/options-vip-trading-volume-calculation-adjustment",
+        "locator": "30-day trading volume (USD) · Trading volume calculation examples",
+        "steps": [
+          {
+            "label": "变量",
+            "statement": "每笔名义费上限 c，权利金每单位对应的费用 r，权利金序列 xs。公告两例各 100 张，按 0.03% 和 7% 换算为 c=300、r=7 微 BTC，xs=[10,500]，单价刻度为 0.0001 BTC。"
+          },
+          {
+            "label": "样例回放",
+            "statement": "逐笔封顶为 370 微 BTC，合并封顶为 600 微 BTC，相差 230 微 BTC。"
+          },
+          {
+            "label": "子问题 1",
+            "statement": "逐笔实收总额加上未用额度总和，等于笔数乘每笔名义费上限。"
+          },
+          {
+            "label": "子问题 2",
+            "statement": "逐笔实收总额加上超限金额总和，等于按权利金比例计算的总额。"
+          },
+          {
+            "label": "范围",
+            "statement": "等名义、同档正费率的 BTCUSD 期权成交，逐笔取名义费与权利金比例费的较小值。忽略舍入和汇兑。将公告两例按权利金由低至高组成批次，合并计费只作反事实对照。"
+          }
+        ]
+      },
+      "model": "OKX-BALANCE",
+      "formation_digest": "b94c39582b90ca9fd73950d6c8ea25e68ba620c9018461235b7fd8f5eea357b9",
+      "formation": {
+        "record": {
+          "schema": "formation/2",
+          "claim": "OKX-BALANCE",
+          "round": 1,
+          "baseline": "2e5929d8ef5ff2f9bdcc01831d3872df4bde48d3",
+          "world_digest": "712737d31269293a7966d715eeb8d9534b5cf8e558cde2f15d8e90645869984d",
+          "input_digest": "e1670f54df594f6fd10ccf75286fbb3ac7a5d6c8b838b6342fa2a6ffea6b1d8c",
+          "evidence_digest": "301b4e2aec99b929bcf38270f733bbf5b22f5e5d0cc0f4a29485453edb3bae41",
+          "round_digest": "a247b7a51ffe3c8b5748c60510f86e02b67c711c07ed49ca7ce2ca4f7361fcb5",
+          "holdout_commitment": "043285c20b0036078cd0903b659d82c397f7ce261be64fe85be1e531b14f2a01",
+          "contribution": "COVERAGE"
+        },
+        "row_digest": "60f154db41f576a0a14789cefdeb3c92bc99c24d6ac14fbb6d0f51a714fb5125"
+      }
+    }
+  ],
+  "assessments": [
+    {
+      "claim": "OKX-BALANCE",
+      "spec_digest": "0522cafc264db81fddc44cc4fb4d51cc83eacaaed03b305f9f598dc9968320f8",
+      "grade": "KEEP",
+      "group": "ROOT-34bb66d354001916dedf7ef4",
+      "question": "合并封顶比逐笔计费多收的金额，是否恰好等于未用额度总和与超限金额总和中的较小值？",
+      "reason": "受保护的机器形成证据已通过核验（COVERAGE）。"
+    }
+  ]
 }

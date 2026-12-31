@@ -1,5 +1,5 @@
 # 活跃研究目录
 
-当前有 0 道活跃命题。多 Agent 自主研究目录已就绪。
+- [OKX-BALANCE](cards/OKX-BALANCE.formation.json)　OKX 期权逐笔封顶与交易所手续费 · 计量恒等式 · PROVE
 
 新题须通过[命题形成与机器准入](../FORMATION.md)。
