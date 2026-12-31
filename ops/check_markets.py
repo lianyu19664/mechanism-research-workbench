@@ -10,6 +10,7 @@ if __package__:
 else:
     import formation as f
     import probes
+from composition import build
 
 
 class Discovery(unittest.TestCase):
@@ -21,7 +22,7 @@ class Discovery(unittest.TestCase):
 
     def test_selection_uses_sources_gaps_history_and_external_directions(self):
         topics = f.pool(control=self.control)
-        self.assertEqual(len(topics), 2*len(probes.MARKETS))
+        self.assertEqual(len(topics), 3*len(probes.MARKETS))
         self.assertEqual(topics[0]['source']['published_fees'], [70, 300])
         self.assertEqual(f.pool('限价单', control=self.control)[0]['source']['reference'], 'immediate-fill')
         source = Path(self.home)/'rule.json'
@@ -32,7 +33,11 @@ class Discovery(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'SOURCE_EXAMPLE_MISMATCH'):
             f.pool('', source, self.control)
         f.save(source, dict(item, examples=[[10, 1, [2, 3]]], published_fees=None))
-        self.assertFalse(f.pool('', source, self.control))
+        self.assertTrue(f.pool('', source, self.control))  # the boundary breaks a match
+        root = f.root_id(item['title'], [item['id']])
+        self.assertFalse(f.pool('', source, self.control, unavailable={root}))
+        f.save(self.control/'editions/ORIGINAL.json', dict(market=item['reference'], target='balance'))
+        self.assertEqual(f.pool('', source, self.control)[0]['claim'], 'REPLICA-LOWER')
         f.save(self.control/'index.json', dict(claims=[dict(id=t['claim']) for t in topics]))
         self.assertFalse(f.pool(control=self.control))
 
@@ -51,6 +56,8 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(report['status'], 'pass')
                 self.assertEqual(report['holdout']['count'], 8)
                 self.assertEqual(bool(f.market_plan(ed)), ed['goal'] == 'PROVE')
+                if ed['goal'] == 'PROVE':
+                    self.assertEqual(f.market_plan(ed)['basis'][0]['url'], topic['source']['url'])
                 self.assertIn('example :', checks)
                 if ref == 'fee-cap':
                     sample = report['intervention'][0]
@@ -61,16 +68,22 @@ class Discovery(unittest.TestCase):
 
 class NativeMarkets(unittest.TestCase):
     def test_each_rule_checks_actual_and_alternative_prefixes(self):
-        # One disposable project per mechanism. Neither user data nor credentials
-        # are involved; the normal protected workflow repeats the selected one.
-        with patch.dict(os.environ, dict(PATH=os.environ['PATH'], WB_TEST_LEAN_DIAGNOSTICS='1'), clear=True):
-            for item in f.load(f.ROOT/f.RESEARCH/'markets.json'):
-                with self.subTest(reference=item['reference']):
-                    world, _, model = f.market_world(item)
+        # A temporary empty index keeps these regressions independent of what has shipped.
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+                os.environ, dict(PATH=os.environ['PATH'], WB_TEST_LEAN_DIAGNOSTICS='1'), clear=True):
+            control = Path(tmp)
+            f.save(control/'index.json', dict(claims=[]))
+            for topic in f.pool(control=control):
+                with self.subTest(claim=topic['claim']):
+                    world, _, model = f.market_world(topic['source'])
                     cfg = world['replay']
-                    ns = cfg['namespace']
-                    claim = probes.market_claim(item['reference'], ns, True)
-                    report, checks = probes.replay(cfg, dict(target=ns+'.balance', goal='PROVE'))
+                    first = dict(world=world)
+                    data, claim = f.market_candidate(topic, first)
+                    ed, source, ob, card, _ = f.prepare_candidate(first, model, data, claim, {})
+                    report, checks = probes.replay(cfg, card['probes'])
                     self.assertEqual(report['status'], 'pass')
-                    result = probes.native(model + claim, ns+'.balance', replay_checks=checks)
+                    if plan := f.market_plan(ed):
+                        f.save(control/'plans'/(ed['id']+'.json'), plan)
+                        checks += build(ed['id'], ob, control=control)['before']
+                    result = probes.native(source, f.target(ed), goal=ed['goal'], replay_checks=checks)
                     self.assertEqual(result['status'], 'pass', result['risks'])

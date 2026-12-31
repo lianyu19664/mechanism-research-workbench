@@ -15,6 +15,15 @@ class Release(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch('builtins.print'))
 
+    def test_root_must_be_able_to_finish_both_phases(self):
+        root = dict(root='ready', blocked=0, no_gain=0, hard_end=None, token_limit=12000,
+                    tokens_spent=0, token_hold=0, cpu_limit=7200, cpu_spent=0, cpu_hold=0)
+        budgets = [root, dict(root, root='expired', hard_end=1), dict(root, root='closed', blocked=1),
+                   dict(root, root='hold', token_hold=1), dict(root, root='spent', cpu_spent=1),
+                   dict(root, root='stalled', no_gain=2)]
+        self.assertEqual(submit.unavailable_roots(dict(budgets=budgets)),
+                         {'expired', 'closed', 'hold', 'spent', 'stalled'})
+
     def test_only_the_dispatched_run_can_publish(self):
         receipt = json.dumps(dict(workflow_run_id=123, html_url='offline'))
         status = dict(head_sha='base', run_attempt=1, status='completed', conclusion='success')

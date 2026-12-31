@@ -122,6 +122,18 @@ def snapshot(base, claim=None, head=None):
                 and result['state'] == 'CERTIFIED' and result['job_state'] == 'ALL_GREEN',
                 'ADMISSION_MISMATCH')
         print(claim, 'ADMITTED', base, result['links']['run'], flush=True)
+    return state
+
+
+def unavailable_roots(state):
+    """A fresh ADMIT must still leave time and resources for one solution."""
+    from ops.planner import TTL, CPU, FOLLOW_TOKENS
+    latest = int(time.time()) + 2 * TTL
+    return {b['root'] for b in state['budgets']
+            if b['blocked'] or b['no_gain'] >= 2
+            or b['hard_end'] is not None and b['hard_end'] < latest
+            or b['token_limit'] - b['tokens_spent'] - b['token_hold'] < 8000 + FOLLOW_TOKENS
+            or b['cpu_limit'] - b['cpu_spent'] - b['cpu_hold'] < 2 * CPU}
 
 
 def publish(tmp, topic):
@@ -145,9 +157,16 @@ def publish(tmp, topic):
     assertclean({name: p.read_bytes() for name, p in candidate_files(folder, 'ADMIT').items()})
     command('git', 'commit', '-qm', f'Freeze {claim} from formation run {run}', cwd=tree)
     release = formation.rev(tree)
-    command('git', 'fetch', '--no-tags', tree, release)
+    # The release clone has a single fast-forward commit. Use the same local
+    # hooks there, leaving the operator's main intact on a rejected push.
+    hooks = command('git', 'rev-parse', '--path-format=absolute', '--git-path', 'hooks')
+    row = next(r for r in load(tree/'control/index.json')['claims'] if r['id'] == claim)
+    require(row['root'] not in unavailable_roots(snapshot(base)), 'ROOT_EXHAUSTED')
+    command('git', '-c', 'core.hooksPath=' + hooks, 'push', '--no-follow-tags',
+            SSH, 'refs/heads/main:refs/heads/main', cwd=tree)
+    command('git', 'fetch', '--no-tags', 'origin', 'main')
+    require(formation.rev(ROOT, 'origin/main') == release, 'MAIN_DRIFT')
     command('git', 'merge', '--ff-only', release)
-    command('git', 'push', '--no-follow-tags', 'origin', 'refs/heads/main:refs/heads/main')
     print('main', release, flush=True)
     branch = 'submit/admission-' + release
     head = push(branch, folder, release, phase='ADMIT')
@@ -164,10 +183,10 @@ def explore(direction='', source=None, rounds=1):
         command('git', 'fetch', '--no-tags', 'origin', 'main')
         base = formation.rev(ROOT)
         require(base == formation.rev(ROOT, 'origin/main'), 'MAIN_DRIFT')
-        snapshot(base)
+        unavailable = unavailable_roots(snapshot(base))
         with tempfile.TemporaryDirectory(prefix='wb-research-') as directory:
             tmp = Path(directory)
-            topic = formation.autodraft(tmp / 'draft', direction, source)
+            topic = formation.autodraft(tmp / 'draft', direction, source, unavailable)
             if not topic:
                 print('No new topic')
                 break

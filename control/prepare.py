@@ -103,7 +103,7 @@ def activate():
     """Install an owner-dispatched main, then settle only its requested ADMIT."""
     import time
     sha = os.environ['GITHUB_SHA']
-    inputs = load(os.environ['GITHUB_EVENT_PATH'])['inputs']
+    inputs = load(os.environ['GITHUB_EVENT_PATH']).get('inputs') or {}
     parent = git('rev-parse', 'HEAD^').decode().strip()
     files = [dict(path=path, mode=mode, oid=oid, digest=h((ROOT/path).read_bytes()))
              for path, (mode, oid) in read_tree(sha).items()]

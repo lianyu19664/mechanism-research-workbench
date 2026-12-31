@@ -559,7 +559,7 @@ def excess (cap rate : Nat) (xs : List Nat) : Nat :=
 
 '''
     elif ref == 'immediate-fill':
-        actual = 'min cap (rate * xs.sum)'
+        actual = 'xs.foldl (fun filled x => min cap (filled + rate * x)) 0'
         other = 'if cap ≤ rate * xs.sum then cap else 0'
         metric = 'ys.getLastD 0 = min cap (rate * xs.sum)'
     elif ref == 'call-spread':
@@ -630,37 +630,38 @@ def boundaries(ref, c, r):
     """Three samples that cross the rule's own cut, with no fitted constant."""
     if ref == 'maker-weight':
         c = max(4, c // 2 * 2)
-        return [[c, r, [c//2 + d, c//2 - d]] for d in (-1, 0, 1)]
+        return [[c, r, [c//2 + d, c//2]] for d in (-1, 0, 1)]
     if ref == 'call-spread':
         return [[c, r, [r, r+c+d]] for d in (-1, 0, 1)]
-    # Use an exactly representable threshold even when the observed ticks
-    # happen to straddle it. The source observation itself remains unchanged.
-    edge = max(2, c // r)
+    # Preserve the source parameters. For a fractional cut the last two
+    # observations are adjacent ticks on either side, not a fitted new cap.
+    edge = c // r
     if ref == 'immediate-fill':
-        return [[edge*r, r, [1, edge-1+d]] for d in (-1, 0, 1)]
-    return [[edge*r, r, [1, edge+d]] for d in (-1, 0, 1)]
+        return [[c, r, [0, n]] for n in range(max(0, edge-1), edge+2)]
+    return [[c, r, [int(r < c), n]] for n in range(max(0, edge-1), edge+2)]
 
 
-def market_claim(ref, ns, law):
+def market_claim(ref, ns, name):
     """Generate ordinary Lean Prop definitions. All proof bodies stay controller-owned."""
     bind, args = '(cap rate : Nat) (xs : List Nat)', 'cap rate xs'
     actual = '(trace cap rate xs false).getLastD 0'
-    metric = 'good cap rate xs (trace cap rate xs false)'
-    if not law:
-        metric = actual + ' = (trace cap rate xs true).getLastD 0'
+    other = '(trace cap rate xs true).getLastD 0'
+    metric = {'balance': 'good cap rate xs (trace cap rate xs false)',
+              'lower': actual + ' ≤ ' + other, 'upper': other + ' ≤ ' + actual,
+              'equivalence': actual + ' = ' + other}[name]
     parts = ''
-    if law:
-        if ref == 'fee-cap':
+    if name != 'equivalence':
+        if ref == 'fee-cap' and name == 'balance':
             terms = (f'{actual} + unused {args} = cap * xs.length',
                      f'{actual} + excess {args} = rate * xs.sum')
         else:
-            cut = {'immediate-fill': 'rate * xs.sum < cap',
+            cut = {'fee-cap': 'rate * xs.sum ≤ cap * xs.length',
+                   'immediate-fill': 'rate * xs.sum < cap',
                    'call-spread': 'xs.foldl max 0 ≤ rate + cap',
                    'maker-weight': 'xs.sum + xs.sum ≤ cap * xs.length'}[ref]
             terms = (f'({cut}) → {metric}', f'¬ ({cut}) → {metric}')
         for label, term in zip(('left', 'right'), terms):
             parts += f'def {label} : Prop := ∀ {bind}, legal {args} → {term}\n'
-    name = 'balance' if law else 'equivalence'
     return f"""namespace {ns}
 
 def admissible : Prop := ∃ {bind}, legal {args}
@@ -676,9 +677,10 @@ end {ns}
 
 def market_replay(world, cfg, hidden, commitment):
     ref, cases, ns = world['reference'], world['cases'], world['namespace']
-    law = cfg['goal'] == 'PROVE'
-    name = 'balance' if law else 'equivalence'
-    require(set(cfg) == {'target', 'goal'} and cfg['target'] == ns + '.' + name, 'MARKET_TARGET')
+    name = cfg['target'].split('.')[-1]
+    require(set(cfg) == {'target', 'goal'} and cfg['target'] == ns + '.' + name
+            and name in ('balance', 'lower', 'upper', 'equivalence')
+            and cfg['goal'] == ('REFUTE' if name == 'equivalence' else 'PROVE'), 'MARKET_TARGET')
     checks, observations = [], []
     for point in cases + hidden:
         c, r, xs = point
@@ -689,10 +691,16 @@ def market_replay(world, cfg, hidden, commitment):
         for alt, path in enumerate((a, b)):
             trace = f'{ns}.trace {args} {str(bool(alt)).lower()}'
             checks.append(f'example : {trace} = {path} := by decide')
-            if law:
+            if name == 'balance':
                 ok = market_metric(ref, point, path[-1])
                 checks.append(f'example : {"" if ok else "¬ "}{ns}.good {args} ({trace}) := '
                               f'by unfold {ns}.good; decide')
+            elif name in ('lower', 'upper'):
+                # Swapping the rules tests that the direction actually matters.
+                other = (b, a)[alt][-1]
+                op = '≤' if name == 'lower' else '≥'
+                ok = path[-1] <= other if name == 'lower' else path[-1] >= other
+                checks.append(f'example : {"" if ok else "¬ "}(({trace}).getLastD 0 {op} {other}) := by decide')
             else:
                 ok = path[-1] == b[-1]
                 checks.append(f'example : ({trace}).getLastD 0 {"=" if ok else "≠"} {b[-1]} := by decide')
@@ -701,7 +709,7 @@ def market_replay(world, cfg, hidden, commitment):
         observations.append(dict(case=point, original=a, alternative=b, first=first, holds=holds))
     public = observations[:len(cases)]
     grid = finite_probe([(0, o['case'], True, o['holds'][0]) for o in public], cfg['goal'])
-    if law and not all(o['holds'][0] for o in observations[len(cases):]):
+    if cfg['goal'] == 'PROVE' and not all(o['holds'][0] for o in observations[len(cases):]):
         grid['status'] = 'holdout-failed'
     coverage = sorted(h(o['case']) for o in public if o['holds'][0] != o['holds'][1])
     distinct = {o['original'][-1]: h(o['case']) for o in public}

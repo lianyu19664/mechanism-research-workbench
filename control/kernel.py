@@ -14,6 +14,7 @@ from submission import no_holes, proof_surface, validate_files
 def grammar(job):
     validate_files(job['parts'], job['meta']['phase'])
     goals = load(C/'obligations.json')[job['id']]
+    plan = compose(job['id'], goals)
     parts = [('Admission.lean', goals['admit'])]
     if job['meta']['phase'] != 'ADMIT':
         parts.append(('Proof.lean', goals['final']))
@@ -22,28 +23,35 @@ def grammar(job):
         source = job['parts'][filename]
         proof_surface(source)
         headers = [line for line in source.splitlines() if line.strip() and not line[0].isspace()]
+        if plan and filename == 'Proof.lean' and len(headers) == len(declarations) - 1:
+            # Only the assembled conclusion may be omitted. All other frozen
+            # signatures keep their order, including leaves after the target.
+            declarations = {k: v for k, v in declarations.items() if k != plan['summary']['target']}
         wanted = [f'theorem {name} : {ty} := by' for name, ty in declarations.items()]
         require(headers == wanted and len(re.findall(r'\btheorem\b', source)) == len(wanted),
                 'TARGET_HEADER_' + filename)
         code.append(source)
         targets.extend(declarations)
-    return '\n'.join(code), targets, goals
+    return '\n'.join(code), targets, goals, plan
 
 
 def project(job, env):
-    solution, targets, goals = grammar(job)
+    solution, targets, goals, plan = grammar(job)
     phase = job['meta']['phase']
-    if phase == 'REPLAY':
-        require('Task.refute' in targets, 'INVALID_REPLAY')
-        targets.append('Task.replay')
-        solution += '\ntheorem Task.replay : ' + goals['final']['Task.refute'] + ' := by\n  exact Task.refute\n'
-    plan = compose(job['id'], goals)
     if plan:
         targets.insert(0, 'Task.compose')
         solution = plan['before'] + solution
         if phase != 'ADMIT':
             targets.append('Task.assembled')
             solution += '\n' + plan['after']
+            target = plan['summary']['target']
+            if target not in targets:
+                targets.append(target)
+                solution += f"\ntheorem {target} : {goals['final'][target]} := by\n  exact Task.assembled\n"
+    if phase == 'REPLAY':
+        require('Task.refute' in targets, 'INVALID_REPLAY')
+        targets.append('Task.replay')
+        solution += '\ntheorem Task.replay : ' + goals['final']['Task.refute'] + ' := by\n  exact Task.refute\n'
     entry = 'JudgeImports' if env['packages'] else 'Frozen'
     header = (f'import {entry}\nset_option autoImplicit false\n'
               'set_option maxRecDepth 8192\nset_option maxHeartbeats 2400000\n')

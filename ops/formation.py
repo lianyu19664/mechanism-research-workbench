@@ -5,7 +5,6 @@ import os
 import re
 import subprocess
 import sys
-import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -299,9 +298,9 @@ def rev(repo, ref='HEAD'):
 # Source records contain facts, units and observations. The four implementations
 # and every proof direction are determined here, outside the draft.
 QUESTIONS = {
-    'fee-cap': ('合并封顶比逐笔计费多收的金额，是否恰等于未用额度与超限金额两者合计值中较小的一个？',
-                '逐笔实收加总未用额度，等于笔数乘每笔名义费上限。',
-                '逐笔实收加总超限金额，等于按权利金比例计算的总额。'),
+    'fee-cap': ('合并封顶比逐笔计费多收的金额，是否恰好等于未用额度总和与超限金额总和中的较小值？',
+                '逐笔实收总额加上未用额度总和，等于笔数乘每笔名义费上限。',
+                '逐笔实收总额加上超限金额总和，等于按权利金比例计算的总额。'),
     'immediate-fill': ('IOC 实际成交量是否总为订单量与可用深度的较小值？',
                        '深度不足时逐档累计部分成交。', '深度达到订单量后核对满额成交与剩余撤销。'),
     'call-spread': ('价差的封顶毛支付加上高执行价看涨支付，是否恒等于低执行价看涨支付？',
@@ -311,22 +310,30 @@ QUESTIONS = {
 }
 
 
-def pool(direction='', source=None, control=CONTROL):
+def root_id(title, anchors):
+    return 'ROOT-' + h([title, anchors])[:24]
+
+
+def pool(direction='', source=None, control=CONTROL, unavailable=()):
     """Find a measured break before assigning work. A spent frontier may be empty."""
     sources = load(source or ROOT / RESEARCH / 'markets.json')
     used = {a['id'] for a in load(control / 'index.json')['claims']}
+    frozen = {(ed['market'], ed['target']) for p in (control/'editions').glob('*.json')
+              if (ed := load(p)).get('market')}
     pending = []
     for item in sources if isinstance(sources, list) else [sources]:
         ref, code = item['reference'], item['id']
         require(ref in probes.MARKETS and re.fullmatch('[A-Z][A-Z0-9_]{1,25}', code), 'MARKET_SOURCE')
         matches = [k for k in [code, ref, *item['keywords']] if k.casefold() in direction.casefold()]
-        if direction and not matches:
+        if (direction and not matches) or root_id(item['title'], [code]) in unavailable:
             continue
         # A difference invisible on the first fill motivates a prefix study.
         # Compare normalized gaps, since money and quantities have different units.
-        same_start, change = 0, 0
-        for point in item['examples']:
+        same_start, change, signs = 0, 0, set()
+        world, _, _ = market_world(item)
+        for point in world['replay']['cases']:
             a, b = (probes.market_path(ref, point, alt) for alt in (False, True))
+            signs.update(x < y for x, y in zip(a, b) if x != y)
             if a[-1] != b[-1]:
                 same_start += a[1] == b[1]
                 change = max(change, abs(a[-1]-b[-1]) / max(a[-1], b[-1]))
@@ -336,12 +343,16 @@ def pool(direction='', source=None, control=CONTROL):
         if published:
             a = probes.market_path(ref, item['examples'][0], False)
             require([y-x for x, y in zip(a, a[1:])] == published, 'SOURCE_EXAMPLE_MISMATCH')
-        for name in ('balance', 'equivalence'):
+        hypotheses = ['balance', 'equivalence']
+        if len(signs) == 1:
+            hypotheses.append('lower' if True in signs else 'upper')
+        for name in hypotheses:
             key = code + '-' + name.upper()
-            if key not in used:
+            if key not in used and (ref, name) not in frozen:
                 pending.append(dict(claim=key, source=item, target=name, gap=change,
                                     common_first=same_start, matches=len(matches)))
     return sorted(pending, key=lambda v: (-v['matches'], v['target'] != 'balance',
+                                         v['target'] == 'equivalence',
                                          not v['source'].get('published_fees'),
                                          -v['common_first'], -v['gap'], v['claim']))
 
@@ -375,43 +386,54 @@ def market_plan(ed):
     if not ed.get('market') or ed['goal'] != 'PROVE':
         return None
     ns, ref = ed['domain']['name'], ed['market']
-    if ref == 'fee-cap':
+    labels = QUESTIONS[ref][1:]
+    if ref == 'fee-cap' and ed['target'] == 'balance':
         body = f"""  intro cap rate xs h
   have a := Task.left cap rate xs h
   have b := Task.right cap rate xs h
   unfold {ns}.good
   omega"""
     else:
+        if ed['target'] in ('lower', 'upper'):
+            cut = {'fee-cap': '总比例费不超过名义费总上限', 'immediate-fill': '深度不足',
+                   'call-spread': '全部到期价不超过上执行价', 'maker-weight': '均价不超过中点'}[ref]
+            labels = [f'在“{cut}”成立时验证不等式。', f'在“{cut}”不成立时验证不等式。']
         body = """  intro cap rate xs h
   have a := Task.left cap rate xs h
   have b := Task.right cap rate xs h
   exact Classical.byCases a b"""
     return dict(claim=ed['id'], target='Task.prove', body=body,
-                basis='在相同参数和成交序列上回接两条义务。',
+                basis=[ed['basis']],
                 branches=[dict(label=label, lemmas=['Task.'+k])
-                          for k, label in zip(('left', 'right'), QUESTIONS[ref][1:])])
+                          for k, label in zip(('left', 'right'), labels)])
 
 
 def market_candidate(topic, first):
     item, name = topic['source'], topic['target']
     ref, key = item['reference'], topic['claim']
     ns = first['world']['domain']['name']
-    law = name == 'balance'
+    law = name != 'equivalence'
     goal = 'PROVE' if law else 'REFUTE'
-    question = QUESTIONS[ref][0] if law else '两套规则在所有合法输入上是否产生相同终值？'
+    a, b = item['actions']
+    label, question = {
+        'balance': ('计量恒等式', QUESTIONS[ref][0]),
+        'lower': ('终值不增', f'对所有合法输入，{a}的终值是否始终不超过{b}的终值？'),
+        'upper': ('终值不减', f'对所有合法输入，{a}的终值是否始终不低于{b}的终值？'),
+        'equivalence': ('等价性反例', '两套规则在所有合法输入上是否产生相同终值？')
+    }[name]
     card = dict(id=key, world_digest=h(first), path='COVERAGE', edge=dict(kind='ROOT', parent=None),
                 probes=dict(target=ns+'.'+name, goal=goal))
-    ed = dict(id=key, title=item['title'] + (' · 计量恒等式' if law else ' · 等价性反例'),
+    ed = dict(id=key, title=item['title'] + ' · ' + label,
               target=name, question=question, keywords=item['keywords'], headline=item['title'],
               summary=question, next='引入异质成交规模，重新检查计量条件。' if law else '定位最早出现差异的输入。')
-    final = {'Task.prove': ns+'.balance', 'Task.left': ns+'.left', 'Task.right': ns+'.right'} if law else {
+    final = {'Task.prove': ns+'.'+name, 'Task.left': ns+'.left', 'Task.right': ns+'.right'} if law else {
         'Task.refute': '¬ '+ns+'.equivalence'}
     ob = dict(admit={'Task.admit': ns+'.admissible'}, final=final)
-    return dict(card=card, edition=ed, obligations=ob), probes.market_claim(ref, ns, law)
+    return dict(card=card, edition=ed, obligations=ob), probes.market_claim(ref, ns, name)
 
 
-def autodraft(work, direction='', source=None):
-    topics = pool(direction, source)
+def autodraft(work, direction='', source=None, unavailable=()):
+    topics = pool(direction, source, unavailable=unavailable)
     if not topics:
         return None
     topic = topics[0]
@@ -554,7 +576,7 @@ def prepare_candidate(first, model, data, addition, existing):
     card, declaration, ob = data['card'], data['edition'], data['obligations']
     key, cfg = card['id'], card['probes']
     require(key not in existing and cfg['goal'] in ('PROVE', 'REFUTE'), 'CANDIDATE_ID')
-    root = 'ROOT-' + h([world['object'], domain['anchors']])[:24]
+    root = root_id(world['object'], domain['anchors'])
     ed = dict(declaration, family=key.split('-')[0], model=key, root=root,
               kind='POLICY' if cfg.get('strategies', 1) > 1 else 'FORALL',
               domain=domain, assumption_links=world['assumption_links'], priority=1, goal=cfg['goal'])
@@ -566,12 +588,13 @@ def prepare_candidate(first, model, data, addition, existing):
     final = {'Task.prove': target(ed)} if ed['goal'] == 'PROVE' else {'Task.refute': '¬ ' + target(ed)}
     if ref in probes.MARKETS:
         law = ed['goal'] == 'PROVE'
-        require(addition == probes.market_claim(ref, domain['name'], law)
-                and ed['target'] == ('balance' if law else 'equivalence'), 'MARKET_FORMULA')
+        require(ed['target'] in (('balance', 'lower', 'upper') if law else ('equivalence',))
+                and addition == probes.market_claim(ref, domain['name'], ed['target']), 'MARKET_FORMULA')
         if law:
             final.update({'Task.left': ns+'left', 'Task.right': ns+'right'})
-        ed.update(market=ref, anchor_kind='RULE', run=os.getenv('GITHUB_RUN_ID'))
-    ed['deadline'] = stamp(int(time.time()) + 15 * 86400)
+        source = world['sources'][0]
+        ed.update(market=ref, anchor_kind='RULE', run=os.getenv('GITHUB_RUN_ID'),
+                  basis=dict(title=source['version'], url=source['url'], usage=source['locator']))
     require(target(ed) == cfg['target'] and cfg['target'] not in (ns + 'failure', ns + 'admissible')
             and set(ob) == {'admit', 'final'} and ob['admit'].get('Task.admit') == ns + 'admissible'
             and ob['final'] == final, 'FORMATION_TARGET')
@@ -623,7 +646,8 @@ def assess(first, prepared, attack, protected):
     row.update(evidence_digest=h(evidence), gap=h(gap), contributions=contributions,
                coverage=sorted(gain), risks=sorted(risks),
                premises=sorted(h(b['refs']) for b in decl['binders'] if b['kind'] == 'premise'),
-               semantic=h([first['model_digest'], ed['goal'], {k:v for k,v in cfg.items() if k != 'target'}]))
+               semantic=h([first['model_digest'], ed.get('market') and ed['target'], ed['goal'],
+                           {k:v for k,v in cfg.items() if k != 'target'}]))
     if card['path'] == 'EXPLORE':
         # Deliberately no work_queue, root allocation or fallback into the formal track.
         return dict(row, status='EXPLORE')
@@ -640,9 +664,11 @@ def screen(repo, draft, *, protected=False):
     if not candidates:
         probes._holdout(first['world']['replay'], protected, scope=h(first))
     prepared, rows = {}, []
+    deadline = stamp(int(git(repo, 'show', '-s', '--format=%ct', draft)) + 15 * 86400)
     for data, addition in candidates:
         key = data['card']['id']
         prepared[key] = prepare_candidate(first, model, data, addition, existing)
+        prepared[key][0]['deadline'] = deadline
         row = assess(first, prepared[key], attack, protected)
         rows.append(row)
     selected = rank(rows)
