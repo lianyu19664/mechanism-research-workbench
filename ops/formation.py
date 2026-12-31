@@ -243,7 +243,8 @@ def freeze_world(model, baseline, control=CONTROL):
                                 'quantifiers', 'observations', 'legal_actions', 'risk', 'endpoint',
                                 'scope_conditions', 'external'}
             and domain['name'] == cfg['namespace']
-            and world['baseline'] == (domain['legal_actions'][1] if cfg['reference'] in probes.MARKETS
+            and world['baseline'] == (domain['legal_actions'][1]
+                                      if cfg['reference'] in (*probes.MARKETS, probes.INVERSE)
                                       else 'no-admission')
             and set(cfg) == {'cases', 'reference', 'namespace'}
             and len(domain['endpoint']) == 6 and len(set(domain['legal_actions'])) == 2
@@ -268,6 +269,10 @@ def freeze_world(model, baseline, control=CONTROL):
         require(code == probes.market_model(cfg['reference'], domain['name'])
                 and all(p in cfg['cases'] for p in probes.boundaries(cfg['reference'], *cfg['cases'][0][:2])),
                 'MARKET_WORLD')
+    if cfg['reference'] == probes.INVERSE:
+        require(domain['name'] == probes.INVERSE_NS and code == probes.INVERSE_MODEL
+                and cfg['cases'] and all(p in cfg['cases'] for p in probes.inverse_bounds(cfg['cases'][0])),
+                'INVERSE_WORLD')
     names = probes.validate_source(code, env)
     ns = domain['name'] + '.'
     require({ns + n for n in ('step', 'trace', 'legal', 'good')} <= names.keys()
@@ -466,10 +471,14 @@ def admission(claim, folder, control=CONTROL):
     ns = ed['domain']['name']
     row = next(c for c in load(control/'index.json')['claims'] if c['id'] == claim)
     batch = load(control.parent/RESEARCH/'rounds'/f"{row['formation']['record']['round']}.json")
-    c, r, xs = batch['freeze']['world']['replay']['cases'][0]
+    replay = batch['freeze']['world']['replay']
+    c, r, xs = replay['cases'][0]
+    values = (probes.inverse_values(replay['cases'][0])[:-1] if replay['reference'] == probes.INVERSE
+              else [c, r, xs])
+    witnesses = ', '.join(map(str, values))
     (folder/'Model.lean').write_bytes((control/'models'/(ed['model']+'.lean')).read_bytes())
     (folder/'Admission.lean').write_text(f"""theorem Task.admit : {ns}.admissible := by
-  exact ⟨{c}, {r}, {xs}, by unfold {ns}.legal; decide⟩
+  exact ⟨{witnesses}, by unfold {ns}.legal; decide⟩
 """)
 
 
@@ -586,6 +595,10 @@ def prepare_candidate(first, model, data, addition, existing):
     ns = domain['name'] + '.'
     ref = world['replay']['reference']
     final = {'Task.prove': target(ed)} if ed['goal'] == 'PROVE' else {'Task.refute': '¬ ' + target(ed)}
+    if ref == probes.INVERSE:
+        require(cfg == dict(target=probes.INVERSE_NS+'.sharp', goal='PROVE')
+                and addition == probes.INVERSE_CLAIM, 'INVERSE_FORMULA')
+        ed.update(anchor_kind='RULE')
     if ref in probes.MARKETS:
         law = ed['goal'] == 'PROVE'
         require(ed['target'] in (('balance', 'lower', 'upper') if law else ('equivalence',))

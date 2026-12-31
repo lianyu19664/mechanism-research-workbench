@@ -721,6 +721,155 @@ def market_replay(world, cfg, hidden, commitment):
     return grid, '\n'.join(checks) + '\n'
 
 
+# DIRECT: same-price inverse futures versus long-call / short-put settlement.
+# One point is [n,m,[g,c,t,r,a,d,v,w,x,b]]. Signed x and b are deliberate.
+INVERSE = 'inverse-expiry-v1'
+INVERSE_NS = 'InverseExpiry'
+INVERSE_MODEL = """import Init
+namespace InverseExpiry
+
+def legal (n m g c t r a d v w x : Int) : Prop :=
+  0 < n ∧ 0 < m ∧ 0 < g ∧ 0 < c ∧ 0 < t ∧ 0 < r ∧ 0 ≤ a ∧ 0 ≤ d ∧
+  0 < w ∧ w < v ∧ -w ≤ x ∧ x ≤ w
+
+def exercise (c t r v intrinsic : Int) : Int :=
+  min (c * v) (min (t * v) (r * intrinsic))
+
+def gross (n m g x : Int) (future : Bool) : Int :=
+  if future then m * g * x else n * g * (max x 0 - max (-x) 0)
+
+def step (n m g c t r a d v x : Int) (future : Bool) : Int :=
+  gross n m g x future -
+    (if future then m * (a * v + d * (v - x))
+     else n * (exercise c t r v (max x 0) + exercise c t r v (max (-x) 0)))
+
+def trace (n m g c t r a d v x : Int) (future : Bool) : List Int :=
+  [0, gross n m g x future, step n m g c t r a d v x future]
+
+def magnitude (z : Int) : Int := max z (-z)
+
+def twice (z : Int) : Int := z + z
+
+def loss (n m g c t r a d v x b : Int) (future : Bool) : Int :=
+  magnitude (twice ((trace n m g c t r a d v x future).getLastD 0 -
+    (trace n m g c t r a d v x true).getLastD 0) - b)
+
+def good (n m g c t r a d v w x b : Int) (future : Bool) (budget : Int) : Prop :=
+  loss n m g c t r a d v x b future ≤ budget ∧
+  budget ≤ max (loss n m g c t r a d v 0 b future)
+    (max (loss n m g c t r a d v (-w) b future) (loss n m g c t r a d v w b future))
+
+def swing (n m g d w : Int) : Int := magnitude (n * g - m * (g + d)) * w
+
+def wing (n c t r v w : Int) : Int := n * min (min c t * v) (r * w)
+
+end InverseExpiry
+"""
+
+# An offset is denominated in half-units, so the midpoint need not be rounded.
+_INVERSE_BUDGET = """swing n m g d w + max (swing n m g d w) (wing n c t r v w) +
+       magnitude (b - (twice (m * (a + d) * v) - wing n c t r v w -
+         min (swing n m g d w) (wing n c t r v w)))"""
+
+INVERSE_CLAIM = f"""namespace InverseExpiry
+
+def admissible : Prop :=
+  ∃ n m g c t r a d v w x : Int, legal n m g c t r a d v w x
+
+def sharp : Prop :=
+  ∀ n m g c t r a d v w x b : Int, legal n m g c t r a d v w x →
+    good n m g c t r a d v w x b false
+      ({_INVERSE_BUDGET})
+
+def failure : Prop := ¬ sharp
+
+end InverseExpiry
+"""
+
+
+def inverse_values(case):
+    require(isinstance(case, list) and len(case) == 3 and isinstance(case[2], list)
+            and len(case[2]) == 10, 'PROBE_CASE')
+    values = [case[0], case[1], *case[2]]
+    n, m, g, c, t, r, a, d, v, w, x, b = values
+    require(all(type(i) is int for i in values) and abs(b) < 2**52 and
+            0 < g <= 100000 and max(map(abs, [n, m, c, t, r, a, d, v, w, x])) <= 4096,
+            'PROBE_CASE')
+    require(min(n, m, c, t, r) > 0 and min(a, d) >= 0 and 0 < w < v and abs(x) <= w,
+            'PROBE_LEGAL')
+    return values
+
+
+def inverse_bounds(case):
+    """Bracket both exercise kinks on the first grid, including the ATM transition."""
+    n, m, g, c, t, r, a, d, v, w, _, b = inverse_values(case)
+    cut, rem = divmod(min(c, t) * v, r)
+    require(not rem and 0 < cut < w, 'INVERSE_BOUNDARY')
+    xs = {0, 1, cut-1, cut, cut+1, w}
+    return [[n, m, [g, c, t, r, a, d, v, w, x, b]] for x in sorted(xs | {-z for z in xs})]
+
+
+def inverse_path(values, future, x):
+    n, m, g, c, t, r, a, d, v, _, _, _ = values
+    if future:
+        gross = m*g*v - m*g*(v-x)
+        charge = m*a*v + m*d*(v-x)
+    else:
+        gross = charge = 0
+        for intrinsic, side in ((x, 1), (-x, -1)):
+            if intrinsic > 0:
+                gross += side*n*g*intrinsic
+                charge += min(c*n*v, t*n*v, r*n*intrinsic)
+    return [0, gross, gross-charge]
+
+
+def inverse_replay(world, cfg, hidden, commitment):
+    ns, cases = world['namespace'], world['cases']
+    require(ns == INVERSE_NS and cfg == dict(target=ns+'.sharp', goal='PROVE'), 'INVERSE_TARGET')
+    checks, rows = [], []
+    formula = ' '.join(_INVERSE_BUDGET.split())
+    for case in cases + hidden:
+        values = inverse_values(case)
+        n, m, g, c, t, r, a, d, v, w, x, b = values
+        args = ' '.join(f'({i})' for i in values[:-1])
+        checks.append(f'example : {ns}.legal {args} := by unfold {ns}.legal; decide')
+        # Independent exact optimum on this finite grid. Check the closed form
+        # in Lean, separately from the two endpoint inequalities and all traces.
+        spread = [inverse_path(values, False, z)[-1] - inverse_path(values, True, z)[-1]
+                  for z in range(-w, w+1)]
+        budget = max(abs(2*y-b) for y in spread)
+        checks.append(f'open {ns} in\nexample : (fun (n m g c t r a d v w x b : Int) => '
+                      f'{formula}) {args} ({b}) = {budget} := by decide')
+        paths, holds = [], []
+        for future in (False, True):
+            flag = str(future).lower()
+            paths.append(inverse_path(values, future, x))
+            for z in sorted({x, 0, -w, w}):
+                inputs = ' '.join(f'({i})' for i in [*values[:9], z])
+                path = inverse_path(values, future, z)
+                checks.append(f'example : {ns}.trace {inputs} {flag} = {path} := by decide')
+            errors = [abs(2*(0 if future else y)-b) for y in spread]
+            ok = errors[w+x] <= budget <= max(errors[0], errors[w], errors[-1])
+            checks.append(f'example : {"" if ok else "¬ "}{ns}.good {args} ({b}) {flag} {budget} := '
+                          f'by unfold {ns}.good; decide')
+            holds.append(ok)
+        first = next((i for i, pair in enumerate(zip(*paths)) if pair[0] != pair[1]), None)
+        rows.append(dict(case=case, original=paths[0], alternative=paths[1], first=first, holds=holds))
+    public = rows[:len(cases)]
+    grid = finite_probe([(0, row['case'], True, row['holds'][0]) for row in public])
+    if not all(row['holds'][0] for row in rows[len(cases):]):
+        grid['status'] = 'holdout-failed'
+    coverage = sorted(h(row['case']) for row in public if row['first'] is not None
+                      and row['holds'][0] != row['holds'][1])
+    distinct = {row['original'][-1]: h(row['case']) for row in public}
+    if not coverage or len(distinct) < 2:
+        grid['status'] = 'degenerate'
+    grid.update(coverage=coverage, intervention=public, witnesses=list(distinct.values())[:2],
+                holdout=commitment, strategy_count=1, risks=[], ablation=None,
+                perturbations=dict(author=[], boundary=inverse_bounds(cases[0])))
+    return grid, '\n'.join(dict.fromkeys(checks)) + '\n'
+
+
 def _case(point):
     require(isinstance(point, list) and len(point) == 3 and isinstance(point[2], list)
             and len(point[2]) <= 12 and all(type(n) is int and 0 <= n <= 4096
@@ -730,6 +879,9 @@ def _case(point):
 
 def reference(world, point, alternative=False):
     """Replay an independent numeric reference chosen on the trusted baseline."""
+    if world['reference'] == INVERSE:
+        values = inverse_values(point)
+        return inverse_path(values, alternative, values[-2])
     if world['reference'] in MARKETS:
         return market_path(world['reference'], point, alternative)
     require(world['reference'] in ('queue-v1', 'queue-refusal-v1') and type(alternative) is bool,
@@ -746,7 +898,7 @@ def reference(world, point, alternative=False):
 def gap_point(cfg, case, actions):
     """A gap is an observable difference, never a proof about all inputs."""
     original, other = reference(cfg, case), reference(cfg, case, True)
-    if cfg['reference'] in MARKETS:
+    if cfg['reference'] in MARKETS or cfg['reference'] == INVERSE:
         return dict(point=h(case), baseline=other[-1], outcome=original[-1], actions=actions,
                     original=original, alternative=other)
     cap, seed, arrivals = case
@@ -795,7 +947,14 @@ def _holdout(world, protected, scope=''):
             arrivals = [1 + x % cap for x in b[3:5 + b[2] % 7]]
             if world['reference'] == 'call-spread':
                 arrivals = [x + seed * 2 for x in arrivals]
-        case = [cap, seed, arrivals]
+        if world['reference'] == INVERSE:
+            n, v = 1 + b[0], 2 + b[1]
+            m, w = (n if b[2] % 2 else 1 + b[3]), 1 + b[4] % (v - 1)
+            x = int.from_bytes(b[5:7], 'big') % (2*w+1) - w
+            bias = int.from_bytes(b[7:10], 'big', signed=True)
+            case = [n, m, [1 + b[10], 1 + b[11], 1 + b[12], 1 + b[13], b[14], b[15], v, w, x, bias]]
+        else:
+            case = [cap, seed, arrivals]
         if case not in cases and case not in world['cases']:
             cases.append(case)
         if len(cases) == 8:
@@ -825,6 +984,8 @@ def replay(world, config, *, protected=False, scope=''):
             type(margin) is int and 1 <= margin <= 1024), 'PROBE_PARAMETER')
     goal, target = config['goal'], config['target']
     hidden, commitment = _holdout(world, protected, scope)
+    if world['reference'] == INVERSE:
+        return inverse_replay(world, config, hidden, commitment)
     if world['reference'] in MARKETS:
         return market_replay(world, config, hidden, commitment)
     bind = '(cap seed : Nat) (xs : List Nat)'
