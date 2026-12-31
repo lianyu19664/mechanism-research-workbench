@@ -410,6 +410,10 @@ def _lean(model, declarations, draft, env):
             loc = re.search(r'error: (?:WBController|Solution|Frozen)\.lean:\d+:\d+', output)
             if process.returncode or re.search(r'declaration uses .?sorry\b', output):
                 message = f'PROBE_BUILD {" ".join(cmd)} {process.returncode} {loc[0] if loc else ""}'
+                if loc:
+                    section = re.split(r'(?m)^(?:error|warning|info|trace): ', output[loc.end():], maxsplit=1)[0]
+                    if '(deterministic) timeout' in section or 'maximum number of heartbeats' in section:
+                        message += ' HEARTBEATS'
                 if (os.environ.get('WB_TEST_LEAN_DIAGNOSTICS') == '1' and
                         not os.environ.get('WB_HOLDOUT_SALT') and loc):
                     # Explicitly enabled only for the fixed, public test fixtures.
@@ -732,21 +736,22 @@ def legal (n m g c t r a d v w x : Int) : Prop :=
   0 < n ∧ 0 < m ∧ 0 < g ∧ 0 < c ∧ 0 < t ∧ 0 < r ∧ 0 ≤ a ∧ 0 ≤ d ∧
   0 < w ∧ w < v ∧ -w ≤ x ∧ x ≤ w
 
-def exercise (c t r v intrinsic : Int) : Int :=
-  min (c * v) (min (t * v) (r * intrinsic))
+def magnitude (z : Int) : Int := Int.ofNat z.natAbs
+
+-- Equal strike, expiry and settlement price. At most one leg exercises.
+def exercise (c t r v x : Int) : Int :=
+  min (min c t * v) (r * magnitude x)
 
 def gross (n m g x : Int) (future : Bool) : Int :=
-  if future then m * g * x else n * g * (max x 0 - max (-x) 0)
+  (if future then m else n) * g * x
 
 def step (n m g c t r a d v x : Int) (future : Bool) : Int :=
   gross n m g x future -
     (if future then m * (a * v + d * (v - x))
-     else n * (exercise c t r v (max x 0) + exercise c t r v (max (-x) 0)))
+     else n * exercise c t r v x)
 
 def trace (n m g c t r a d v x : Int) (future : Bool) : List Int :=
   [0, gross n m g x future, step n m g c t r a d v x future]
-
-def magnitude (z : Int) : Int := max z (-z)
 
 def twice (z : Int) : Int := z + z
 
@@ -756,8 +761,9 @@ def loss (n m g c t r a d v x b : Int) (future : Bool) : Int :=
 
 def good (n m g c t r a d v w x b : Int) (future : Bool) (budget : Int) : Prop :=
   loss n m g c t r a d v x b future ≤ budget ∧
-  budget ≤ max (loss n m g c t r a d v 0 b future)
-    (max (loss n m g c t r a d v (-w) b future) (loss n m g c t r a d v w b future))
+  (budget ≤ loss n m g c t r a d v 0 b future ∨
+   budget ≤ loss n m g c t r a d v (-w) b future ∨
+   budget ≤ loss n m g c t r a d v w b future)
 
 def swing (n m g d w : Int) : Int := magnitude (n * g - m * (g + d)) * w
 
