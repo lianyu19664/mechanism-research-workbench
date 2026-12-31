@@ -1,10 +1,1 @@
-[
-  {
-    "claim": "OKX-BALANCE",
-    "spec_digest": "0522cafc264db81fddc44cc4fb4d51cc83eacaaed03b305f9f598dc9968320f8",
-    "grade": "KEEP",
-    "group": "ROOT-34bb66d354001916dedf7ef4",
-    "question": "合并封顶比逐笔计费多收的金额，是否恰好等于未用额度总和与超限金额总和中的较小值？",
-    "reason": "受保护的机器形成证据已通过核验（COVERAGE）。"
-  }
-]
+[]
