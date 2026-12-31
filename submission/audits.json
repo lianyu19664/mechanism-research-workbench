@@ -1,0 +1,187 @@
+{
+  "claim": "OKX-INVERSE-OFFSET",
+  "target": "InverseExpiry.sharp",
+  "model_sha256": "d12f6509a608d8433eb0ac0ab729a8ee3909f8352fb9e16cd184db1b10f3274c",
+  "first_formulation": {
+    "verdict": "PASS",
+    "mode": "离线只读盲审，独立 Python 反例搜索，未调用 Lean",
+    "model_and_target": {
+      "World.lean": "f5538404f3771b69da3b74749fe67222611e9aa173566b0e98f1b2a65c9c3c76",
+      "OKX-INVERSE-OFFSET.lean": "ab0d33a4a49d81c74f3575d6304f1cf2b30273602938e1d526aa4af49bff2fef"
+    },
+    "sources": {
+      "OKX_FEE": "ac5ac0a8f9b00ddab5622444d93be65a3e03ae02c5a6a359078e707566a4660d",
+      "OKX_DELIVER": "f7044e5d52159055024a5f0ef7a77208518ae1d80812b78e32e9dc3d2e3797bb",
+      "OKX_EXERCISE": "98cefb12e41a62e0c322461a33b4ef775f23ae56255883372d410ea3ac289f90",
+      "OKX_CONTRACT": "bcfcb00f119f5b81ce18372b9ba878663de6a7ebbfc31ff2700e567f2364046d",
+      "OKX_FUTURE": "2e298398130b4dd98fcf9b33bb82edfcd7d74464065b8bb1b6fbce687d97c549",
+      "OKX_DAILY": "e839440915205c39c7fe4d85fbc3e401b18ffd8de7a208190312ff92271f6883",
+      "OKX_OPTIONS": "85cab2979153ae323be2ebf4601a57aabe6fe581bd5c8c619571dee1d19c28eb"
+    },
+    "checks": [
+      "逐字核对七篇原文与整页字节区间、SHA-256 和版本。",
+      "用有理数从 BTC 与 USD 合约面值重算 24 个公开点的两边轨迹。",
+      "穷举带内所有格点，独立检验三点极值、闭式误差和补偿偏移。",
+      "移除行权费用后，首个公开点的半单位最小半径从 7020000 降至 40000。"
+    ],
+    "search": {
+      "small": "n,m=1..3, g in {1,2,5}, c,t in {1,2}, r in {1,2,3,7}, a=0..1, d=0..2, v=2..9, w=1..v-1",
+      "large": 640,
+      "seed": 437,
+      "offsets": "0, ±1, optimal, optimal ± 1",
+      "books": 93952,
+      "observations": 7298041,
+      "Q_eq_H": 8114,
+      "nonintegral_kink_in_band": 30863,
+      "counterexamples": 0
+    },
+    "adversary_inputs": {
+      "batch": "edad6a687ce752b147b294f3aefea103813c6717",
+      "cases": [
+        [
+          1000,
+          1000,
+          [
+            10000,
+            2,
+            3,
+            700,
+            0,
+            1,
+            3501,
+            11,
+            -10,
+            -11001
+          ]
+        ],
+        [
+          1000,
+          1070,
+          [
+            10000,
+            2,
+            3,
+            700,
+            1,
+            0,
+            3500,
+            10,
+            -10,
+            -6510000
+          ]
+        ]
+      ]
+    },
+    "scope": [
+      "同一周五到期、相同实际结算价，持有至到期，按舍入前整数格计算。",
+      "折币基数为条件口径，未假定窗口无条件相同。",
+      "正半径与唯一性为闭式的代数推论。固定补偿不能消除误差并不意味着存在可执行套利。",
+      "仅凭替换为期货自身的对照不能归因，须结合独立移除费用的比较。"
+    ],
+    "formation_run": 53019638217,
+    "formation_result": "Recompute failed at Solution.lean:337:57. Publish skipped. No ADMIT.",
+    "source_draft": "2576e10ce44c8ea43d89219ee85dddf058914c9e",
+    "world_digest": "7dd736244694087b70b16f6c8dc8b51457a1c4ae06dce922108026a0be7ea93c",
+    "model_sha256": "aec3047c805f8dd3fcf090aad62f282189b3738c85a6d8fc24e8d131ae79419e"
+  },
+  "gate1": {
+    "verdict": "PASS",
+    "mode": "修订后由另一位红队离线只读复审，独立 Python 搜索反例。",
+    "world_digest": "e7a4302d0dac3d4b8d64d25c4522483fd0f8b8127b04420c3be39869c4b3ddfb",
+    "source_draft": "a0400960c309fbca3364e12248023f6c742cbac4",
+    "adversary_inputs": {
+      "batch": "5e8a87265786985d9398858097ed93816a8f4f50",
+      "cases": [
+        [
+          730,
+          725,
+          [
+            10000,
+            2,
+            3,
+            700,
+            0,
+            1,
+            405,
+            12,
+            2,
+            -595350
+          ]
+        ],
+        [
+          1000,
+          1000,
+          [
+            10000,
+            2,
+            3,
+            700,
+            1,
+            0,
+            4096,
+            4095,
+            -11,
+            1
+          ]
+        ]
+      ]
+    },
+    "sources": {
+      "OKX_FEE": "ac5ac0a8f9b00ddab5622444d93be65a3e03ae02c5a6a359078e707566a4660d",
+      "OKX_DELIVER": "f7044e5d52159055024a5f0ef7a77208518ae1d80812b78e32e9dc3d2e3797bb",
+      "OKX_EXERCISE": "98cefb12e41a62e0c322461a33b4ef775f23ae56255883372d410ea3ac289f90",
+      "OKX_CONTRACT": "bcfcb00f119f5b81ce18372b9ba878663de6a7ebbfc31ff2700e567f2364046d",
+      "OKX_FUTURE": "2e298398130b4dd98fcf9b33bb82edfcd7d74464065b8bb1b6fbce687d97c549",
+      "OKX_DAILY": "e839440915205c39c7fe4d85fbc3e401b18ffd8de7a208190312ff92271f6883",
+      "OKX_OPTIONS": "85cab2979153ae323be2ebf4601a57aabe6fe581bd5c8c619571dee1d19c28eb"
+    },
+    "world_lean_sha256": "f7c96b8203a79997f1df319cf57bfc70cd3bfcc458e859ebecd9b4db64de6b02",
+    "claim_lean_sha256": "ab0d33a4a49d81c74f3575d6304f1cf2b30273602938e1d526aa4af49bff2fef",
+    "checks": [
+      "复核七份原文、切片、版本和双层散列。核对两腿方向、单位、实际结算价条件、费用基数假设及时间顺序。",
+      "独立按有理数 BTC 逐腿核对公开点及两个新点的 9096 个格点。",
+      "平值、左端、右端均有不可省略的见证。两组新样本的给定位置误差为 197100 和 7208001，全带最坏误差为 1182600 和 8192001，均按半单位计。"
+    ],
+    "search": {
+      "grid": "n,m,g,c,t in 1..3, r in 1..5, a,d in 0..2, v in 2..8, w in 1..v-1, x in -w..w",
+      "books": 306180,
+      "errors_checked": 20916917,
+      "Q_eq_H": 25881,
+      "zero_slope": 49140,
+      "wing_at_cap": 16767,
+      "large": 5000,
+      "seed": 12589,
+      "counterexamples": 0
+    },
+    "scope": [
+      "同一周五到期、相同实际结算价，持有至到期，按舍入前整数格计算。",
+      "折币基数为条件口径，未假定窗口无条件相同。",
+      "正半径与唯一性为闭式的代数推论。固定补偿不能消除误差并不意味着存在可执行套利。",
+      "仅凭替换为期货自身的对照不能归因，须结合独立移除费用的比较。"
+    ],
+    "formation_run": 53020757884,
+    "result": "本轮只选中该题。26 个公开及敌对点、8 个保留样本。4 项短搜均未解，心跳上限 40000。",
+    "reproduce": "python3 -B ops/research/inverse_expiry_probe.py",
+    "reproduced": {
+      "books": 25272,
+      "price_offset_pairs": 1766164,
+      "miss_atm_if_only_wings": 6328
+    }
+  },
+  "gate2": {
+    "verdict": "PASS",
+    "mode": "离线只读独立完整性审查。实际编译和传递公理由 GitHub Actions 的单个 BUILD 报告。",
+    "attempt": 1,
+    "baseline": "6dee85fd9820d89c3a9d913a53b31d4b22104036",
+    "proof_sha256": "c13c883002450ff81c11e1c605b2650ce06f0787ba99a9040c05bd13db775195",
+    "admission_sha256": "07c100088fa4fd76859111718862b5e8b5f00144c2e13d9817c99bf8bcf0ddf3",
+    "obligations_sha256": "f82c7486f30ea11367b787b5363a76338d2e1f9dfd6eb45c2b2334e35ab14e7b",
+    "admission_run": 53021110706,
+    "checks": [
+      "七份原文散列与 world.json 一致。模型、准入与既有提交逐字节相同，义务头、量词与 DIRECT 路线未变。",
+      "逐行检查 mag、prod、band、worst、linear、price 及收束步骤，proof_surface 通过。未发现占位、异常公理、元编程或未证前提。",
+      "离线独立穷举 20736 组合法参数、124416 个格点、123830 组补偿比较，另查 band 的 60060 个和 worst 的 133182 个实例，均无反例。",
+      "严格正性由 wing 正性推出，未单列为额外证明义务。"
+    ]
+  }
+}
