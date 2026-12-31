@@ -3,13 +3,21 @@ on:
   workflow_dispatch:
     inputs:
       claim:
-        description: New claim for ADMIT, empty for installation only
+        description: Frozen claim, empty for installation only
         type: string
       branch:
         description: Submission branch
         type: string
       head:
         description: Submission SHA
+        type: string
+      phase:
+        description: ADMIT installs the baseline. Solves require a current admission.
+        type: choice
+        options: [ADMIT, PROVE, REFUTE]
+        default: ADMIT
+      token_ceiling:
+        description: Planned token ceiling for PROVE or REFUTE (2000 to 40000)
         type: string
 permissions: {}
 jobs:
@@ -26,5 +34,5 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Install the bound tree and await the ADMIT receipt
+      - name: Verify the baseline and await the requested BUILD receipt
         run: python3 -B control/wb activate

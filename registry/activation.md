@@ -1,6 +1,8 @@
 # 目录发布与任务推进
 
-使用 [activate.yml](../.github/workflows/activate.yml) 从仓库所有者派发的 `main` 取得 `id-token: write`。Worker 对 `/api/activate` 验证签名、受众、工作流、环境、提交、所有者和首次运行身份。无参数时只安装当前主干。带 `claim`、`branch` 和 `head` 时还会派发对应的 ADMIT，等待 BUILD 回执。安装与 OIDC 使用记录在同一 D1 批次落账。工作流不需要 Cloudflare Token 或 Worker 控制密钥。
+使用 [activate.yml](../.github/workflows/activate.yml) 从仓库所有者派发的 `main` 取得 `id-token: write`。Worker 对 `/api/activate` 验证签名、受众、工作流、环境、提交、所有者和首次运行身份。无参数时只安装当前主干。默认阶段 ADMIT 带 `claim`、`branch` 和 `head` 时还会派发准入并等待 BUILD 回执。安装与 OIDC 使用记录在同一 D1 批次落账。工作流不需要 Cloudflare Token 或 Worker 控制密钥。
+
+求解时先用 `ops.submit.push` 从已准入的当前基线建立独立提交分支，按下文的规划器复核额度。对该基线调用 `ops.submit.workflow('activate', base, claim=claim, branch=branch, head=head, phase=goal, token_ceiling=str(cost))`。此时跳过安装，`goal` 只能取已冻结的 PROVE 或 REFUTE。Worker 在原有的 NORMAL 预留事务中核对准入结果和队列，并绑定 OIDC 运行号与唯一任务。只有该次激活能通过此入口同步该求解。核销仍要求独立的 verify 单 BUILD 全绿，最终核对 `/api/state` 中的基线、提交、运行号、极性和活动结果。
 
 空目录允许单父代码更新。已有命题后，形成发布只能增加经过登记的数据，控制代码和先前题面固定。每次换基线都须核对旧准入是否仍为当前版本，重新准入后才能在新版本求解。完整核对读 `/api/state`，页面预览读 `/api/state?archive=0`。完整状态还须同时满足 `errors` 与 `missing` 为空。
 

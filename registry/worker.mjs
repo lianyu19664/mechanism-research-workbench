@@ -330,9 +330,18 @@ async function activate(req,e,c,x){
  if(x.op==='install')return install(e,x,c,jwt)
  ok(c&&x.sha===c.current_sha,'BASELINE_DRIFT')
  if(x.op==='dispatch')return dispatch(e,c,{phase:'ADMIT',claim:x.claim,branch:x.branch,head:x.head,token_ceiling:8000})
+ if(x.op==='solve'){
+  const {claim,phase,branch,head,token_ceiling}=x
+  ok(['PROVE','REFUTE'].includes(phase)&&policyFor(c,claim)?.goal===phase,'UNDECLARED_DIRECTION')
+  return dispatch(e,c,{claim,phase,branch,head,token_ceiling},jwt)
+ }
  ok(x.op==='sync','ACTIVATION_OPERATION')
  const task=await getTask(e,x.ticket)
- ok(task?.phase==='ADMIT'&&task.baseline===c.current_sha,'ADMISSION_REQUIRED')
+ ok(task&&task.baseline===c.current_sha,'ADMISSION_REQUIRED')
+ if(task.phase!=='ADMIT'){
+  ok(task.phase===policyFor(c,task.claim)?.goal&&await one(e,
+    "SELECT 1 FROM oidc_uses WHERE purpose='solve' AND subject=?",jwt.run_id+'/'+task.id),'SOLVE_BINDING')
+ }
  return sync(e,c,x.ticket)
 }
 async function install(e,x,prev,jwt){
@@ -428,7 +437,7 @@ function checkCandidateFiles(files,phase){
  for(const f of files)ok(f?.status==='added'&&allowed.delete(f.filename),'CANDIDATE_PATHS')
  ok(required.every(name=>!allowed.has(name)),'CANDIDATE_PATHS')
 }
-async function dispatch(e,c,x){
+async function dispatch(e,c,x,activation=null){
  const a=policyFor(c,x.claim),v=x.variant??'NORMAL',p=x.phase
  ok(a?.live&&v==='NORMAL','OUT_OF_SCOPE')
  ok(['ADMIT','PROVE','REFUTE','REPLAY'].includes(p)&&/^submit\/[a-z0-9][a-z0-9-]{1,62}$/.test(x.branch)&&validateHex(x.head,40),'BAD_TASK')
@@ -487,6 +496,15 @@ async function dispatch(e,c,x){
  sql(e,'INSERT INTO subjects(id,claim,root,semantic,phase,variant,branch,head,baseline,prior,parent_result,attempt,lineage,budget_id,seed_commit,seed,charge,cap,state,expires) VALUES('+args.map(()=>'?').join(',')+')',...args),
  sql(e,'INSERT INTO nonces(nonce_hash,task,expires) VALUES(?,?,?)',await hash(ticket),ticket,expires),
  event(e,ticket,'RESERVE',{phase:p,cap:cost,branch:x.branch})]
+ if(activation){
+  // Bind one owner run to one solve, atomically with the existing reservation.
+  ops.unshift(
+   guard(e,`EXISTS(SELECT 1 FROM claims q JOIN work_queue w ON q.id=w.claim
+    WHERE q.id=? AND q.stage='ADMITTED' AND q.admitted=? AND w.phase=?
+     AND w.state IN ('QUEUED','REPAIR') AND w.lease IS NULL AND w.closed IS NULL)`,q.id,q.admitted,p),
+   guard(e,"NOT EXISTS(SELECT 1 FROM oidc_uses WHERE purpose='solve' AND subject GLOB ?)",activation.run_id+'/*'),
+   sql(e,"INSERT INTO oidc_uses(jti,subject,purpose) VALUES(?,?,'solve')",activation.jti,activation.run_id+'/'+ticket))
+ }
  if(repair)ops.unshift(guard(e,`EXISTS(SELECT 1 FROM work_queue w JOIN subjects s ON s.claim=w.claim AND s.phase=w.phase
   WHERE w.claim=? AND w.phase=? AND w.state='REPAIR' AND w.closed IS NULL AND w.lease IS NULL
   AND s.id=? AND s.lineage=? AND s.attempt=1 AND s.finished IS NOT NULL AND s.state IN ('FAILED','EXPIRED'))`,q.id,p,repair.id,lineage))

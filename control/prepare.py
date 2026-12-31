@@ -100,37 +100,50 @@ def owner():
 
 
 def activate():
-    """Install an owner-dispatched main, then settle only its requested ADMIT."""
+    """Install for ADMIT or settle one solve on an already admitted baseline."""
     import time
     sha = os.environ['GITHUB_SHA']
     inputs = load(os.environ['GITHUB_EVENT_PATH']).get('inputs') or {}
-    parent = git('rev-parse', 'HEAD^').decode().strip()
-    files = [dict(path=path, mode=mode, oid=oid, digest=h((ROOT/path).read_bytes()))
-             for path, (mode, oid) in read_tree(sha).items()]
     def call(op, **args):
         return registry('activate', dict(op=op, sha=sha, **args))
-    result = call('install', previous=parent, files=files)
-    require(result['sha'] == sha, 'INSTALL_BINDING')
-    print('Installed', sha, flush=True)
+    phase = inputs.get('phase') or 'ADMIT'
     claim = inputs.get('claim')
-    if not claim:
-        return
+    expected = {'ADMIT': 'ADMITTED', 'PROVE': 'PROVED', 'REFUTE': 'REFUTED'}
+    require(phase in expected, 'ACTIVATION_PHASE')
+    if phase == 'ADMIT':
+        parent = git('rev-parse', 'HEAD^').decode().strip()
+        files = [dict(path=path, mode=mode, oid=oid, digest=h((ROOT/path).read_bytes()))
+                 for path, (mode, oid) in read_tree(sha).items()]
+        result = call('install', previous=parent, files=files)
+        require(result['sha'] == sha, 'INSTALL_BINDING')
+        print('Installed', sha, flush=True)
+        if not claim:
+            return
     row = metadata(claim)
     require(row['live'], 'UNKNOWN_CLAIM')
-    issued = call('dispatch', claim=claim, branch=inputs['branch'], head=inputs['head'])
+    submission = dict(claim=claim, branch=inputs['branch'], head=inputs['head'])
+    if phase == 'ADMIT':
+        issued = call('dispatch', **submission)
+    else:
+        require(phase == row['goal'], 'UNDECLARED_DIRECTION')
+        cost = inputs.get('token_ceiling') or ''
+        require(re.fullmatch(r'[1-9][0-9]{3,4}', cost) and 2000 <= int(cost) <= 40000, 'TOKEN_ENVELOPE')
+        issued = call('solve', **submission, phase=phase, token_ceiling=int(cost))
     require('issue' not in issued, issued.get('issue'))
+    require(issued['phase'] == phase, 'DISPATCH_BINDING')
     previous = None
     while True:
         task = call('sync', ticket=issued['ticket'])
         require(task['ticket'] == issued['ticket'] and task['head'] == inputs['head']
-                and task['claim'] == claim and task['phase'] == 'ADMIT', 'DISPATCH_BINDING')
+                and task['claim'] == claim and task['phase'] == phase and task['variant'] == 'NORMAL',
+                'DISPATCH_BINDING')
         status = task['state'], task.get('run')
         if previous != status:
             print(claim, *status, flush=True)
             previous = status
         if task['state'] not in ('QUEUED', 'RUNNING', 'PENDING'):
-            require(task['state'] == 'CERTIFIED' and task['code'] == 'ADMITTED'
-                    and task['jobs'] == 'ALL_GREEN', 'ADMISSION_FAILED ' + str(task['code']))
+            require(task['state'] == 'CERTIFIED' and task['code'] == expected[phase]
+                    and task['jobs'] == 'ALL_GREEN', phase + '_FAILED ' + str(task['code']))
             print('https://github.com/' + load(C/'policy.json')['repository'] + '/actions/runs/' + task['run'])
             return
         time.sleep(12)

@@ -93,7 +93,7 @@ function draft(counts=[1],mutate=()=>{}){
       for(const folder of ['bindings','routes','editions'])contents['control/'+folder+'/'+id+'.json']=JSON.stringify({id})
       contents['ops/research/cards/'+id+'.formation.json']=JSON.stringify({id})
       contents['control/spec/'+id+'.json']=JSON.stringify(spec)
-      const row={id,family:'DEMO',root:'ROOT-DEMO',live:true,title:'Title',question:'Q',goal:'PROVE',
+      const row={id,family:'DEMO',root:'ROOT-DEMO',live:true,title:'Title',question:'Q',summary:'Statement',goal:'PROVE',
         spec_digest:hash(JSON.stringify(spec)),semantic:hash('sem'+id),anchor:'source',scope:'here',
         source:spec.sources_digest,priority:10,tokens:120000,cpu:21600,formation_digest:digest(record)}
       row.formation={record,row_digest:digest(row)}
@@ -130,7 +130,7 @@ function fixture(t,base=sha){
   const post=async (path,x,token=env.CONTROL)=>(await worker.fetch(new Request(env.ORIGIN+path,{
     method:'POST',body:JSON.stringify(x),headers:{'Content-Type':'application/json',Authorization:'Bearer '+token}}),env)).json()
   const trees=new Map(),blobs=new Map(),candidate='c'.repeat(40)
-  const remote={main:null,run:'1',publishing:false,screen:'success',conclusion:'success',dispatches:0}
+  const remote={main:null,run:'1',publishing:false,screen:'success',conclusion:'success',dispatches:0,build:1234}
   t.mock.method(globalThis,'fetch',async (url,options)=>{
     if(url===issuer+'/.well-known/jwks')return Response.json({keys:[jwk]})
     const prefix='https://api.github.com/repos/'+repo
@@ -139,20 +139,22 @@ function fixture(t,base=sha){
     if(path==='/commits/main')return Response.json(remote.main)
     if(path==='/commits/submit/demo')return Response.json({sha:candidate,parents:[{sha:remote.main.sha}],
       files:['Model.lean','Admission.lean'].map(n=>({status:'added',filename:'submission/'+n}))})
+    if(path==='/commits/submit/solve')return Response.json({sha:'d'.repeat(40),parents:[{sha:remote.main.sha}],
+      files:['Model.lean','Admission.lean','Proof.lean'].map(n=>({status:'added',filename:'submission/'+n}))})
     if(path==='/actions/workflows/verify.yml/dispatches'){
       remote.dispatches++
       remote.ticket=JSON.parse(options.body).inputs.ticket
-      return Response.json({id:1234})
+      return Response.json({id:remote.build})
     }
     const run={id:Number(remote.run),head_sha:remote.authority,head_branch:'main',actor:{id:env.OWNER_ID},
       repository:{id:'1517044711'},path:workflow,event:'workflow_dispatch',run_attempt:1,
       status:remote.publishing?'in_progress':'completed',conclusion:remote.publishing?null:remote.conclusion}
-    if(remote.ticket&&path==='/actions/runs/1234')
-      return Response.json({...run,id:1234,path:'.github/workflows/verify.yml',head_sha:remote.main.sha,
+    if(remote.ticket&&path==='/actions/runs/'+remote.build)
+      return Response.json({...run,id:remote.build,path:'.github/workflows/verify.yml',head_sha:remote.main.sha,
         display_title:'verify/'+remote.ticket,status:remote.green?'completed':'in_progress',
         conclusion:remote.green?'success':null})
-    if(remote.ticket&&path==='/actions/runs/1234/attempts/1/jobs?per_page=50')
-      return Response.json({jobs:[{run_id:1234,head_sha:remote.main.sha,name:'BUILD',status:'completed',
+    if(remote.ticket&&path==='/actions/runs/'+remote.build+'/attempts/1/jobs?per_page=50')
+      return Response.json({jobs:[{run_id:remote.build,head_sha:remote.main.sha,name:'BUILD',status:'completed',
         conclusion:'success',started_at:'2026-12-30T01:00:00Z',completed_at:'2026-12-30T01:00:25Z'}]})
     if(path==='/actions/runs/'+run.id)return Response.json(run)
     if(path==='/actions/runs/'+run.id+'/attempts/1/jobs?per_page=50'){
@@ -194,7 +196,7 @@ function fixture(t,base=sha){
     identity(env,remote.main.sha,'681',{aud:env.ORIGIN+'/activate',
       workflow_ref:repo+'/.github/workflows/activate.yml@refs/heads/main',...changes}))
   const dispatch=claim=>post('/api/dispatch',{claim,phase:'ADMIT',branch:'submit/demo',head:candidate,token_ceiling:4000})
-  const verify=(role,body)=>post('/api/'+role,{ticket:remote.ticket,...body},identity(env,current,'1234',{
+  const verify=(role,body)=>post('/api/'+role,{ticket:remote.ticket,...body},identity(env,current,String(remote.build),{
     aud:env.ORIGIN+'/'+role,workflow_ref:repo+'/.github/workflows/verify.yml@refs/heads/main',environment:undefined}))
   return {sql,remote,install,get,post,publish,dispatch,verify,activate,current:()=>current}
 }
@@ -309,11 +311,13 @@ async function exercise(t,s,base=snapshot(empty()),baseline=sha,body=s.request(b
   return f
 }
 
-test('ADMIT evidence is public only after the bound BUILD completes',async t=>{
+test('OIDC solve requires current ADMIT and a second, separately bound green BUILD',async t=>{
   const f=await exercise(t,snapshot(draft()))
   const {pre,meta}=await f.verify('prepare')
   assert.equal(pre,digest(meta))
   const {ticket,run,claim,phase,baseline,head,manifest,reservation}=meta
+  const solve={claim,branch:'submit/solve',head:'d'.repeat(40),phase:'PROVE',token_ceiling:16000}
+  assert.equal((await f.activate('solve',solve)).error,'ADMISSION_REQUIRED')
   const kernel={mode:'lake-build',build:0,version:'4.37.0',no_sorry:true,targets:['Task.admit'],
     source:hash('source'),environment:hash('environment'),log:hash('log')}
   const bundle={ticket,run,claim,phase,baseline,head,manifest,pre,charge:reservation,kernel,
@@ -332,6 +336,34 @@ test('ADMIT evidence is public only after the bound BUILD completes',async t=>{
   assert.equal(result.links.proof,undefined)
   assert.equal(result.links.run,'https://github.com/'+repo+'/actions/runs/'+run)
   assert.deepEqual((await (await f.get(result.links.evidence)).json()).result,result)
+  for(const phase of ['ADMIT','REFUTE','REPLAY'])
+    assert.equal((await f.activate('solve',{...solve,phase})).error,'UNDECLARED_DIRECTION')
+  assert.equal((await f.activate('solve',solve,{actor_id:'0'})).error,'IDENTITY_SCOPE')
+  assert.equal((await f.activate('solve',{...solve,token_ceiling:40001})).error,'TOKEN_ENVELOPE')
+  assert.equal((await f.activate('solve',{...solve,branch:'submit/demo',head})).error,'CANDIDATE_PATHS')
+  assert.equal(f.remote.dispatches,1)
+  f.remote.green=false
+  f.remote.build++
+  const issued=await f.activate('solve',solve)
+  assert.equal(issued.phase,'PROVE',JSON.stringify(issued))
+  assert.equal(f.remote.dispatches,2)
+  const follow={ticket:issued.ticket}
+  assert.equal((await f.activate('sync',follow,{run_id:'682'})).error,'SOLVE_BINDING')
+  const proof=await f.verify('prepare')
+  assert.equal(proof.meta.prior,bundle.subject)
+  assert.equal(proof.meta.reservation,solve.token_ceiling)
+  const final={...bundle,...follow,run:proof.meta.run,head:solve.head,phase:solve.phase,pre:proof.pre,
+    charge:solve.token_ceiling,subject:digest([proof.pre,kernel.source,kernel.environment]),
+    kernel:{...kernel,targets:['Task.admit','Task.prove']}}
+  assert.equal((await f.verify('seal',{bundle:final})).state,'PENDING')
+  assert.equal((await f.activate('sync',follow)).state,'PENDING')
+  assert.equal((await (await f.get('/api/state')).json()).counts.proved,0)
+  f.remote.green=true
+  const accepted=await f.activate('sync',follow)
+  assert.equal(accepted.code,'PROVED',JSON.stringify(accepted))
+  const done=await (await f.get('/api/state')).json()
+  assert.deepEqual([done.status,done.counts.proved,done.counts.busy,done.errors,done.missing],['COMPLETE',1,0,[],[]])
+  assert.equal((await f.activate('solve',solve)).error,'TERMINAL')
 })
 
 test('Git objects, parent, file digests and the whole tree must match the protected run',async t=>{
